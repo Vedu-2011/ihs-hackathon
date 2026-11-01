@@ -53,3 +53,31 @@ After Tuesday 11/3 night: bug fixes and polish only. No new features.
 ## Next.js notes
 - This project uses Next.js 16, which differs from older versions. Before writing Next.js code, read AGENTS.md and the docs it points to in `node_modules/next/dist/docs/`.
 - UI components come from shadcn/ui (`src/components/ui/`). Add more with `npx shadcn@latest add <name>`.
+
+## Handoff to the planner (required after EVERY task)
+I work with a separate planning assistant that cannot see this folder or your output.
+At the end of every task, after your summary and "How to test" checklist, write a
+handoff for that planner inside ONE fenced code block so I can copy it in one click.
+Use exactly this format:
+
+HANDOFF — <phase or task name> — <date and time>
+STATUS: <DONE / PARTIAL / BLOCKED>
+WHAT I DID:
+- <each change, with file paths>
+FILES CREATED/CHANGED:
+- <path>: <one-line purpose>
+TESTS RUN:
+- <command or check>: <PASS / FAIL + short detail>
+PROBLEMS / DECISIONS I MADE:
+- <anything that went wrong, anything I guessed, anything that differs from the prompt>
+CURRENT STATE OF THE APP:
+- <what works right now, what the user can see>
+OPEN QUESTIONS FOR THE PLANNER:
+- <questions, or "none">
+SUGGESTED NEXT STEP:
+- <one line>
+
+Rules for the handoff:
+- Be factual. If a test was not run, say "NOT RUN". Never claim something works without checking it.
+- Include the exact text of any error you couldn't fix.
+- Keep it under 40 lines.
