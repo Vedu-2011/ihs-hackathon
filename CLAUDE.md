@@ -1,0 +1,55 @@
+# CLAUDE.md — IHS Hackathon Project
+
+## Read this first
+You are the coding agent. Vedhanth is the architect and makes the product decisions.
+Build exactly what docs/ARCHITECTURE.md describes. If something in it looks wrong,
+unclear, or impossible, STOP and say so instead of improvising.
+
+## Event context
+- Irvington DECA x CS Club Hackathon. Solo entry.
+- Coding window: Sat 10/31 – Wed 11/4, 11:59 PM PT.
+- Judged Thu 11/5 by a 4–5 minute DECA-style pitch with a live demo.
+  The demo flow working flawlessly matters more than the number of features.
+- AI-generated code is allowed.
+
+## Project
+(Filled in Saturday once tracks are released.)
+- Name:
+- Track:
+- One-line pitch:
+- Demo flow (the exact clicks shown to judges):
+
+## Tech stack
+- Next.js (App Router) + TypeScript
+- Tailwind CSS, shadcn/ui components
+- Hosting: Vercel, auto-deployed from the GitHub `main` branch
+- Data: local state / localStorage first; add a database only if ARCHITECTURE.md requires it
+- Any AI/LLM calls go through a server-side API route; API keys live only in `.env.local`
+
+## Rules for every task
+1. Work one phase at a time from `prompts/`. Never start the next phase unless asked.
+2. Before writing code, list in 3–5 bullets what you will change and which files.
+3. After changes, run `npm run build` and `npm run lint` and fix every error before saying you're done.
+4. End every phase with a "How to test" checklist: exact clicks in the browser to prove the
+   new work functions AND the demo flow still works.
+5. Never break the demo flow. If a change risks it, say so before making it.
+6. Don't add npm packages without explaining why; prefer what is already installed.
+7. Never commit secrets — `.env*` stays in `.gitignore`.
+8. Never put real emails, phone numbers, or real people's names in code or seed data.
+   Use obviously fake sample data.
+9. Mobile-first: judges will open the live link on phones. Every screen must look right at 375px wide.
+10. Every error the user can hit shows a friendly message — never a raw stack trace or blank screen.
+11. Keep code simple: small components, clear names, no clever abstractions.
+12. After a phase passes its tests, commit with a clear message.
+
+## Design
+- Clean, modern, confident. One accent color, generous spacing.
+- Realistic sample data, never lorem ipsum.
+- Every screen has a loading state and an empty state.
+
+## Feature freeze
+After Tuesday 11/3 night: bug fixes and polish only. No new features.
+
+## Next.js notes
+- This project uses Next.js 16, which differs from older versions. Before writing Next.js code, read AGENTS.md and the docs it points to in `node_modules/next/dist/docs/`.
+- UI components come from shadcn/ui (`src/components/ui/`). Add more with `npx shadcn@latest add <name>`.
