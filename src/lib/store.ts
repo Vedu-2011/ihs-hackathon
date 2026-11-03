@@ -17,7 +17,9 @@ type Backend = {
   addToQueue(slug: string, id: string, joinedAtMs: number): Promise<void>;
   queueIds(slug: string): Promise<string[]>;
   getParties(ids: string[]): Promise<(Party | null)[]>;
-  deleteRestaurant(slug: string, ids: string[]): Promise<void>;
+  // Removes exactly these parties (records + queue entries), leaving any party that
+  // joined in the meantime untouched.
+  deleteParties(slug: string, ids: string[]): Promise<void>;
 };
 
 function redisBackend(redis: Redis): Backend {
@@ -32,8 +34,10 @@ function redisBackend(redis: Redis): Backend {
     queueIds: (slug) => redis.zrange<string[]>(queueKey(slug), 0, -1),
     getParties: (ids) =>
       ids.length === 0 ? Promise.resolve([]) : redis.mget<(Party | null)[]>(...ids.map(partyKey)),
-    deleteRestaurant: async (slug, ids) => {
-      await redis.del(queueKey(slug), ...ids.map(partyKey));
+    deleteParties: async (slug, ids) => {
+      if (ids.length === 0) return;
+      await redis.zrem(queueKey(slug), ...ids);
+      await redis.del(...ids.map(partyKey));
     },
   };
 }
@@ -57,9 +61,10 @@ function memoryBackend(): Backend {
     },
     queueIds: async (slug) => data.queues.get(slug) ?? [],
     getParties: async (ids) => ids.map((id) => data.parties.get(id) ?? null),
-    deleteRestaurant: async (slug, ids) => {
+    deleteParties: async (slug, ids) => {
+      const removing = new Set(ids);
+      data.queues.set(slug, (data.queues.get(slug) ?? []).filter((id) => !removing.has(id)));
       ids.forEach((id) => data.parties.delete(id));
-      data.queues.delete(slug);
     },
   };
 }
@@ -143,11 +148,12 @@ export async function positionOf(party: Party): Promise<number | null> {
   return index === -1 ? null : index + 1;
 }
 
-// Deletes every party for this restaurant (host "Reset demo").
+// Deletes every party for this restaurant (host "Reset demo"). Only the parties read
+// here are removed, so a guest who joins during the reset keeps their spot.
 export async function resetRestaurant(slug: string): Promise<number> {
   const store = getBackend();
   const ids = await store.queueIds(slug);
-  await store.deleteRestaurant(slug, ids);
+  await store.deleteParties(slug, ids);
   return ids.length;
 }
 

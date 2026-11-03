@@ -11,24 +11,28 @@ export function subscribeHostPin(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function readHostPin(slug: string): string | null {
-  try {
-    return window.sessionStorage.getItem(key(slug));
-  } catch {
-    return memoryPins.get(slug) ?? null;
-  }
-}
-
-// Fallback when sessionStorage is blocked: the PIN lasts until the page reloads.
+// Fallback when sessionStorage is blocked or full: the PIN lasts until the page reloads.
+// Always kept in sync, so reads work even if only the write to storage failed.
 const memoryPins = new Map<string, string>();
 
+export function readHostPin(slug: string): string | null {
+  let stored: string | null = null;
+  try {
+    stored = window.sessionStorage.getItem(key(slug));
+  } catch {
+    // Storage unavailable — use the memory copy below.
+  }
+  return stored ?? memoryPins.get(slug) ?? null;
+}
+
 export function saveHostPin(slug: string, pin: string | null) {
+  if (pin === null) memoryPins.delete(slug);
+  else memoryPins.set(slug, pin);
   try {
     if (pin === null) window.sessionStorage.removeItem(key(slug));
     else window.sessionStorage.setItem(key(slug), pin);
   } catch {
-    if (pin === null) memoryPins.delete(slug);
-    else memoryPins.set(slug, pin);
+    // The memory copy above still works for this page.
   }
   listeners.forEach((l) => l());
 }
