@@ -13,11 +13,11 @@ unclear, or impossible, STOP and say so instead of improvising.
 - AI-generated code is allowed.
 
 ## Project
-(Filled in Saturday once tracks are released.)
-- Name:
-- Track:
-- One-line pitch:
-- Demo flow (the exact clicks shown to judges):
+- Name: TableTime (working name — may change)
+- Track: Hospitality & Tourism Tech
+- One-line pitch: A no-download restaurant waitlist that gives guests an honest live wait time, lets them order while they wait, and shows owners how much revenue long waits cost them.
+- Full spec: docs/ARCHITECTURE.md (source of truth — read it before every phase)
+- Demo flow: see section 4 of docs/ARCHITECTURE.md
 
 ## Tech stack
 - Next.js (App Router) + TypeScript

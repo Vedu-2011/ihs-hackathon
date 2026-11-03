@@ -1,12 +1,11 @@
-# Timeline
+# Timeline (revised — tracks released Tue 11/3, 3:40 AM)
 
 | When | Goal | "Done" means |
 |------|------|--------------|
-| Sat 10/31 morning | Tracks drop → idea locked | IDEAS.md scored, one idea picked |
-| Sat 10/31 midday | Architecture | ARCHITECTURE.md filled in and reviewed |
-| Sat 10/31 afternoon | Phase 1: app skeleton deployed | Live Vercel link opens on your phone |
-| Sun 11/1 | Core demo flow | The full demo flow works end to end |
-| Mon 11/2 | The "wow" feature | Wow moment works inside the demo flow |
-| Tue 11/3 | Polish + FEATURE FREEZE tonight | Looks great on phone and laptop, zero known bugs |
-| Wed 11/4 | Pitch deck, rehearse 3x, submit early | Deck done, pitch under 5:00, submitted before 9 PM |
+| Tue 11/3 after school | Upstash Redis set up in Vercel; Phase 1 | Join on phone → appears on host screen → Notify changes the phone |
+| Tue evening | Phase 2 | Honest wait estimate, READY screen, walkaways tracked, PIN, reset demo |
+| Tue night | Phases 3 + 4 | Pre-order shows on host; Insights page with lost-revenue headline; landing page + QR |
+| Wed 3 AM (hard stop) | Everything built and live on Vercel | Full demo flow works on a real phone via the Vercel link |
+| Wed after school | Phase 5 polish → FEATURE FREEZE 6 PM | No known bugs; looks great on phone + laptop |
+| Wed 6–9 PM | Pitch deck, demo video backup, rehearse 3x, submit | Submitted before 9 PM (deadline 11:59 PM) |
 | Thu 11/5 | Pitch in Norse Hall | Win |
