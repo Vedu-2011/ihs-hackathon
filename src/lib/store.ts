@@ -3,7 +3,8 @@
 // so local dev works with no setup.
 
 import { Redis } from "@upstash/redis";
-import { isActive, type LeftReason, type Party, type PartyWithPosition } from "./party";
+import { activeInOrder } from "./line";
+import { isActive, type LeftReason, type Party } from "./party";
 
 // Keys: one JSON value per party, plus one sorted set per restaurant
 // (member = party id, score = join time) that keeps the line in order.
@@ -16,6 +17,7 @@ type Backend = {
   addToQueue(slug: string, id: string, joinedAtMs: number): Promise<void>;
   queueIds(slug: string): Promise<string[]>;
   getParties(ids: string[]): Promise<(Party | null)[]>;
+  deleteRestaurant(slug: string, ids: string[]): Promise<void>;
 };
 
 function redisBackend(redis: Redis): Backend {
@@ -30,6 +32,9 @@ function redisBackend(redis: Redis): Backend {
     queueIds: (slug) => redis.zrange<string[]>(queueKey(slug), 0, -1),
     getParties: (ids) =>
       ids.length === 0 ? Promise.resolve([]) : redis.mget<(Party | null)[]>(...ids.map(partyKey)),
+    deleteRestaurant: async (slug, ids) => {
+      await redis.del(queueKey(slug), ...ids.map(partyKey));
+    },
   };
 }
 
@@ -52,6 +57,10 @@ function memoryBackend(): Backend {
     },
     queueIds: async (slug) => data.queues.get(slug) ?? [],
     getParties: async (ids) => ids.map((id) => data.parties.get(id) ?? null),
+    deleteRestaurant: async (slug, ids) => {
+      ids.forEach((id) => data.parties.delete(id));
+      data.queues.delete(slug);
+    },
   };
 }
 
@@ -83,7 +92,13 @@ function newId(): string {
   return Array.from(bytes, (b) => ID_ALPHABET[b % ID_ALPHABET.length]).join("");
 }
 
-export async function createParty(slug: string, name: string, size: number): Promise<Party> {
+// quotedMinutes = the estimate shown at join time (midpoint of the range).
+export async function createParty(
+  slug: string,
+  name: string,
+  size: number,
+  quotedMinutes: number,
+): Promise<Party> {
   const now = new Date();
   const party: Party = {
     id: newId(),
@@ -96,7 +111,7 @@ export async function createParty(slug: string, name: string, size: number): Pro
     notifiedAt: null,
     seatedAt: null,
     leftAt: null,
-    quotedMinutes: null,
+    quotedMinutes,
     preorder: [],
   };
   const store = getBackend();
@@ -120,17 +135,20 @@ export async function listParties(slug: string): Promise<Party[]> {
     .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt));
 }
 
-// Parties still in line (waiting or notified), in line order, with positions.
-export async function listActiveParties(slug: string): Promise<PartyWithPosition[]> {
-  const active = (await listParties(slug)).filter(isActive);
-  return active.map((party, index) => ({ ...party, position: index + 1 }));
-}
-
 // 1-based place in line, or null if the party is seated or has left.
 export async function positionOf(party: Party): Promise<number | null> {
   if (!isActive(party)) return null;
-  const active = await listActiveParties(party.restaurantSlug);
-  return active.find((p) => p.id === party.id)?.position ?? null;
+  const active = activeInOrder(await listParties(party.restaurantSlug));
+  const index = active.findIndex((p) => p.id === party.id);
+  return index === -1 ? null : index + 1;
+}
+
+// Deletes every party for this restaurant (host "Reset demo").
+export async function resetRestaurant(slug: string): Promise<number> {
+  const store = getBackend();
+  const ids = await store.queueIds(slug);
+  await store.deleteRestaurant(slug, ids);
+  return ids.length;
 }
 
 export type StatusChange =
@@ -140,17 +158,20 @@ export type StatusChange =
 
 export type UpdateResult =
   | { ok: true; party: Party }
-  | { ok: false; reason: "not_found" | "not_in_line" };
+  | { ok: false; reason: "not_found" | "not_in_line" | "wrong_status" };
 
-// Only parties still in line can be notified, seated or removed.
+// Only parties still in line can change status. `onlyFrom` narrows that further
+// (e.g. a no-show only makes sense for a party that was notified).
 export async function updatePartyStatus(
   slug: string,
   id: string,
   change: StatusChange,
+  onlyFrom?: "waiting" | "notified",
 ): Promise<UpdateResult> {
   const party = await getParty(slug, id);
   if (!party) return { ok: false, reason: "not_found" };
   if (!isActive(party)) return { ok: false, reason: "not_in_line" };
+  if (onlyFrom && party.status !== onlyFrom) return { ok: false, reason: "wrong_status" };
 
   const now = new Date().toISOString();
   const updated: Party = { ...party, status: change.status };

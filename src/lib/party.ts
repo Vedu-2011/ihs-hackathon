@@ -20,13 +20,11 @@ export type Party = {
   notifiedAt: string | null;
   seatedAt: string | null;
   leftAt: string | null;
-  // Set when wait estimates arrive (Phase 2); null until then.
+  // Estimate shown at join time (midpoint of the range), used later to measure accuracy.
+  // null for parties created before estimates existed.
   quotedMinutes: number | null;
   preorder: PreorderItem[];
 };
-
-// A party plus its 1-based place in line (null once seated or left).
-export type PartyWithPosition = Party & { position: number | null };
 
 export const NAME_MAX_LENGTH = 30;
 export const MIN_PARTY_SIZE = 1;
@@ -55,7 +53,7 @@ export function validateJoin(name: unknown, size: unknown): string | null {
   return null;
 }
 
-// "just now", "1 min", "12 min", "1 hr 5 min"
+// "just now", "1 min", "12 min", "1 hr 5 min" — time since `sinceIso`.
 export function formatWaited(sinceIso: string, now: number): string {
   const minutes = Math.floor((now - new Date(sinceIso).getTime()) / 60000);
   if (minutes < 1) return "just now";
@@ -63,4 +61,10 @@ export function formatWaited(sinceIso: string, now: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return rest === 0 ? `${hours} hr` : `${hours} hr ${rest} min`;
+}
+
+// "just now", "3 min ago"
+export function formatAgo(sinceIso: string, now: number): string {
+  const waited = formatWaited(sinceIso, now);
+  return waited === "just now" ? waited : `${waited} ago`;
 }

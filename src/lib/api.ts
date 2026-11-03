@@ -1,5 +1,6 @@
 // Helpers for the API route handlers: consistent JSON responses and friendly errors.
 
+import { checkHostPin } from "./host-pin";
 import { getRestaurant } from "./restaurants";
 import { updatePartyStatus, type StatusChange } from "./store";
 
@@ -26,19 +27,40 @@ export async function safely(handler: () => Promise<Response>): Promise<Response
   }
 }
 
-// Shared by the notify / seat / remove host actions.
-export function hostAction(change: StatusChange) {
+// Returns an error response for host-only routes when the PIN is missing or wrong.
+export function requireHost(request: Request): Response | null {
+  const check = checkHostPin(request);
+  return check.ok ? null : jsonError(check.error, check.status);
+}
+
+type PartyActionOptions = {
+  hostOnly: boolean;
+  // Only allow the change for parties in this status (e.g. no-show needs "notified").
+  onlyFrom?: "waiting" | "notified";
+  wrongStatusMessage?: string;
+};
+
+// Shared by the notify / seat / remove / no-show (host) and leave (guest) actions.
+export function partyAction(change: StatusChange, options: PartyActionOptions) {
   return async (
-    _request: Request,
+    request: Request,
     ctx: { params: Promise<{ slug: string; id: string }> },
   ): Promise<Response> =>
     safely(async () => {
+      if (options.hostOnly) {
+        const denied = requireHost(request);
+        if (denied) return denied;
+      }
+
       const { slug, id } = await ctx.params;
       if (!getRestaurant(slug)) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
-      const result = await updatePartyStatus(slug, id, change);
-      if (!result.ok && result.reason === "not_found") return jsonError(PARTY_NOT_FOUND, 404);
-      if (!result.ok) return jsonError("This party is no longer in line.", 409);
-      return json({ party: result.party });
+      const result = await updatePartyStatus(slug, id, change, options.onlyFrom);
+      if (result.ok) return json({ party: result.party });
+      if (result.reason === "not_found") return jsonError(PARTY_NOT_FOUND, 404);
+      if (result.reason === "wrong_status") {
+        return jsonError(options.wrongStatusMessage ?? "That can't be done for this party right now.", 409);
+      }
+      return jsonError("This party is no longer in line.", 409);
     });
 }

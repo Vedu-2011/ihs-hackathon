@@ -1,7 +1,9 @@
 import { json, jsonError, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { estimateWait } from "@/lib/estimate";
+import { activeInOrder, currentTurnInterval } from "@/lib/line";
 import { validateJoin } from "@/lib/party";
 import { getRestaurant } from "@/lib/restaurants";
-import { createParty } from "@/lib/store";
+import { createParty, listParties } from "@/lib/store";
 
 // Guest joins the line. Body: { name, size }
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/parties">) {
@@ -18,8 +20,14 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
 
     const problem = validateJoin(body?.name, body?.size);
     if (problem) return jsonError(problem, 400);
+    const size = body.size as number;
 
-    const party = await createParty(slug, body.name as string, body.size as number);
+    // Quote the same estimate the join page showed: new party goes to the back of the line.
+    const parties = await listParties(slug);
+    const position = activeInOrder(parties).length + 1;
+    const quote = estimateWait(position, size, currentTurnInterval(parties, Date.now()));
+
+    const party = await createParty(slug, body.name as string, size, quote.mid);
     return json({ party }, 201);
   });
 }

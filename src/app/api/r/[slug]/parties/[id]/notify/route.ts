@@ -1,3 +1,3 @@
-import { hostAction } from "@/lib/api";
+import { partyAction } from "@/lib/api";
 
-export const POST = hostAction({ status: "notified" });
+export const POST = partyAction({ status: "notified" }, { hostOnly: true });

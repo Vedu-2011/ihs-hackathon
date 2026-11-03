@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { usePolling } from "@/hooks/use-polling";
 import { postJson, apiRequest } from "@/lib/client-api";
+import { estimateWait, formatRange } from "@/lib/estimate";
 import {
   isActive,
   MAX_PARTY_SIZE,
@@ -16,6 +18,9 @@ import { clearSavedPartyId, loadSavedPartyId, savePartyId } from "@/lib/saved-pa
 import { cn } from "@/lib/utils";
 
 const SIZES = Array.from({ length: MAX_PARTY_SIZE }, (_, i) => i + 1);
+const WAIT_POLL_MS = 5000;
+
+type WaitInfo = { partiesInLine: number; turnIntervalMinutes: number };
 
 export function JoinForm({ slug }: { slug: string }) {
   const router = useRouter();
@@ -25,6 +30,34 @@ export function JoinForm({ slug }: { slug: string }) {
   const [error, setError] = useState<string | null>(null);
   // A party this phone already joined that is still in line.
   const [savedParty, setSavedParty] = useState<Party | null>(null);
+  const [waitInfo, setWaitInfo] = useState<WaitInfo | null>(null);
+
+  // Keep "Current wait" fresh while the guest is filling in the form.
+  usePolling(
+    async () => {
+      const result = await apiRequest<WaitInfo>(`/api/r/${slug}/wait`);
+      if (result.ok) setWaitInfo(result.data);
+    },
+    WAIT_POLL_MS,
+    savedParty === null,
+  );
+
+  // The new party would go to the back of the line.
+  const preview = waitInfo
+    ? estimateWait(waitInfo.partiesInLine + 1, size, waitInfo.turnIntervalMinutes)
+    : null;
+
+  // Next.js keeps visited pages alive (hidden) instead of unmounting them, so a guest
+  // coming back via "Join again" would see the old name and a stuck "Joining…" button.
+  // Reset the form whenever this page is hidden.
+  useLayoutEffect(() => {
+    return () => {
+      setName("");
+      setSubmitting(false);
+      setError(null);
+      setSavedParty(null);
+    };
+  }, []);
 
   useEffect(() => {
     const savedId = loadSavedPartyId(slug);
@@ -129,6 +162,21 @@ export function JoinForm({ slug }: { slug: string }) {
           ))}
         </div>
       </fieldset>
+
+      <div className="rounded-xl bg-muted px-4 py-3 text-center" aria-live="polite">
+        {preview && waitInfo ? (
+          <>
+            <p className="text-lg font-semibold">Current wait: {formatRange(preview)}</p>
+            <p className="text-sm text-muted-foreground">
+              {waitInfo.partiesInLine === 0
+                ? "No one is ahead of you."
+                : `${waitInfo.partiesInLine} ${waitInfo.partiesInLine === 1 ? "party" : "parties"} ahead of you.`}
+            </p>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">Checking the current wait…</p>
+        )}
+      </div>
 
       {error && (
         <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
