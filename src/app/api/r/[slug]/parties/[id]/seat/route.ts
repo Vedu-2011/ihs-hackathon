@@ -1,7 +1,8 @@
 import { json, jsonError, requireHost, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
 import { isActive } from "@/lib/party";
 import { getRestaurant } from "@/lib/restaurants";
-import { getParty, getTableStates, updatePartyStatus, updateTable } from "@/lib/store";
+import { getParty, getTableStates, listParties, updatePartyStatus, updateTable } from "@/lib/store";
+import { notifiedFor, waitingIds } from "@/lib/tables";
 
 // Host seats a party (PIN required). The table is the one they were notified for; if they
 // have none, the host may pick one in the "Which table?" picker (body { tableId }). No table
@@ -30,7 +31,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
         return jsonError(`Table ${table.number} seats ${table.seats}, too small for a party of ${party.size}.`, 409);
       }
       const previous = (await getTableStates(restaurant))[table.id];
-      const occupied = await updateTable(restaurant, table.id, { kind: "seat", partyId: id });
+      const parties = await listParties(slug);
+      const occupied = await updateTable(restaurant, table.id, {
+        kind: "seat",
+        partyId: id,
+        notifiedHere: notifiedFor(table.id, parties),
+        waiting: waitingIds(parties),
+      });
       if (!occupied.ok) {
         const message =
           occupied.reason === "wrong_status"

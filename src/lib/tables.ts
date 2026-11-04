@@ -53,7 +53,8 @@ export function demoTableStates(tables: TableDef[], now: number): TableStates {
 export type TableChange =
   | { kind: "guests-left" } // occupied → cleaning (staff)
   | { kind: "clean" } // cleaning → available (staff)
-  | { kind: "seat"; partyId: string } // → occupied (host seats a party there)
+  // → occupied (host seats a party there). A live hold for another party blocks it (see hold).
+  | { kind: "seat"; partyId: string; notifiedHere: Set<string>; waiting: Set<string> }
   // Hold an available table for a party about to be notified. A current hold blocks it only if
   // its party was notified for THIS table (`notifiedHere`), or is still waiting (`waiting`) and
   // the hold is younger than HOLD_GRACE_MS (that notify is still in flight). Anything else is stale.
@@ -65,6 +66,21 @@ export type TableChange =
 export type TableChangeResult =
   | { ok: true; state: TableState }
   | { ok: false; reason: "wrong_status" | "held"; heldFor?: string };
+
+// Another party whose hold on this table still counts, or null. A hold counts while its
+// party was notified for the table, or is still waiting and the hold is fresh (notify in flight).
+function liveHolder(
+  current: TableState,
+  partyId: string,
+  notifiedHere: Set<string>,
+  waiting: Set<string>,
+  now: string,
+): string | null {
+  const holder = current.heldFor ?? null;
+  if (!holder || holder === partyId) return null;
+  const fresh = current.heldAt ? new Date(now).getTime() - new Date(current.heldAt).getTime() < HOLD_GRACE_MS : false;
+  return notifiedHere.has(holder) || (fresh && waiting.has(holder)) ? holder : null;
+}
 
 // One table's next state, or why the change isn't allowed.
 export function changeTable(current: TableState, change: TableChange, now: string): TableChangeResult {
@@ -78,12 +94,8 @@ export function changeTable(current: TableState, change: TableChange, now: strin
   }
   if (change.kind === "hold") {
     if (current.status !== "available") return { ok: false, reason: "wrong_status" };
-    const holder = current.heldFor ?? null;
-    const fresh = current.heldAt ? new Date(now).getTime() - new Date(current.heldAt).getTime() < HOLD_GRACE_MS : false;
-    const inFlight = fresh && change.waiting.has(holder ?? "");
-    if (holder && holder !== change.partyId && (change.notifiedHere.has(holder) || inFlight)) {
-      return { ok: false, reason: "held", heldFor: holder };
-    }
+    const holder = liveHolder(current, change.partyId, change.notifiedHere, change.waiting, now);
+    if (holder) return { ok: false, reason: "held", heldFor: holder };
     return { ok: true, state: { ...current, heldFor: change.partyId, heldAt: now } };
   }
   if (change.kind === "release") {
@@ -97,8 +109,8 @@ export function changeTable(current: TableState, change: TableChange, now: strin
   // Seat: only on a free table that is unheld or held for this same party (a stale host
   // tab must not take a table that was promised to someone else). Seating again is a no-op.
   if (current.status === "occupied" && current.partyId === change.partyId) return { ok: true, state: current };
-  const holder = current.heldFor ?? null;
-  if (current.status !== "available" || (holder && holder !== change.partyId)) {
+  if (current.status !== "available") return { ok: false, reason: "wrong_status" };
+  if (liveHolder(current, change.partyId, change.notifiedHere, change.waiting, now)) {
     return { ok: false, reason: "wrong_status" };
   }
   return { ok: true, state: { status: "occupied", partyId: change.partyId, since: now, heldFor: null, heldAt: null } };

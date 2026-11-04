@@ -70,7 +70,7 @@ describe("table transitions", () => {
   });
 
   it("seat: → occupied by that party", () => {
-    expect(changeTable(available, { kind: "seat", partyId: "alex" }, ISO)).toEqual({
+    expect(changeTable(available, { kind: "seat", partyId: "alex", notifiedHere: new Set(), waiting: new Set() }, ISO)).toEqual({
       ok: true,
       state: { status: "occupied", partyId: "alex", since: ISO, heldFor: null, heldAt: null },
     });
@@ -116,14 +116,25 @@ describe("table transitions", () => {
     expect(changeTable(seated, { kind: "unseat", partyId: "sam", previous: heldByAlex }, ISO)).toEqual({ ok: true, state: seated });
   });
 
+  it("seat ignores a stale hold (holder left, or never notified for it)", () => {
+    const old = new Date(NOW - 60_000).toISOString();
+    const staleHold = { ...available, heldFor: "gone", heldAt: old };
+    expect(changeTable(staleHold, { kind: "seat", partyId: "alex", notifiedHere: new Set(), waiting: new Set() }, ISO).ok).toBe(true);
+    // ...but a hold whose party was notified for this table still blocks.
+    expect(changeTable(staleHold, { kind: "seat", partyId: "alex", notifiedHere: new Set(["gone"]), waiting: new Set() }, ISO)).toEqual({
+      ok: false,
+      reason: "wrong_status",
+    });
+  });
+
   it("seat refuses a table held for, or occupied by, someone else", () => {
-    const heldForSam = { ...available, heldFor: "sam" };
-    expect(changeTable(heldForSam, { kind: "seat", partyId: "alex" }, ISO)).toEqual({ ok: false, reason: "wrong_status" });
-    expect(changeTable(occupied, { kind: "seat", partyId: "alex" }, ISO)).toEqual({ ok: false, reason: "wrong_status" });
-    expect(changeTable(cleaning, { kind: "seat", partyId: "alex" }, ISO)).toEqual({ ok: false, reason: "wrong_status" });
+    const heldForSam = { ...available, heldFor: "sam", heldAt: ISO };
+    expect(changeTable(heldForSam, { kind: "seat", partyId: "alex", notifiedHere: new Set(["sam"]), waiting: new Set() }, ISO)).toEqual({ ok: false, reason: "wrong_status" });
+    expect(changeTable(occupied, { kind: "seat", partyId: "alex", notifiedHere: new Set(), waiting: new Set() }, ISO)).toEqual({ ok: false, reason: "wrong_status" });
+    expect(changeTable(cleaning, { kind: "seat", partyId: "alex", notifiedHere: new Set(), waiting: new Set() }, ISO)).toEqual({ ok: false, reason: "wrong_status" });
     // Held for the same party, or seating them again: fine.
-    expect(changeTable(heldForSam, { kind: "seat", partyId: "sam" }, ISO).ok).toBe(true);
-    expect(changeTable(occupied, { kind: "seat", partyId: "p1" }, ISO)).toEqual({ ok: true, state: occupied });
+    expect(changeTable(heldForSam, { kind: "seat", partyId: "sam", notifiedHere: new Set(), waiting: new Set() }, ISO).ok).toBe(true);
+    expect(changeTable(occupied, { kind: "seat", partyId: "p1", notifiedHere: new Set(), waiting: new Set() }, ISO)).toEqual({ ok: true, state: occupied });
   });
 
   it("refuses out-of-order steps", () => {
