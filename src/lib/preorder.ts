@@ -53,7 +53,8 @@ export function describePreorder(items: PreorderItem[], menu: MenuItem[]): Preor
   const byId = new Map(menu.map((m) => [m.id, m]));
   let totalCents = 0;
   const lines: PreorderLine[] = [];
-  for (const { itemId, qty } of items) {
+  // `?? []` guards against a malformed stored record so it can't take the queue down.
+  for (const { itemId, qty } of items ?? []) {
     const item = byId.get(itemId);
     if (!item) continue;
     const lineCents = toCents(item.price) * qty;
