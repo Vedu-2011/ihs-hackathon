@@ -40,7 +40,7 @@ const restaurants: Restaurant[] = [
   {
     slug: "demo",
     name: DEMO_RESTAURANT_NAME,
-    avgCheckPerPerson: 24,
+    avgCheckPerPerson: 35,
     menu: DEMO_MENU,
     timeZone: "America/Los_Angeles",
   },

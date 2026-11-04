@@ -24,7 +24,7 @@ wait, and shows the owner exactly how much revenue long waits are costing them.
 4. Presenter taps **"Table ready"** on a judge's party → their phone flips to a full-screen
    "Your table is ready!" with vibration.
 5. Presenter switches to **Owner Insights**: peak hours, average wait, and the headline card
-   "Last 7 days: 23 walkaways ≈ $1,840 lost revenue".
+   "Last 7 days: 23 walkaways ≈ $2,415 lost revenue".
 
 ## 5. Screens / routes
 | Route | Who | Purpose | Key elements |
@@ -47,7 +47,7 @@ Demo restaurant slug: `demo`. Restaurant name: **ASK VEDHANTH** (must be clearly
 - `preorder`: list of `{ itemId, qty }`
 
 **Restaurant config** (in code, `src/lib/restaurants.ts`): name, slug, avgCheckPerPerson
-(e.g. $24), menu (8–10 realistic items with prices, grouped Drinks / Starters), host PIN from env var.
+($35 for the seafood demo restaurant), menu (8–10 realistic items with prices, grouped Drinks / Starters), host PIN from env var.
 
 **Walkaway** = a party whose status ends as `left` before being seated.
 **Lost revenue** = sum over walkaways of `size × avgCheckPerPerson`.

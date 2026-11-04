@@ -41,8 +41,10 @@ describe("sampleWeek", () => {
     const insights = insightsAt(now);
     expect(insights.walkaways).toBeGreaterThanOrEqual(15);
     expect(insights.walkaways).toBeLessThanOrEqual(30);
-    expect(insights.lostRevenue).toBeGreaterThanOrEqual(1000);
-    expect(insights.lostRevenue).toBeLessThanOrEqual(2500);
+    // Guests (seats) who walked away; × avgCheckPerPerson gives the headline dollars.
+    const lostSeats = insights.lostRevenue / restaurant.avgCheckPerPerson;
+    expect(lostSeats).toBeGreaterThanOrEqual(40);
+    expect(lostSeats).toBeLessThanOrEqual(105);
     expect(insights.walkawayRate).toBeGreaterThan(0.06);
     expect(insights.walkawayRate).toBeLessThan(0.14);
     expect(insights.estimateAccuracy).toBeGreaterThan(0.8);
