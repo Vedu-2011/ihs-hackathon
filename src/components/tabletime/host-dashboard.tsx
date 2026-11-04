@@ -171,18 +171,20 @@ function Dashboard({
   const stats = data?.stats;
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10 2xl:max-w-[1600px]">
-      <header className="flex flex-col gap-4 border-b pb-4">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">Host stand</p>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl 2xl:text-4xl">{restaurantName}</h1>
+    <main className="flex w-full flex-1 flex-col">
+      {/* Navy top bar: who/where plus tonight's numbers, readable from the back of a room. */}
+      <header className="bg-linear-to-br from-navy to-navy-deep">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pt-6 pb-7 sm:px-6 2xl:max-w-[1600px] 2xl:pt-8 2xl:pb-9">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold tracking-wide text-coral uppercase 2xl:text-base">Host stand</p>
+              <h1 className="text-3xl font-extrabold text-surface sm:text-4xl 2xl:text-5xl">{restaurantName}</h1>
+            </div>
+            <Link href={`/insights/${slug}`} className={cn(buttonVariants(), "h-11 shrink-0 px-5 text-base")}>
+              Insights →
+            </Link>
           </div>
-          <Link href={`/insights/${slug}`} className={cn(buttonVariants({ variant: "outline" }), "h-10 shrink-0")}>
-            Insights →
-          </Link>
-        </div>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 2xl:gap-4">
           <Stat label="Waiting now" value={stats ? String(stats.waitingNow) : "–"} />
           <Stat
             label="Avg wait tonight"
@@ -195,62 +197,65 @@ function Dashboard({
             alert={!!stats && stats.walkaways > 0}
           />
           <Stat label="Pre-orders tonight" value={stats ? formatPrice(stats.preorderRevenue) : "–"} />
-        </dl>
+          </dl>
+        </div>
       </header>
 
-      {loadError && (
-        <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {loadError} Retrying automatically…
-        </p>
-      )}
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8 2xl:max-w-[1600px]">
+        {loadError && (
+          <p role="alert" className="rounded-xl bg-alert-tint px-3 py-2 text-sm text-alert">
+            {loadError} Retrying automatically…
+          </p>
+        )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px] lg:items-start 2xl:grid-cols-[1fr_340px]">
-        <section aria-label="Parties in line" className="flex flex-col gap-3">
-          {data === null && !loadError && <ListSkeleton />}
-          {data?.parties.length === 0 && (
-            <div className="rounded-xl border border-dashed px-6 py-12 text-center">
-              <p className="text-lg font-semibold">No one waiting — share the QR code to start the line</p>
-              <p className="mt-1 text-muted-foreground">
-                Guests scan it to join from their phone. They&apos;ll show up here within seconds.
-              </p>
-            </div>
-          )}
-          {data?.parties.map((party) => (
-            <PartyRow
-              key={party.id}
-              party={party}
-              now={now}
-              glowing={glowing.has(party.id)}
-              pending={pending[party.id]}
-              onAction={(action) => runAction(party.id, action)}
-            />
-          ))}
-        </section>
+        <div className="grid gap-6 lg:grid-cols-[1fr_300px] lg:items-start 2xl:grid-cols-[1fr_340px]">
+          <section aria-label="Parties in line" className="flex flex-col gap-3">
+            {data === null && !loadError && <ListSkeleton />}
+            {data?.parties.length === 0 && (
+              <div className="rounded-3xl bg-foam px-6 py-14 text-center">
+                <p className="font-display text-2xl font-bold text-navy">No one waiting — share the QR code to start the line</p>
+                <p className="mt-1 text-muted-foreground">
+                  Guests scan it to join from their phone. They&apos;ll show up here within seconds.
+                </p>
+              </div>
+            )}
+            {data?.parties.map((party) => (
+              <PartyRow
+                key={party.id}
+                party={party}
+                now={now}
+                glowing={glowing.has(party.id)}
+                pending={pending[party.id]}
+                onAction={(action) => runAction(party.id, action)}
+              />
+            ))}
+          </section>
 
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-5 text-center">
-            <p className="font-semibold">Scan to join the line</p>
-            <div className="rounded-lg bg-white p-3">
-              {joinUrl ? (
-                <QRCodeSVG value={joinUrl} size={180} title="QR code to join the line" />
-              ) : (
-                <div className="size-[180px] animate-pulse rounded bg-muted" />
-              )}
+          <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+            <div className="flex flex-col items-center gap-3 rounded-3xl bg-surface p-5 text-center shadow-soft">
+              <p className="font-display text-lg font-bold text-navy">Scan to join the line</p>
+              <div className="rounded-2xl bg-surface p-2">
+                {joinUrl ? (
+                  <QRCodeSVG value={joinUrl} size={180} title="QR code to join the line" />
+                ) : (
+                  <div className="size-[180px] animate-pulse rounded-2xl bg-foam" />
+                )}
+              </div>
+              <p className="rounded-full bg-foam px-3 py-1 text-sm break-all text-navy">{joinUrl ?? " "}</p>
             </div>
-            <p className="text-sm break-all text-muted-foreground">{joinUrl ?? " "}</p>
-          </div>
-          <Button variant="outline" className="h-10" onClick={() => setConfirmSample(true)}>
-            Add sample guests
-          </Button>
-          <div className="flex gap-2">
-            <Button variant="outline" className="h-10 flex-1" onClick={() => setConfirmReset(true)}>
-              Reset demo
+            <Button variant="outline" className="h-11 bg-surface shadow-soft hover:bg-foam" onClick={() => setConfirmSample(true)}>
+              Add sample guests
             </Button>
-            <Button variant="ghost" className="h-10 flex-1" onClick={() => onLock(null)}>
-              Lock
-            </Button>
-          </div>
-        </aside>
+            <div className="flex gap-2">
+              <Button variant="secondary" className="h-11 flex-1" onClick={() => setConfirmReset(true)}>
+                Reset demo
+              </Button>
+              <Button variant="ghost" className="h-11 flex-1" onClick={() => onLock(null)}>
+                Lock
+              </Button>
+            </div>
+          </aside>
+        </div>
       </div>
 
       <ConfirmDialog
@@ -282,8 +287,8 @@ function Dashboard({
           <p
             key={toast.id}
             className={cn(
-              "rounded-2xl px-6 py-4 text-center text-lg font-semibold text-white shadow-2xl animate-in fade-in slide-in-from-top-4 sm:text-2xl",
-              toast.tone === "order" ? "bg-emerald-700" : "bg-destructive",
+              "rounded-3xl px-7 py-4 text-center font-display text-lg font-bold shadow-lift animate-in fade-in slide-in-from-top-4 duration-200 sm:text-2xl 2xl:text-3xl",
+              toast.tone === "order" ? "bg-coral text-navy" : "bg-alert text-surface",
             )}
           >
             {toast.text}
@@ -307,10 +312,13 @@ function Stat({
   alert?: boolean;
 }) {
   return (
-    <div className="rounded-xl border bg-card px-3 py-2 sm:px-4 sm:py-3 2xl:px-5 2xl:py-4">
-      <dt className="text-xs text-muted-foreground sm:text-sm 2xl:text-base">{label}</dt>
-      <dd className={cn("text-xl font-bold tabular-nums sm:text-2xl 2xl:text-4xl", alert && "text-destructive")}>{value}</dd>
-      {detail && <dd className="text-xs font-medium text-destructive sm:text-sm 2xl:text-base">{detail}</dd>}
+    <div className="rounded-2xl bg-surface/10 px-3 py-2.5 sm:px-4 sm:py-3 2xl:px-5 2xl:py-4">
+      <dt className="text-xs font-medium text-sky sm:text-sm 2xl:text-base">{label}</dt>
+      <dd className={cn("font-display text-2xl font-extrabold text-surface tabular-nums sm:text-3xl 2xl:text-5xl", alert && "text-coral")}>
+        {value}
+      </dd>
+      {/* coral-tint, not coral: small coral text on the chip is only 3.9:1. */}
+      {detail && <dd className="text-xs font-semibold text-coral-tint sm:text-sm 2xl:text-base">{detail}</dd>}
     </div>
   );
 }
@@ -337,31 +345,30 @@ function PartyRow({
   return (
     <article
       className={cn(
-        "flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center 2xl:p-5",
-        notified && !overdue && "border-emerald-600/40 bg-emerald-50/50 dark:bg-emerald-950/20",
-        overdue && "border-destructive/50 bg-destructive/5",
-        // Outline, not ring: ring is a box-shadow, which the glow animation would overwrite.
-        glowing && "outline-4 outline-emerald-500 motion-safe:animate-preorder-glow",
+        "flex flex-col gap-3 rounded-3xl bg-surface p-4 shadow-soft transition-[background-color,box-shadow] duration-200 sm:flex-row sm:items-center 2xl:p-6",
+        overdue && "bg-alert-tint",
+        // New/changed pre-order: coral tint plus a pulsing coral halo (no outline line).
+        glowing && "bg-coral-tint shadow-lift motion-safe:animate-preorder-glow",
       )}
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-lg font-bold tabular-nums 2xl:size-12 2xl:text-xl">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-navy font-display text-xl font-bold text-surface tabular-nums 2xl:size-14 2xl:text-2xl">
           {party.position}
         </span>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate text-lg font-semibold 2xl:text-2xl">{party.name}</p>
+            <p className="truncate font-display text-xl font-bold text-navy 2xl:text-3xl">{party.name}</p>
             {notified ? (
               <span
                 className={cn(
-                  "rounded-full px-2 py-0.5 text-xs font-medium text-white tabular-nums",
-                  overdue ? "bg-destructive" : "bg-emerald-700",
+                  "rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums 2xl:text-sm",
+                  overdue ? "bg-alert text-surface" : "bg-sea-tint text-sea-deep",
                 )}
               >
                 Notified {party.notifiedAt && now ? formatAgo(party.notifiedAt, now) : "just now"}
               </span>
             ) : (
-              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+              <span className="rounded-full bg-navy-tint px-2.5 py-0.5 text-xs font-semibold text-navy 2xl:text-sm">
                 Waiting
               </span>
             )}
@@ -372,7 +379,7 @@ function PartyRow({
           </p>
           {party.order.lines.length > 0 && (
             <p className={cn("mt-1.5 text-sm 2xl:text-lg", glowing && "font-medium")}>
-              <span className="mr-1.5 rounded bg-emerald-700 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums">
+              <span className="mr-1.5 rounded-full bg-coral px-2.5 py-0.5 text-xs font-bold text-navy tabular-nums 2xl:text-sm">
                 Pre-order {formatPrice(party.order.total)}
               </span>
               {party.order.lines.map((line) => `${line.qty}× ${line.name}`).join(" · ")}
@@ -383,7 +390,7 @@ function PartyRow({
 
       <div className="grid grid-cols-3 gap-2 sm:flex">
         {notified ? (
-          <Button variant="outline" className="h-11 sm:px-4 2xl:h-12 2xl:px-5 2xl:text-base" disabled={busy} onClick={() => onAction("seat")}>
+          <Button variant="sea" className="h-11 sm:px-4 2xl:h-12 2xl:px-5 2xl:text-base" disabled={busy} onClick={() => onAction("seat")}>
             {pending === "seat" ? "Seating…" : "Seated"}
           </Button>
         ) : (
@@ -401,11 +408,11 @@ function PartyRow({
             {pending === "no-show" ? "Saving…" : "No-show"}
           </Button>
         ) : (
-          <Button variant="outline" className="h-11 sm:px-4 2xl:h-12 2xl:px-5 2xl:text-base" disabled={busy} onClick={() => onAction("seat")}>
+          <Button variant="sea" className="h-11 sm:px-4 2xl:h-12 2xl:px-5 2xl:text-base" disabled={busy} onClick={() => onAction("seat")}>
             {pending === "seat" ? "Seating…" : "Seated"}
           </Button>
         )}
-        <Button variant="ghost" className="h-11 sm:px-4 2xl:h-12 2xl:px-5 2xl:text-base" disabled={busy} onClick={() => onAction("remove")}>
+        <Button variant="secondary" className="h-11 sm:px-4 2xl:h-12 2xl:px-5 2xl:text-base" disabled={busy} onClick={() => onAction("remove")}>
           {pending === "remove" ? "Removing…" : "Remove"}
         </Button>
       </div>
@@ -417,7 +424,7 @@ function ListSkeleton() {
   return (
     <>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-20 animate-pulse rounded-xl bg-muted" />
+        <div key={i} className="h-24 animate-pulse rounded-3xl bg-sand-deep" />
       ))}
     </>
   );

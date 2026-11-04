@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Minus, Plus } from "lucide-react";
+import { Check, ChevronDown, Minus, Plus, UtensilsCrossed } from "lucide-react";
 import { useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { postJson } from "@/lib/client-api";
@@ -90,19 +90,19 @@ export function PreorderPanel({
 
   if (!open && hasOrder) {
     return (
-      <section className="w-full rounded-xl border border-emerald-600/40 bg-emerald-50 p-4 text-left dark:bg-emerald-950/30">
+      <section className="w-full rounded-3xl bg-surface p-5 text-left shadow-soft">
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
-            <Check className="size-4" aria-hidden />
+          <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-sea-deep text-surface">
+            <Check className="size-5" aria-hidden />
           </span>
           <div>
-            <h2 className="font-semibold">Your order will be ready when you sit down</h2>
+            <h2 className="text-lg leading-snug font-bold">Your order will be ready when you sit down</h2>
             <p className="text-sm text-muted-foreground">The kitchen has it. You can change it until your table is ready.</p>
           </div>
         </div>
         <OrderLines order={order} className="mt-4" />
         {error && (
-          <p role="alert" className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-center text-sm text-destructive">
+          <p role="alert" className="mt-4 rounded-xl bg-alert-tint px-3 py-2 text-center text-sm text-alert">
             {error}
           </p>
         )}
@@ -121,7 +121,7 @@ export function PreorderPanel({
           </Button>
           <Button
             variant="ghost"
-            className="h-11 text-base text-destructive hover:text-destructive"
+            className="h-11 text-base text-alert hover:bg-alert-tint hover:text-alert"
             disabled={sending}
             onClick={() => {
               setError(null);
@@ -150,13 +150,18 @@ export function PreorderPanel({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center justify-between gap-3 rounded-xl border bg-card px-4 py-4 text-left transition-colors hover:bg-muted/50"
+        className="flex w-full items-center gap-4 rounded-3xl bg-surface p-4 text-left shadow-soft transition-[box-shadow,transform] duration-150 ease-out hover:shadow-lift active:scale-[0.99]"
       >
-        <span>
-          <span className="block text-lg font-semibold">Order while you wait</span>
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-coral text-navy">
+          <UtensilsCrossed className="size-5" aria-hidden />
+        </span>
+        <span className="flex-1">
+          <span className="block font-display text-xl font-bold text-navy">Order while you wait</span>
           <span className="block text-sm text-muted-foreground">Drinks &amp; starters, ready when you sit down</span>
         </span>
-        <ChevronDown className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foam text-navy">
+          <ChevronDown className="size-5" aria-hidden />
+        </span>
       </button>
     );
   }
@@ -168,21 +173,23 @@ export function PreorderPanel({
       : "Send to kitchen";
 
   return (
-    <section className="w-full rounded-xl border bg-card text-left" aria-label="Order while you wait">
+    <section className="flex w-full flex-col gap-5 text-left" aria-label="Order while you wait">
       <button
         type="button"
         onClick={() => setOpen(false)}
-        className="flex w-full items-center justify-between gap-3 px-4 pt-4 pb-2 text-left"
+        className="flex w-full items-center justify-between gap-3 rounded-2xl text-left"
         aria-expanded
       >
-        <span className="text-lg font-semibold">Order while you wait</span>
-        <ChevronDown className="size-5 rotate-180 text-muted-foreground" aria-hidden />
+        <span className="font-display text-2xl font-bold text-navy">Order while you wait</span>
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-navy shadow-soft">
+          <ChevronDown className="size-5 rotate-180" aria-hidden />
+        </span>
       </button>
 
       {MENU_GROUPS.map((group) => (
-        <div key={group} className="px-4 pt-2">
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{group}</h3>
-          <ul className="divide-y">
+        <div key={group} className="flex flex-col gap-2">
+          <h3 className="text-sm font-bold tracking-wide text-coral-deep uppercase">{group}</h3>
+          <ul className="flex flex-col gap-2">
             {menu
               .filter((m) => m.group === group)
               .map((item) => (
@@ -193,19 +200,20 @@ export function PreorderPanel({
       ))}
 
       {/* Stays on screen while the guest scrolls the menu. */}
-      <div className="sticky bottom-0 mt-2 flex flex-col gap-2 rounded-b-xl border-t bg-card/95 px-4 py-3 backdrop-blur">
+      <div className="sticky bottom-3 flex flex-col gap-2 rounded-3xl bg-coral p-4 text-navy shadow-lift">
         {error && (
-          <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-center text-sm text-destructive">
+          <p role="alert" className="rounded-xl bg-surface px-3 py-2 text-center text-sm text-alert">
             {error}
           </p>
         )}
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Total</span>
-          <span className="text-xl font-bold tabular-nums" aria-live="polite">
+          <span className="font-semibold">Total</span>
+          <span className="font-display text-2xl font-extrabold tabular-nums" aria-live="polite">
             {formatPrice(total)}
           </span>
         </div>
         <Button
+          variant="navy"
           className="h-12 text-base"
           disabled={sending || (items.length === 0 && !hasOrder)}
           onClick={send}
@@ -213,7 +221,7 @@ export function PreorderPanel({
           {sendLabel}
         </Button>
         {hasOrder && (
-          <Button variant="ghost" className="h-10 text-muted-foreground" disabled={sending} onClick={() => setOpen(false)}>
+          <Button variant="ghost" className="h-10 text-navy hover:bg-coral-tint" disabled={sending} onClick={() => setOpen(false)}>
             Keep my current order
           </Button>
         )}
@@ -232,17 +240,17 @@ function MenuRow({
   onChange: (itemId: string, delta: number) => void;
 }) {
   return (
-    <li className="flex items-center gap-3 py-3">
+    <li className="flex items-center gap-3 rounded-2xl bg-foam p-4">
       <div className="min-w-0 flex-1">
-        <p className="font-medium">{item.name}</p>
+        <p className="font-semibold text-navy">{item.name}</p>
         <p className="text-sm text-muted-foreground">{item.description}</p>
-        <p className="text-sm font-medium tabular-nums">{formatPrice(item.price)}</p>
+        <p className="mt-0.5 text-sm font-semibold text-navy tabular-nums">{formatPrice(item.price)}</p>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <StepButton label={`Remove one ${item.name}`} disabled={qty === 0} onClick={() => onChange(item.id, -1)}>
           <Minus className="size-5" aria-hidden />
         </StepButton>
-        <span className="w-7 text-center text-lg font-semibold tabular-nums" aria-label={`${qty} ${item.name}`}>
+        <span className="w-8 text-center font-display text-xl font-bold text-navy tabular-nums" aria-label={`${qty} ${item.name}`}>
           {qty}
         </span>
         <StepButton label={`Add one ${item.name}`} disabled={qty >= MAX_ITEM_QTY} onClick={() => onChange(item.id, 1)}>
@@ -270,7 +278,7 @@ function StepButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex size-11 items-center justify-center rounded-full border bg-background transition-colors hover:bg-muted active:bg-muted disabled:opacity-30"
+      className="flex size-11 items-center justify-center rounded-full bg-coral text-navy transition-[background-color,transform] duration-150 ease-out hover:bg-[color-mix(in_oklab,var(--coral),var(--navy)_10%)] active:scale-90 disabled:bg-sand-deep disabled:text-muted-foreground"
     >
       {children}
     </button>
@@ -289,7 +297,7 @@ export function OrderLines({
 }) {
   return (
     <div className={className}>
-      <ul className="flex flex-col gap-1">
+      <ul className="flex flex-col gap-1.5">
         {order.lines.map((line) => (
           <li key={line.itemId} className="flex justify-between gap-3">
             <span>
@@ -299,7 +307,7 @@ export function OrderLines({
           </li>
         ))}
       </ul>
-      <div className={cn("mt-2 flex justify-between border-t pt-2 font-semibold", inverted && "border-white/30")}>
+      <div className={cn("mt-3 flex justify-between rounded-xl px-3 py-2 font-bold", inverted ? "bg-sea-darker" : "bg-foam text-navy")}>
         <span>Total</span>
         <span className="tabular-nums">{formatPrice(order.total)}</span>
       </div>

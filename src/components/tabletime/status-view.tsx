@@ -126,7 +126,7 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
             />
           </WaitingState>
           {leaveError && (
-            <p role="alert" className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-center text-sm text-destructive">
+            <p role="alert" className="mt-4 rounded-xl bg-alert-tint px-3 py-2 text-center text-sm text-alert">
               {leaveError}
             </p>
           )}
@@ -154,8 +154,8 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
         <>
           <FriendlyMessage title="Enjoy your meal!" message={`Thanks for waiting, ${party.name}.`} />
           {order.lines.length > 0 && (
-            <section className="mt-8 rounded-xl border bg-card p-4">
-              <h2 className="font-semibold">Your pre-order</h2>
+            <section className="mt-8 rounded-3xl bg-surface p-5 shadow-soft">
+              <h2 className="text-xl font-bold">Your pre-order</h2>
               <OrderLines order={order} className="mt-3" />
             </section>
           )}
@@ -182,13 +182,20 @@ function WaitingState({ data, children }: { data: StatusData; children: React.Re
   const percent = Math.round(Math.min(1, Math.max(0, progress)) * 100);
 
   return (
-    <div className="flex flex-col items-center gap-6 pt-4 text-center">
-      <div aria-live="polite">
-        <p className="text-lg text-muted-foreground">You&apos;re</p>
-        <p className="text-8xl leading-none font-bold tracking-tighter tabular-nums">#{position ?? "–"}</p>
-        <p className="mt-3 text-lg">
+    <div className="flex flex-col items-center gap-7 text-center">
+      <div aria-live="polite" className="flex flex-col items-center">
+        <p className="text-lg font-medium text-muted-foreground">You&apos;re</p>
+        {/* coral-deep on coral-tint: the bright coral fails contrast as text. */}
+        <p className="mt-2 flex size-44 items-center justify-center rounded-full bg-coral-tint font-display text-8xl leading-none font-extrabold tracking-tighter text-coral-deep tabular-nums">
+          #{position ?? "–"}
+        </p>
+        <p className="mt-4 flex flex-wrap items-center justify-center gap-2 text-lg">
           <span className="text-muted-foreground">in line</span>
-          {estimate && <span className="font-semibold"> · {formatRange(estimate)}</span>}
+          {estimate && (
+            <span className="rounded-full bg-surface px-4 py-1.5 font-display text-xl font-bold text-navy shadow-soft">
+              {formatRange(estimate)}
+            </span>
+          )}
         </p>
       </div>
 
@@ -199,14 +206,14 @@ function WaitingState({ data, children }: { data: StatusData; children: React.Re
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
-          className="h-3 w-full overflow-hidden rounded-full bg-muted"
+          className="h-3.5 w-full overflow-hidden rounded-full bg-sea-tint"
         >
           <div
-            className="h-full rounded-full bg-emerald-600 transition-[width] duration-700 ease-out"
+            className="h-full rounded-full bg-coral transition-[width] duration-700 ease-out"
             style={{ width: `${Math.max(percent, 4)}%` }}
           />
         </div>
-        <div className="mt-2 flex justify-between text-xs text-muted-foreground">
+        <div className="mt-2 flex justify-between text-sm text-muted-foreground">
           <span>Joined at #{startPosition}</span>
           <span>{position === 1 ? "You're next!" : "Front of the line"}</span>
         </div>
@@ -214,8 +221,8 @@ function WaitingState({ data, children }: { data: StatusData; children: React.Re
 
       {children}
 
-      <div className="w-full rounded-xl border bg-card px-4 py-3">
-        <p className="font-semibold">{party.name}</p>
+      <div className="w-full rounded-2xl bg-surface px-4 py-3 shadow-soft">
+        <p className="font-semibold text-navy">{party.name}</p>
         <p className="text-sm text-muted-foreground">Party of {party.size}</p>
       </div>
 
@@ -233,18 +240,28 @@ function ReadyScreen({ party, order, now }: { party: Party; order: PreorderSumma
       role="alert"
       aria-live="assertive"
       aria-atomic="true"
-      className="fixed inset-0 z-40 flex flex-col items-center justify-center-safe gap-5 overflow-y-auto bg-emerald-700 px-6 py-8 text-center text-white"
+      // Deep sea-foam (not the bright #2BB39A) so the white text passes AA.
+      className="fixed inset-0 z-40 flex flex-col items-center justify-center-safe gap-5 overflow-y-auto bg-linear-to-b from-sea-deep to-sea-darker px-6 py-8 text-center text-surface"
     >
       <p className="text-base font-semibold tracking-wide uppercase">{party.name} · party of {party.size}</p>
-      <h1 className="text-5xl leading-tight font-extrabold tracking-tight">Your table is ready!</h1>
+      <div className="relative flex items-center justify-center py-6">
+        {/* A ring that gently breathes out behind the message. */}
+        <span
+          aria-hidden
+          className="absolute size-72 rounded-full bg-sea/40 motion-safe:animate-ready-pulse"
+        />
+        <h1 className="relative font-display text-6xl leading-[1.02] font-extrabold text-surface">
+          Your table is ready!
+        </h1>
+      </div>
       <p className="text-2xl font-medium">Please head to the host stand</p>
-      <p className="mt-4 rounded-full bg-white/15 px-4 py-1.5 text-base tabular-nums">
+      <p className="mt-2 rounded-full bg-sea-darker px-4 py-1.5 text-base tabular-nums">
         Notified {ago}
       </p>
       {order.lines.length > 0 && (
-        <section className="mt-2 w-full max-w-sm rounded-xl bg-white/10 p-4 text-left">
-          <h2 className="font-semibold">Your pre-order is being prepared</h2>
-          <OrderLines order={order} className="mt-3 text-white/90" inverted />
+        <section className="mt-2 w-full max-w-sm rounded-3xl bg-surface/12 p-5 text-left">
+          <h2 className="text-lg font-bold text-surface">Your pre-order is being prepared</h2>
+          <OrderLines order={order} className="mt-3 text-surface" inverted />
         </section>
       )}
     </div>

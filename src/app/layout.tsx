@@ -1,11 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { APP_NAME, APP_PITCH } from "@/lib/brand";
 import "./globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+});
+
+// Display face for headings and big numbers; Geist stays for body text and labels.
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+  axes: ["opsz"],
 });
 
 const geistMono = Geist_Mono({
@@ -24,13 +31,14 @@ export const metadata: Metadata = {
   twitter: { card: "summary", title: SITE_TITLE, description: APP_PITCH },
 };
 
-export const viewport: Viewport = { themeColor: "#047857" };
+// Matches --navy in globals.css (browser UI can't read CSS variables).
+export const viewport: Viewport = { themeColor: "#0f2a44" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

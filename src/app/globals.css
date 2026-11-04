@@ -9,7 +9,28 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-display);
+  --font-display: var(--font-bricolage);
+  --color-navy: var(--navy);
+  --color-navy-deep: var(--navy-deep);
+  --color-navy-tint: var(--navy-tint);
+  --color-coral: var(--coral);
+  --color-coral-deep: var(--coral-deep);
+  --color-coral-tint: var(--coral-tint);
+  --color-sea: var(--sea);
+  --color-sea-deep: var(--sea-deep);
+  --color-sea-darker: var(--sea-darker);
+  --color-sea-tint: var(--sea-tint);
+  --color-sand: var(--sand);
+  --color-sand-deep: var(--sand-deep);
+  --color-foam: var(--foam);
+  --color-ink: var(--ink);
+  --color-surface: var(--surface);
+  --color-sky: var(--sky);
+  --color-alert: var(--alert);
+  --color-alert-tint: var(--alert-tint);
+  --shadow-soft: 0 8px 24px var(--shadow-color);
+  --shadow-lift: 0 16px 40px var(--shadow-color-strong);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,38 +70,62 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* Coastal palette (Phase 6). Pairs used for text are checked for WCAG AA. */
+  --navy: #0f2a44; /* headings, host/insights bars */
+  --navy-deep: #0a1e33; /* hero gradient end */
+  --navy-tint: #e3e9f0; /* "waiting" badge */
+  --coral: #ff6b4a; /* brand accent, primary buttons (navy text on it) */
+  --coral-deep: #b9401f; /* coral TEXT and white-on-coral surfaces, focus ring */
+  --coral-tint: #ffe8e1; /* highlights, pre-order glow */
+  --sea: #2bb39a; /* success accent (decorative) */
+  --sea-deep: #11705f; /* "ready": white text on it, sea text on tints */
+  --sea-darker: #0e5c4f; /* READY gradient end */
+  --sea-tint: #d7f0ea; /* "notified" badge */
+  --sand: #fbf7f2; /* page background */
+  --sand-deep: #f4ece1; /* tracks, sand cards on sand */
+  --foam: #eef7f5; /* cards/sections on sand, filled inputs */
+  --ink: #3d4b5c; /* body text */
+  --muted-ink: #5a6676; /* secondary text */
+  --surface: #fffdfa; /* "white" cards, tinted toward sand */
+  --sky: #c9d6e3; /* secondary text on navy */
+  --alert: #b42318; /* walkaways, no-show, errors */
+  --alert-tint: #fde4e1;
+  --shadow-color: rgb(15 42 68 / 0.08);
+  --shadow-color-strong: rgb(15 42 68 / 0.14);
+
+  --background: var(--sand);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--coral);
+  --primary-foreground: var(--navy);
+  --secondary: var(--foam);
+  --secondary-foreground: var(--navy);
+  --muted: var(--foam);
+  --muted-foreground: var(--muted-ink);
+  --accent: var(--coral-tint);
+  --accent-foreground: var(--navy);
+  --destructive: var(--alert);
+  /* No hairlines: anything still using `border` draws nothing. */
+  --border: transparent;
+  --input: var(--foam);
+  --ring: var(--coral-deep);
+  --chart-1: var(--navy);
+  --chart-2: var(--coral);
+  --chart-3: var(--sea);
+  --chart-4: var(--sky);
+  --chart-5: var(--sand-deep);
+  --radius: 0.875rem;
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--coral);
+  --sidebar-primary-foreground: var(--navy);
+  --sidebar-accent: var(--foam);
+  --sidebar-accent-foreground: var(--navy);
+  --sidebar-border: transparent;
+  --sidebar-ring: var(--coral-deep);
 }
 
 .dark {
@@ -127,25 +172,45 @@
   html {
     @apply font-sans;
   }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    color: var(--navy);
+    letter-spacing: -0.02em;
+  }
   /* Clear keyboard focus on every control that doesn't draw its own ring
      (shadcn buttons/inputs use outline-none + ring, which wins over this). */
   :focus-visible {
-    outline: 3px solid #047857;
+    outline: 3px solid var(--coral-deep);
     outline-offset: 2px;
   }
 }
 /* Host dashboard: a party card pulses when a new or changed pre-order arrives
-   (4 × 1s ≈ the 4-second highlight). Big and soft so it reads on a projector. */
+   (4 x 1s = the 4-second highlight). A soft coral halo, big enough for a projector. */
 @theme {
-  --animate-preorder-glow: preorder-glow 1s ease-in-out 4;
+  --animate-preorder-glow: preorder-glow 1s cubic-bezier(0.22, 1, 0.36, 1) 4;
+  --animate-ready-pulse: ready-pulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 
   @keyframes preorder-glow {
     0%,
     100% {
-      box-shadow: 0 0 0 0 rgb(16 185 129 / 0);
+      box-shadow: 0 8px 24px var(--shadow-color), 0 0 0 0 rgb(255 107 74 / 0);
     }
     50% {
-      box-shadow: 0 0 0 12px rgb(16 185 129 / 0.35);
+      box-shadow: 0 8px 24px var(--shadow-color), 0 0 0 10px rgb(255 107 74 / 0.35);
+    }
+  }
+
+  /* READY screen: a ring that gently breathes out from the message. */
+  @keyframes ready-pulse {
+    0% {
+      transform: scale(0.85);
+      opacity: 0.55;
+    }
+    100% {
+      transform: scale(1.35);
+      opacity: 0;
     }
   }
 }

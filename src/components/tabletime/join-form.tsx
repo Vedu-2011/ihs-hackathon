@@ -95,13 +95,13 @@ export function JoinForm({ slug }: { slug: string }) {
   if (savedParty) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">You&apos;re already in line</h1>
+        <h1 className="text-3xl font-bold">You&apos;re already in line</h1>
         <p className="text-muted-foreground">
           {savedParty.name} · party of {savedParty.size}
         </p>
         <Link
           href={`/r/${slug}/status/${savedParty.id}`}
-          className={buttonVariants({ className: "mt-4 h-12 w-full text-base" })}
+          className={cn(buttonVariants(), "mt-4 h-12 w-full text-base")}
         >
           View your spot
         </Link>
@@ -122,12 +122,12 @@ export function JoinForm({ slug }: { slug: string }) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-8" noValidate>
       <div className="text-center">
-        <h1 className="text-3xl font-bold tracking-tight">Join the line</h1>
+        <h1 className="text-4xl font-extrabold">Join the line</h1>
         <p className="mt-2 text-muted-foreground">We&apos;ll update this page when your table is ready.</p>
       </div>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="party-name" className="font-medium">
+        <label htmlFor="party-name" className="font-semibold text-navy">
           Your name
         </label>
         <input
@@ -137,13 +137,13 @@ export function JoinForm({ slug }: { slug: string }) {
           maxLength={NAME_MAX_LENGTH}
           autoComplete="given-name"
           placeholder="e.g. Alex"
-          className="h-12 rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-13 rounded-2xl bg-foam px-4 text-base text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
         />
       </div>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 font-medium">Party size</legend>
-        <div className="grid grid-cols-4 gap-2">
+        <legend className="mb-3 font-semibold text-navy">Party size</legend>
+        <div className="grid grid-cols-4 justify-items-center gap-3">
           {SIZES.map((n) => (
             <button
               key={n}
@@ -152,10 +152,10 @@ export function JoinForm({ slug }: { slug: string }) {
               aria-pressed={size === n}
               onClick={() => setSize(n)}
               className={cn(
-                "h-14 rounded-lg border text-lg font-semibold transition-colors",
+                "flex size-15 items-center justify-center rounded-full font-display text-2xl font-bold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-95",
                 size === n
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-input bg-background hover:bg-muted",
+                  ? "bg-coral text-navy shadow-soft"
+                  : "bg-foam text-navy hover:bg-sea-tint",
               )}
             >
               {n}
@@ -164,10 +164,10 @@ export function JoinForm({ slug }: { slug: string }) {
         </div>
       </fieldset>
 
-      <div className="rounded-xl bg-muted px-4 py-3 text-center" aria-live="polite">
+      <div className="rounded-2xl bg-surface px-4 py-4 text-center shadow-soft" aria-live="polite">
         {preview && waitInfo ? (
           <>
-            <p className="text-lg font-semibold">Current wait: {formatRange(preview)}</p>
+            <p className="font-display text-xl font-bold text-navy">Current wait: {formatRange(preview)}</p>
             <p className="text-sm text-muted-foreground">
               {waitInfo.partiesInLine === 0
                 ? "No one is ahead of you."
@@ -180,12 +180,12 @@ export function JoinForm({ slug }: { slug: string }) {
       </div>
 
       {error && (
-        <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p role="alert" className="rounded-xl bg-alert-tint px-3 py-2 text-sm text-alert">
           {error}
         </p>
       )}
 
-      <Button type="submit" disabled={submitting} className="h-12 text-base">
+      <Button type="submit" disabled={submitting} className="h-13 text-lg">
         {submitting ? "Joining…" : "Join the line"}
       </Button>
     </form>

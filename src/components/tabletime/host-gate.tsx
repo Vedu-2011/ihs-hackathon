@@ -88,34 +88,36 @@ function PinScreen({
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10">
-      <p className="text-center text-sm font-medium tracking-wide text-muted-foreground uppercase">
-        {restaurantName} · {area}
-      </p>
-      <h1 className="mt-2 text-center text-3xl font-bold tracking-tight">Enter host PIN</h1>
-      <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4" noValidate>
-        <label htmlFor="host-pin" className="sr-only">
-          Host PIN
-        </label>
-        <input
-          id="host-pin"
-          type="password"
-          inputMode="numeric"
-          autoComplete="off"
-          autoFocus
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="••••"
-          className="h-14 rounded-lg border border-input bg-background px-3 text-center text-2xl tracking-[0.4em] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-        />
-        {error && (
-          <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-center text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        <Button type="submit" disabled={checking} className="h-12 text-base">
-          {checking ? "Checking…" : "Unlock"}
-        </Button>
-      </form>
+      <div className="rounded-3xl bg-surface p-6 shadow-soft sm:p-8">
+        <p className="text-center text-sm font-semibold tracking-wide text-coral-deep uppercase">
+          {restaurantName} · {area}
+        </p>
+        <h1 className="mt-2 text-center text-3xl font-bold">Enter host PIN</h1>
+        <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4" noValidate>
+          <label htmlFor="host-pin" className="sr-only">
+            Host PIN
+          </label>
+          <input
+            id="host-pin"
+            type="password"
+            inputMode="numeric"
+            autoComplete="off"
+            autoFocus
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="••••"
+            className="h-14 rounded-xl bg-foam px-3 text-center text-2xl tracking-[0.4em] text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
+          />
+          {error && (
+            <p role="alert" className="rounded-xl bg-alert-tint px-3 py-2 text-center text-sm text-alert">
+              {error}
+            </p>
+          )}
+          <Button type="submit" disabled={checking} className="h-12 text-base">
+            {checking ? "Checking…" : "Unlock"}
+          </Button>
+        </form>
+      </div>
     </main>
   );
 }
