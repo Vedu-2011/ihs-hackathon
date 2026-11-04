@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { Party } from "./party";
 import { getRestaurant } from "./restaurants";
-import { bestPartyFor, changeTable, demoTableStates, tableSuggestions, tableViews, type TableState } from "./tables";
+import {
+  bestPartyFor,
+  changeTable,
+  demoTableStates,
+  tableOptionsFor,
+  tableSuggestions,
+  tableViews,
+  type TableState,
+} from "./tables";
 
 const NOW = new Date("2026-11-05T02:00:00Z").getTime();
 const ISO = new Date(NOW).toISOString();
@@ -187,5 +195,36 @@ describe("tableSuggestions", () => {
     const parties = [party("three", 3)];
     const suggestions = tableSuggestions(tableViews(TABLES, twoFree, parties, NOW), parties);
     expect(suggestions.map((s) => s.party?.id ?? null)).toEqual(["three", null]);
+  });
+});
+
+describe("tableOptionsFor (host's Which table? picker)", () => {
+  const free = { status: "available" as const, partyId: null, since: minutesAgo(1) };
+  const states = { ...demoTableStates(TABLES, NOW), T2: free, T5: free, T9: free, T11: free };
+
+  it("lists free tables that fit, best fit (fewest empty seats) first", () => {
+    const views = tableViews(TABLES, states, [], NOW);
+    expect(tableOptionsFor(3, "p", views).map((t) => t.id)).toEqual(["T5", "T9", "T11"]);
+    expect(tableOptionsFor(2, "p", views).map((t) => t.id)).toEqual(["T2", "T5", "T9", "T11"]);
+    expect(tableOptionsFor(8, "p", views).map((t) => t.id)).toEqual(["T11"]);
+  });
+
+  it("is empty when nothing free fits", () => {
+    const views = tableViews(TABLES, demoTableStates(TABLES, NOW), [], NOW); // only T2 (2 seats) free
+    expect(tableOptionsFor(4, "p", views)).toEqual([]);
+  });
+
+  it("leaves out tables held for someone else, but keeps one held for this party", () => {
+    const parties = [party("sam", 3, { status: "notified", notifiedAt: minutesAgo(1), tableId: "T5" })];
+    const held = { ...states, T5: { ...states.T5, heldFor: "sam" } };
+    const views = tableViews(TABLES, held, parties, NOW);
+    expect(tableOptionsFor(3, "alex", views).map((t) => t.id)).toEqual(["T9", "T11"]);
+    expect(tableOptionsFor(3, "sam", views).map((t) => t.id)).toEqual(["T5", "T9", "T11"]);
+  });
+
+  it("ties on empty seats go to the lower table number", () => {
+    const twoFourTops = { ...states, T6: free };
+    const views = tableViews(TABLES, twoFourTops, [], NOW);
+    expect(tableOptionsFor(4, "p", views).slice(0, 2).map((t) => t.id)).toEqual(["T5", "T6"]);
   });
 });

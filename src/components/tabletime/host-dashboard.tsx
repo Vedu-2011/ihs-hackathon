@@ -11,11 +11,12 @@ import type { LineEntry, TonightStats } from "@/lib/line";
 import { formatAgo, formatWaited } from "@/lib/party";
 import { minutesUntil } from "@/lib/food";
 import { formatPrice, preorderToastText, type PreorderSummary } from "@/lib/preorder";
-import { tableSuggestions, type TableView } from "@/lib/tables";
+import { tableOptionsFor, tableSuggestions, type TableView } from "@/lib/tables";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
 import { HostGate, pinHeaders } from "./host-gate";
 import { ReconnectingPill } from "./reconnecting-pill";
+import { TablePicker, type TableChoice } from "./table-picker";
 import { TablesStrip } from "./tables-strip";
 
 type HostAction = "notify" | "seat" | "no-show" | "remove";
@@ -67,6 +68,9 @@ function Dashboard({
   const [resetting, setResetting] = useState(false);
   const [confirmSample, setConfirmSample] = useState(false);
   const [addingSample, setAddingSample] = useState(false);
+  // "Which table?" for a party with no table yet (plain Notify with no suggestion, or Seated).
+  const [picker, setPicker] = useState<{ partyId: string; action: "notify" | "seat" } | null>(null);
+  const [pickedTable, setPickedTable] = useState<TableChoice>("none");
   // Party ids whose card is glowing because of a new/changed pre-order.
   const [glowing, setGlowing] = useState<Set<string>>(() => new Set());
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -154,10 +158,11 @@ function Dashboard({
     return () => {
       setConfirmReset(false);
       setConfirmSample(false);
+      setPicker(null);
     };
   }, []);
 
-  // `tableId` (Notify only): hold that table for the party ("Notify Alex for Table 5").
+  // `tableId`: the table for this party (Notify holds it; Seat occupies it).
   async function runAction(partyId: string, action: HostAction, tableId?: string) {
     setPending((p) => ({ ...p, [partyId]: action }));
     const result = await apiRequest(`/api/r/${slug}/parties/${partyId}/${action}`, {
@@ -197,6 +202,35 @@ function Dashboard({
   const joinUrl = origin ? `${origin}/r/${slug}/join` : null;
   const stats = data?.stats;
   const suggestions = data ? tableSuggestions(data.tables, data.parties) : [];
+
+  // Notify / Seated from a party card. A party that already has a table just goes ahead.
+  // Plain Notify uses the party's table suggestion when there is one; otherwise (and for
+  // Seated without a table) the host picks in "Which table?", best fit pre-selected.
+  function requestAction(party: HostEntry, action: HostAction) {
+    if ((action !== "notify" && action !== "seat") || party.tableId || !data) {
+      void runAction(party.id, action);
+      return;
+    }
+    if (action === "notify") {
+      const suggested = suggestions.find((s) => s.party?.id === party.id);
+      if (suggested) {
+        void runAction(party.id, "notify", suggested.table.id);
+        return;
+      }
+    }
+    setPickedTable(tableOptionsFor(party.size, party.id, data.tables)[0]?.id ?? "none");
+    setPicker({ partyId: party.id, action });
+  }
+
+  const pickerParty = picker ? data?.parties.find((p) => p.id === picker.partyId) : undefined;
+  const pickerOptions = pickerParty && data ? tableOptionsFor(pickerParty.size, pickerParty.id, data.tables) : [];
+
+  async function confirmPicker() {
+    if (!picker) return;
+    const tableId = pickedTable === "none" ? undefined : pickedTable;
+    await runAction(picker.partyId, picker.action, tableId);
+    setPicker(null);
+  }
 
   return (
     <main className="flex w-full flex-1 flex-col">
@@ -272,7 +306,7 @@ function Dashboard({
                 now={now}
                 glowing={glowing.has(party.id)}
                 pending={pending[party.id]}
-                onAction={(action) => runAction(party.id, action)}
+                onAction={(action) => requestAction(party, action)}
               />
             ))}
           </section>
@@ -312,6 +346,18 @@ function Dashboard({
         busy={resetting}
         onConfirm={resetDemo}
         onCancel={() => setConfirmReset(false)}
+      />
+      <TablePicker
+        open={picker !== null && pickerParty !== undefined}
+        partyName={pickerParty?.name ?? ""}
+        partySize={pickerParty?.size ?? 0}
+        actionLabel={picker?.action === "seat" ? "Seat" : "Notify"}
+        options={pickerOptions}
+        selected={pickedTable}
+        busy={picker !== null && pending[picker.partyId] !== undefined}
+        onSelect={setPickedTable}
+        onConfirm={confirmPicker}
+        onCancel={() => setPicker(null)}
       />
       <ConfirmDialog
         open={confirmSample}

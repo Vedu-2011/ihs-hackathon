@@ -161,3 +161,14 @@ export function tableSuggestions(views: TableView[], parties: Party[]): TableSug
   }
   return suggestions;
 }
+
+// Free tables a party of `size` can sit at (available, not held for someone else), best fit
+// first: fewest empty seats, then lowest table number. Used by the host's "Which table?" picker.
+export function tableOptionsFor(size: number, partyId: string, views: TableView[]): TableView[] {
+  return views
+    .filter(
+      (t) =>
+        t.status === "available" && t.seats >= size && (!t.reservedFor || t.reservedFor.partyId === partyId),
+    )
+    .sort((a, b) => a.seats - size - (b.seats - size) || a.number - b.number);
+}

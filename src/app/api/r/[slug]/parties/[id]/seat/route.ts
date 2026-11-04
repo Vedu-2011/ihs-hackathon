@@ -3,8 +3,9 @@ import { isActive } from "@/lib/party";
 import { getRestaurant } from "@/lib/restaurants";
 import { getParty, getTableStates, updatePartyStatus, updateTable } from "@/lib/store";
 
-// Host seats a party (PIN required). If they were notified for a table, that table becomes
-// occupied by them; otherwise this is the plain manual Seat. The table is updated FIRST so a
+// Host seats a party (PIN required). The table is the one they were notified for; if they
+// have none, the host may pick one in the "Which table?" picker (body { tableId }). No table
+// at all ("No table / bar seating") is the plain manual Seat. The table is updated FIRST so a
 // failure leaves nothing half-done; if seating the party then fails, the table is put back.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]/seat">) {
   return safely(async () => {
@@ -15,11 +16,19 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
     const restaurant = getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
-    const party = await getParty(slug, id);
-    const tableId = party && isActive(party) ? party.tableId : null;
-    const table = restaurant.tables.find((t) => t.id === tableId);
+    const body: { tableId?: unknown } | null = await request.json().catch(() => null);
+    const picked = typeof body?.tableId === "string" ? body.tableId : null;
 
-    if (table) {
+    const party = await getParty(slug, id);
+    const active = party !== null && isActive(party);
+    const tableId = active ? (party.tableId ?? picked) : null;
+    const table = tableId ? restaurant.tables.find((t) => t.id === tableId) : undefined;
+    if (tableId && !table) return jsonError("We couldn't find that table.", 404);
+
+    if (table && party) {
+      if (party.size > table.seats) {
+        return jsonError(`Table ${table.number} seats ${table.seats}, too small for a party of ${party.size}.`, 409);
+      }
       const previous = (await getTableStates(restaurant))[table.id];
       const occupied = await updateTable(restaurant, table.id, { kind: "seat", partyId: id });
       if (!occupied.ok) {
