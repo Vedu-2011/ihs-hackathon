@@ -1,12 +1,17 @@
-// A realistic, DETERMINISTIC sample week of parties for Owner Insights. Computed in
-// memory at request time and never written to Redis. Each calendar day has its own
-// fixed seed, so the same day always produces the same parties (reloads match exactly).
+// A realistic, FROZEN sample week of parties for Owner Insights. Computed in memory at
+// request time and never written to Redis. The parties always come from the same anchor
+// week (the 7 days before SAMPLE_ANCHOR), so the Insights headline never changes; they are
+// placed onto the 7 days before "now" (same weekday → same day's parties) so charts look current.
 
 import type { Party, PreorderItem } from "./party";
 import type { MenuItem, Restaurant } from "./restaurants";
 import { zonedParts, zonedTimeToUtc } from "./zoned-time";
 
 export const SAMPLE_DAYS = 7;
+
+// The day (restaurant time) whose sample week the live site showed for the pitch:
+// "Last 7 days: 20 walkaways ≈ $2,240 lost revenue". Every later day reuses that week.
+export const SAMPLE_ANCHOR = { year: 2026, month: 11, day: 4 };
 const MINUTE = 60_000;
 
 // Expected arrivals per hour, by weekday (0 = Mon … 6 = Sun) and opening hour.
@@ -87,20 +92,28 @@ function samplePreorder(rng: Rng, menu: MenuItem[], size: number): PreorderItem[
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
-function sampleDay(restaurant: Restaurant, year: number, month: number, day: number): Party[] {
+type LocalDate = { year: number; month: number; day: number; weekday: number };
+
+// Normalizes "day 0 / day -3" style dates into a real calendar date (restaurant time).
+function localDate(timeZone: string, year: number, month: number, day: number): LocalDate {
+  const p = zonedParts(zonedTimeToUtc(year, month, day, 12, 0, timeZone), timeZone);
+  return { year: p.year, month: p.month, day: p.day, weekday: p.weekday };
+}
+
+// One day of parties: random choices seeded by `seed` (an anchor-week date), timestamps on
+// `place` (a recent date with the same weekday).
+function sampleDay(restaurant: Restaurant, seed: LocalDate, place: LocalDate): Party[] {
   const { timeZone } = restaurant;
-  const midday = zonedTimeToUtc(year, month, day, 12, 0, timeZone);
-  const local = zonedParts(midday, timeZone);
-  const dateKey = `${local.year}-${String(local.month).padStart(2, "0")}-${String(local.day).padStart(2, "0")}`;
+  const dateKey = `${seed.year}-${String(seed.month).padStart(2, "0")}-${String(seed.day).padStart(2, "0")}`;
   const rng = seededRandom(hashSeed(`${restaurant.slug}:${dateKey}`));
-  const arrivals = ARRIVALS_BY_WEEKDAY[local.weekday];
+  const arrivals = ARRIVALS_BY_WEEKDAY[seed.weekday];
 
   const parties: Party[] = [];
   for (const [hourText, busyness] of Object.entries(arrivals)) {
     const hour = Number(hourText);
     const count = poisson(rng, busyness);
     for (let i = 0; i < count; i++) {
-      const joined = zonedTimeToUtc(local.year, local.month, local.day, hour, Math.floor(rng() * 60), timeZone);
+      const joined = zonedTimeToUtc(place.year, place.month, place.day, hour, Math.floor(rng() * 60), timeZone);
       const size = pickWeighted(rng, SIZE_WEIGHTS) + 1;
       // Busier hour → longer wait (≈ 6 min when quiet, ≈ 30 min in the Saturday rush).
       const meanWait = 3 + 3.4 * busyness;
@@ -156,12 +169,20 @@ function sampleDay(restaurant: Restaurant, year: number, month: number, day: num
   return parties;
 }
 
-// The SAMPLE_DAYS full days before today (restaurant time), oldest first.
+// The SAMPLE_DAYS full days before today (restaurant time), oldest first. Any 7 days in a
+// row hold each weekday once, so every day maps to exactly one anchor-week day and the
+// totals, heatmap and wait-by-hour chart are identical whatever "today" is.
 export function sampleWeek(restaurant: Restaurant, now: number): Party[] {
-  const today = zonedParts(now, restaurant.timeZone);
+  const { timeZone } = restaurant;
+  const today = zonedParts(now, timeZone);
+  const anchorWeek = Array.from({ length: SAMPLE_DAYS }, (_, i) =>
+    localDate(timeZone, SAMPLE_ANCHOR.year, SAMPLE_ANCHOR.month, SAMPLE_ANCHOR.day - SAMPLE_DAYS + i),
+  );
   const parties: Party[] = [];
   for (let daysAgo = SAMPLE_DAYS; daysAgo >= 1; daysAgo--) {
-    parties.push(...sampleDay(restaurant, today.year, today.month, today.day - daysAgo));
+    const place = localDate(timeZone, today.year, today.month, today.day - daysAgo);
+    const seed = anchorWeek.find((d) => d.weekday === place.weekday)!;
+    parties.push(...sampleDay(restaurant, seed, place));
   }
   return parties;
 }

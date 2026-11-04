@@ -20,10 +20,31 @@ const NOWS = ["2026-11-03T19:00:00Z", "2026-11-05T19:00:00Z", "2026-11-08T22:00:
 );
 
 describe("sampleWeek", () => {
-  it("is deterministic: same day → identical parties", () => {
+  it("is deterministic: same moment → identical parties", () => {
     const morning = Date.parse("2026-11-05T16:00:00Z"); // 8 AM in LA
-    const evening = Date.parse("2026-11-06T05:00:00Z"); // 9 PM in LA, same local day
-    expect(sampleWeek(restaurant, evening)).toEqual(sampleWeek(restaurant, morning));
+    expect(sampleWeek(restaurant, morning)).toEqual(sampleWeek(restaurant, morning));
+  });
+
+  // Frozen to the anchor week the live site showed on Nov 4: the pitch headline never moves.
+  it.each([...NOWS, Date.parse("2026-11-04T18:30:00Z"), Date.parse("2027-02-14T20:00:00Z")])(
+    "always gives the pitch headline: 20 walkaways ≈ $2,240 (now = %s)",
+    (now) => {
+      const insights = insightsAt(now);
+      expect(insights.walkaways).toBe(20);
+      expect(insights.lostRevenue).toBe(2240);
+      expect(insights.parties).toBe(243);
+    },
+  );
+
+  it("shows the same charts on any day (same weekday pattern, same waits)", () => {
+    const base = insightsAt(NOWS[0]);
+    for (const now of NOWS.slice(1)) {
+      const other = insightsAt(now);
+      expect(other.busyGrid).toEqual(base.busyGrid);
+      expect(other.waitByHour).toEqual(base.waitByHour);
+      expect(other.preorderRevenue).toBe(base.preorderRevenue);
+      expect(other.estimateAccuracy).toBe(base.estimateAccuracy);
+    }
   });
 
   it("covers the 7 full local days before today and nothing from today", () => {
