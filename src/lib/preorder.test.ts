@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describePreorder, formatPrice, preorderTotal, validatePreorder } from "./preorder";
+import { describePreorder, formatPrice, preorderToastText, preorderTotal, validatePreorder } from "./preorder";
 import type { MenuItem } from "./restaurants";
 
 const MENU: MenuItem[] = [
@@ -93,6 +93,13 @@ describe("order totals", () => {
   it("is $0 for an empty order and skips items no longer on the menu", () => {
     expect(preorderTotal([], MENU)).toBe(0);
     expect(preorderTotal([{ itemId: "retired", qty: 2 }, { itemId: "tea", qty: 1 }], MENU)).toBe(3.75);
+  });
+
+  it("words the host toast for new, updated and cancelled pre-orders", () => {
+    const order = describePreorder([{ itemId: "lemonade", qty: 2 }], MENU);
+    expect(preorderToastText("Alex", order, false)).toBe("New pre-order from Alex — $9.00");
+    expect(preorderToastText("Alex", order, true)).toBe("Updated pre-order from Alex — $9.00");
+    expect(preorderToastText("Alex", describePreorder([], MENU), true)).toBe("Alex removed their pre-order");
   });
 
   it("formats prices as US dollars", () => {

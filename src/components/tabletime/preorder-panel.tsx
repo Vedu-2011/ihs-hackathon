@@ -8,6 +8,7 @@ import type { Party, PreorderItem } from "@/lib/party";
 import { describePreorder, formatPrice, MAX_ITEM_QTY, type PreorderSummary } from "@/lib/preorder";
 import { MENU_GROUPS, type MenuItem } from "@/lib/restaurants";
 import { cn } from "@/lib/utils";
+import { ConfirmDialog } from "./confirm-dialog";
 
 type Cart = Record<string, number>;
 
@@ -39,10 +40,14 @@ export function PreorderPanel({
   const [cart, setCart] = useState<Cart>({});
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
-  // Next.js keeps hidden pages alive: drop a stale error when the guest leaves the page.
+  // Next.js keeps hidden pages alive: drop a stale error / open dialog when the guest leaves.
   useLayoutEffect(() => {
-    return () => setError(null);
+    return () => {
+      setError(null);
+      setConfirmCancel(false);
+    };
   }, []);
 
   const items = itemsFromCart(cart, menu);
@@ -52,19 +57,34 @@ export function PreorderPanel({
     setCart((c) => ({ ...c, [itemId]: Math.min(MAX_ITEM_QTY, Math.max(0, (c[itemId] ?? 0) + delta)) }));
   }
 
-  async function send() {
+  // Sends the whole order (replacing the old one). An empty list cancels it.
+  async function save(newItems: PreorderItem[]): Promise<boolean> {
     setSending(true);
     setError(null);
     const result = await postJson<{ party: Party; order: PreorderSummary }>(
       `/api/r/${slug}/parties/${partyId}/preorder`,
-      { items },
+      { items: newItems },
     );
     setSending(false);
-    if (result.ok) {
-      onSaved(result.data.party, result.data.order);
-      setOpen(false);
-    } else {
+    if (!result.ok) {
       setError(result.error);
+      return false;
+    }
+    onSaved(result.data.party, result.data.order);
+    return true;
+  }
+
+  async function send() {
+    if (await save(items)) setOpen(false);
+  }
+
+  // After cancelling, show the (empty) menu again so the guest can start over.
+  async function cancelOrder() {
+    const cancelled = await save([]);
+    setConfirmCancel(false);
+    if (cancelled) {
+      setCart({});
+      setOpen(true);
     }
   }
 
@@ -81,17 +101,46 @@ export function PreorderPanel({
           </div>
         </div>
         <OrderLines order={order} className="mt-4" />
-        <Button
-          variant="outline"
-          className="mt-4 h-11 w-full text-base"
-          onClick={() => {
-            setCart(cartFromItems(preorder));
-            setError(null);
-            setOpen(true);
-          }}
-        >
-          Edit order
-        </Button>
+        {error && (
+          <p role="alert" className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-center text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Button
+            variant="outline"
+            className="h-11 text-base"
+            disabled={sending}
+            onClick={() => {
+              setCart(cartFromItems(preorder));
+              setError(null);
+              setOpen(true);
+            }}
+          >
+            Edit order
+          </Button>
+          <Button
+            variant="ghost"
+            className="h-11 text-base text-destructive hover:text-destructive"
+            disabled={sending}
+            onClick={() => {
+              setError(null);
+              setConfirmCancel(true);
+            }}
+          >
+            Cancel order
+          </Button>
+        </div>
+        <ConfirmDialog
+          open={confirmCancel}
+          title="Cancel your order?"
+          message="The kitchen won't make it. You can still order again while you wait."
+          confirmLabel={sending ? "Cancelling…" : "Yes, cancel order"}
+          cancelLabel="Keep my order"
+          busy={sending}
+          onConfirm={cancelOrder}
+          onCancel={() => setConfirmCancel(false)}
+        />
       </section>
     );
   }

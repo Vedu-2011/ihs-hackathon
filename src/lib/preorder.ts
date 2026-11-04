@@ -68,6 +68,12 @@ export function preorderTotal(items: PreorderItem[], menu: MenuItem[]): number {
   return describePreorder(items, menu).total;
 }
 
+// Host toast when a party's pre-order arrives, changes, or is cancelled (empty order).
+export function preorderToastText(partyName: string, order: PreorderSummary, changed: boolean): string {
+  if (order.lines.length === 0) return `${partyName} removed their pre-order`;
+  return `${changed ? "Updated" : "New"} pre-order from ${partyName} — ${formatPrice(order.total)}`;
+}
+
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 // "$14.50"

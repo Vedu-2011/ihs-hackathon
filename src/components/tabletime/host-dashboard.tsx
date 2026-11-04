@@ -9,7 +9,7 @@ import { formatRange } from "@/lib/estimate";
 import { readHostPin, saveHostPin, subscribeHostPin } from "@/lib/host-session";
 import type { LineEntry, TonightStats } from "@/lib/line";
 import { formatAgo, formatWaited } from "@/lib/party";
-import { formatPrice, type PreorderSummary } from "@/lib/preorder";
+import { formatPrice, preorderToastText, type PreorderSummary } from "@/lib/preorder";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
 import { LoadingBlocks } from "./guest-screen";
@@ -165,10 +165,7 @@ function Dashboard({
 
   function highlightPreorder(party: HostEntry, changed: boolean) {
     const id = nextToastId.current++;
-    const text =
-      party.order.lines.length === 0
-        ? `${party.name} removed their pre-order`
-        : `${changed ? "Updated" : "New"} pre-order from ${party.name} — ${formatPrice(party.order.total)}`;
+    const text = preorderToastText(party.name, party.order, changed);
     setGlowing((g) => new Set(g).add(party.id));
     setToasts((t) => [...t.slice(-2), { id, text }]);
     setTimeout(() => {
