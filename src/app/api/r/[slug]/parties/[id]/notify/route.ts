@@ -23,10 +23,16 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
     const now = Date.now();
     const parties = await listParties(slug);
 
+    const party = await getParty(slug, id);
     // Claim the table first (compare-and-set on the floor), so two hosts can't promise
     // the same table to two parties. Released again below if the notify doesn't go through.
     if (tableId) {
-      const number = restaurant.tables.find((t) => t.id === tableId)?.number;
+      const table = restaurant.tables.find((t) => t.id === tableId);
+      if (!table) return jsonError("We couldn't find that table.", 404);
+      const { number } = table;
+      if (party && party.size > table.seats) {
+        return jsonError(`Table ${number} seats ${table.seats}, too small for a party of ${party.size}.`, 409);
+      }
       const activePartyIds = new Set(activeInOrder(parties).map((p) => p.id));
       const hold = await updateTable(restaurant, tableId, { kind: "hold", partyId: id, activePartyIds });
       if (!hold.ok) {
@@ -40,12 +46,18 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
       }
     }
 
-    const party = await getParty(slug, id);
     const foodReadyAt = party ? fireOrder(party.preorder, restaurant.menu, parties, now, id) : null;
 
     const result = await updatePartyStatus(slug, id, { status: "notified", tableId, foodReadyAt }, "waiting");
     if (result.ok) return json({ party: result.party });
-    if (tableId) await updateTable(restaurant, tableId, { kind: "release", partyId: id });
+    // Give the table back, unless this party did get notified for it (a second host tab
+    // notifying the same party at the same moment must not undo the first one's hold).
+    if (tableId) {
+      const latest = await getParty(slug, id);
+      if (!(latest?.status === "notified" && latest.tableId === tableId)) {
+        await updateTable(restaurant, tableId, { kind: "release", partyId: id });
+      }
+    }
     return updateFailure(result.reason, "This party was already notified.");
   });
 }
