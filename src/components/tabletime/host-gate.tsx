@@ -16,10 +16,12 @@ const WHO_CAN_OPEN: Record<string, string> = {
   "Owner insights": "Owner PIN",
 };
 
-// "a host or owner PIN", for the middle of a sentence.
+// "a host or owner PIN" / "an owner PIN", for the middle of a sentence.
 function neededPin(area: string): string {
   const who = WHO_CAN_OPEN[area];
-  return who ? `a ${who.charAt(0).toLowerCase()}${who.slice(1)}` : "a different PIN";
+  if (!who) return "a different PIN";
+  const phrase = `${who.charAt(0).toLowerCase()}${who.slice(1)}`;
+  return `${/^[aeiou]/.test(phrase) ? "an" : "a"} ${phrase}`;
 }
 
 // PIN screen shared by the staff screen, the host stand and Owner Insights. One PIN session
