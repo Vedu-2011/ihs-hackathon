@@ -32,7 +32,12 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
 
       const result = await updatePartyStatus(slug, id, { status: "seated" });
       if (result.ok) return json({ party: result.party });
-      if (previous) await updateTable(restaurant, table.id, { kind: "unseat", partyId: id, previous });
+      // Put the table back only if the party really didn't end up seated: a second host tab
+      // seating the same party at the same moment may have succeeded.
+      const latest = await getParty(slug, id);
+      if (previous && latest?.status !== "seated") {
+        await updateTable(restaurant, table.id, { kind: "unseat", partyId: id, previous });
+      }
       return updateFailure(result.reason);
     }
 
