@@ -1,9 +1,11 @@
 import { json, jsonError, requireHost, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
+import { isActive } from "@/lib/party";
 import { getRestaurant } from "@/lib/restaurants";
-import { updatePartyStatus, updateTable } from "@/lib/store";
+import { getParty, getTableStates, updatePartyStatus, updateTable } from "@/lib/store";
 
-// Host seats a party (PIN required). If they were notified for a table, that table
-// becomes occupied by them; otherwise this is the plain manual Seat.
+// Host seats a party (PIN required). If they were notified for a table, that table becomes
+// occupied by them; otherwise this is the plain manual Seat. The table is updated FIRST so a
+// failure leaves nothing half-done; if seating the party then fails, the table is put back.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]/seat">) {
   return safely(async () => {
     const denied = requireHost(request);
@@ -13,10 +15,23 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
     const restaurant = getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
+    const party = await getParty(slug, id);
+    const tableId = party && isActive(party) ? party.tableId : null;
+    const table = restaurant.tables.find((t) => t.id === tableId);
+
+    if (table) {
+      const previous = (await getTableStates(restaurant))[table.id];
+      const occupied = await updateTable(restaurant, table.id, { kind: "seat", partyId: id });
+      if (!occupied.ok) return jsonError(`Couldn't update Table ${table.number}. Please try again.`, 409);
+
+      const result = await updatePartyStatus(slug, id, { status: "seated" });
+      if (result.ok) return json({ party: result.party });
+      if (previous) await updateTable(restaurant, table.id, { kind: "unseat", partyId: id, previous });
+      return updateFailure(result.reason);
+    }
+
     const result = await updatePartyStatus(slug, id, { status: "seated" });
     if (!result.ok) return updateFailure(result.reason);
-    const { party } = result;
-    if (party.tableId) await updateTable(restaurant, party.tableId, { kind: "seat", partyId: party.id });
-    return json({ party });
+    return json({ party: result.party });
   });
 }

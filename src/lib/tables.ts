@@ -12,6 +12,9 @@ export type TableState = {
   partyId: string | null;
   // When the table entered this status.
   since: string;
+  // Party the host notified for this (still available) table. Claimed atomically before the
+  // party is notified, so two hosts can't promise one table to two parties. Missing = null.
+  heldFor?: string | null;
 };
 
 // Table id → state.
@@ -36,7 +39,7 @@ export function demoTableStates(tables: TableDef[], now: number): TableStates {
       const status: TableStatus = available.has(t.id) ? "available" : cleaning.has(t.id) ? "cleaning" : "occupied";
       // Spread the "since" times so the floor doesn't look like it all happened at once.
       const since = minutesBefore(now, status === "occupied" ? 12 + ((i * 7) % 40) : status === "cleaning" ? 3 + i : 1);
-      return [t.id, { status, partyId: null, since }];
+      return [t.id, { status, partyId: null, since, heldFor: null }];
     }),
   );
 }
@@ -44,34 +47,59 @@ export function demoTableStates(tables: TableDef[], now: number): TableStates {
 export type TableChange =
   | { kind: "guests-left" } // occupied → cleaning (staff)
   | { kind: "clean" } // cleaning → available (staff)
-  | { kind: "seat"; partyId: string }; // → occupied (host seats a party there)
+  | { kind: "seat"; partyId: string } // → occupied (host seats a party there)
+  // Hold an available table for a party about to be notified. A hold by a party that is no
+  // longer in line (left, removed) doesn't count, so stale holds never block a table.
+  | { kind: "hold"; partyId: string; activePartyIds: Set<string> }
+  | { kind: "release"; partyId: string } // undo our own hold (the notify didn't go through)
+  // Undo a seat that didn't go through: only if the table still has exactly that party.
+  | { kind: "unseat"; partyId: string; previous: TableState };
 
-export type TableChangeResult = { ok: true; state: TableState } | { ok: false; reason: "wrong_status" };
+export type TableChangeResult =
+  | { ok: true; state: TableState }
+  | { ok: false; reason: "wrong_status" | "held"; heldFor?: string };
 
 // One table's next state, or why the change isn't allowed.
 export function changeTable(current: TableState, change: TableChange, now: string): TableChangeResult {
   if (change.kind === "guests-left") {
     if (current.status !== "occupied") return { ok: false, reason: "wrong_status" };
-    return { ok: true, state: { status: "cleaning", partyId: null, since: now } };
+    return { ok: true, state: { status: "cleaning", partyId: null, since: now, heldFor: null } };
   }
   if (change.kind === "clean") {
     if (current.status !== "cleaning") return { ok: false, reason: "wrong_status" };
-    return { ok: true, state: { status: "available", partyId: null, since: now } };
+    return { ok: true, state: { status: "available", partyId: null, since: now, heldFor: null } };
+  }
+  if (change.kind === "hold") {
+    if (current.status !== "available") return { ok: false, reason: "wrong_status" };
+    const holder = current.heldFor ?? null;
+    if (holder && holder !== change.partyId && change.activePartyIds.has(holder)) {
+      return { ok: false, reason: "held", heldFor: holder };
+    }
+    return { ok: true, state: { ...current, heldFor: change.partyId } };
+  }
+  if (change.kind === "release") {
+    const mine = current.status === "available" && current.heldFor === change.partyId;
+    return { ok: true, state: mine ? { ...current, heldFor: null } : current };
+  }
+  if (change.kind === "unseat") {
+    const stillOurs = current.status === "occupied" && current.partyId === change.partyId;
+    return { ok: true, state: stillOurs ? change.previous : current };
   }
   // Seating always wins: the party is physically at the table now.
-  return { ok: true, state: { status: "occupied", partyId: change.partyId, since: now } };
+  return { ok: true, state: { status: "occupied", partyId: change.partyId, since: now, heldFor: null } };
 }
 
-// Joins definitions with state, and marks available tables held for a notified party.
+// Joins definitions with state, and marks available tables held for a party still in line.
 export function tableViews(tables: TableDef[], states: TableStates, parties: Party[], now: number): TableView[] {
-  const holding = new Map(
-    activeInOrder(parties)
-      .filter((p) => p.status === "notified" && p.tableId)
-      .map((p) => [p.tableId!, { partyId: p.id, name: p.name, size: p.size }]),
-  );
+  const active = new Map(activeInOrder(parties).map((p) => [p.id, p]));
   return tables.map((t) => {
     const state = states[t.id] ?? { status: "available" as const, partyId: null, since: new Date(now).toISOString() };
-    return { ...t, ...state, reservedFor: state.status === "available" ? (holding.get(t.id) ?? null) : null };
+    const holder = state.status === "available" && state.heldFor ? active.get(state.heldFor) : undefined;
+    return {
+      ...t,
+      ...state,
+      reservedFor: holder ? { partyId: holder.id, name: holder.name, size: holder.size } : null,
+    };
   });
 }
 

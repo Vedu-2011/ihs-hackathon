@@ -50,22 +50,52 @@ describe("table transitions", () => {
   it("guests left: occupied → cleaning (and forgets the party)", () => {
     expect(changeTable(occupied, { kind: "guests-left" }, ISO)).toEqual({
       ok: true,
-      state: { status: "cleaning", partyId: null, since: ISO },
+      state: { status: "cleaning", partyId: null, since: ISO, heldFor: null },
     });
   });
 
   it("mark clean: cleaning → available", () => {
     expect(changeTable(cleaning, { kind: "clean" }, ISO)).toEqual({
       ok: true,
-      state: { status: "available", partyId: null, since: ISO },
+      state: { status: "available", partyId: null, since: ISO, heldFor: null },
     });
   });
 
   it("seat: → occupied by that party", () => {
     expect(changeTable(available, { kind: "seat", partyId: "alex" }, ISO)).toEqual({
       ok: true,
-      state: { status: "occupied", partyId: "alex", since: ISO },
+      state: { status: "occupied", partyId: "alex", since: ISO, heldFor: null },
     });
+  });
+
+  it("hold: claims an available table, unless another party still in line holds it", () => {
+    const active = new Set(["alex", "sam"]);
+    const held = changeTable(available, { kind: "hold", partyId: "alex", activePartyIds: active }, ISO);
+    expect(held).toEqual({ ok: true, state: { ...available, heldFor: "alex" } });
+    const heldState = held.ok ? held.state : available;
+    expect(changeTable(heldState, { kind: "hold", partyId: "sam", activePartyIds: active }, ISO)).toEqual({
+      ok: false,
+      reason: "held",
+      heldFor: "alex",
+    });
+    // Alex left the line: the stale hold no longer blocks the table.
+    expect(changeTable(heldState, { kind: "hold", partyId: "sam", activePartyIds: new Set(["sam"]) }, ISO)).toEqual({
+      ok: true,
+      state: { ...available, heldFor: "sam" },
+    });
+    expect(changeTable(occupied, { kind: "hold", partyId: "sam", activePartyIds: active }, ISO)).toEqual({
+      ok: false,
+      reason: "wrong_status",
+    });
+  });
+
+  it("release only drops our own hold; unseat only undoes our own seat", () => {
+    const heldByAlex = { ...available, heldFor: "alex" };
+    expect(changeTable(heldByAlex, { kind: "release", partyId: "alex" }, ISO)).toEqual({ ok: true, state: { ...available, heldFor: null } });
+    expect(changeTable(heldByAlex, { kind: "release", partyId: "sam" }, ISO)).toEqual({ ok: true, state: heldByAlex });
+    const seated = { status: "occupied" as const, partyId: "alex", since: ISO, heldFor: null };
+    expect(changeTable(seated, { kind: "unseat", partyId: "alex", previous: heldByAlex }, ISO)).toEqual({ ok: true, state: heldByAlex });
+    expect(changeTable(seated, { kind: "unseat", partyId: "sam", previous: heldByAlex }, ISO)).toEqual({ ok: true, state: seated });
   });
 
   it("refuses out-of-order steps", () => {
@@ -126,7 +156,8 @@ describe("tableSuggestions", () => {
       party("held", 4, { status: "notified", notifiedAt: minutesAgo(1), tableId: "T5" }),
       party("three", 3),
     ];
-    const views = tableViews(TABLES, states, parties, NOW);
+    const heldStates = { ...states, T5: { ...states.T5, heldFor: "held" } };
+    const views = tableViews(TABLES, heldStates, parties, NOW);
     expect(views.find((t) => t.id === "T5")?.reservedFor).toEqual({ partyId: "held", name: "held", size: 4 });
     expect(tableSuggestions(views, parties)).toEqual([]);
   });

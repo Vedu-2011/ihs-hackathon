@@ -299,7 +299,7 @@ export async function getTableStates(restaurant: Restaurant): Promise<TableState
 
 export type TableUpdateResult =
   | { ok: true; tables: TableStates }
-  | { ok: false; reason: "not_found" | "wrong_status" | "busy" };
+  | { ok: false; reason: "not_found" | "wrong_status" | "held" | "busy"; heldFor?: string };
 
 // Read → change one table → compare-and-set the whole floor, retried on conflicts
 // (two bussers tapping at once, or a busser and the host seating a party).
@@ -321,11 +321,13 @@ export async function updateTable(
   return { ok: false, reason: "busy" };
 }
 
-// "Reset demo": back to the realistic starting floor.
-export async function resetTables(restaurant: Restaurant): Promise<void> {
+// "Reset demo": back to the realistic starting floor. false = the floor kept changing
+// under us (staff tapping during the reset) and wasn't reset.
+export async function resetTables(restaurant: Restaurant): Promise<boolean> {
   const store = getBackend();
   for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
     const current = await store.getTables(restaurant.slug);
-    if (await store.replaceTables(restaurant.slug, current, demoTableStates(restaurant.tables, Date.now()))) return;
+    if (await store.replaceTables(restaurant.slug, current, demoTableStates(restaurant.tables, Date.now()))) return true;
   }
+  return false;
 }

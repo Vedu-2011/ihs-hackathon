@@ -82,3 +82,21 @@ describe("tables in the store", () => {
     expect(result.ok && [result.party.tableId, result.party.foodReadyAt]).toEqual(["T5", ready]);
   });
 });
+
+describe("table holds under concurrency", () => {
+  it("lets only one of two simultaneous holds win the same table", async () => {
+    const { getRestaurant } = await import("./restaurants");
+    const restaurant = getRestaurant("demo")!;
+    await store.resetTables(restaurant);
+    expect((await store.getTableStates(restaurant)).T2.status).toBe("available");
+
+    const active = new Set(["a", "b"]);
+    const [first, second] = await Promise.all([
+      store.updateTable(restaurant, "T2", { kind: "hold", partyId: "a", activePartyIds: active }),
+      store.updateTable(restaurant, "T2", { kind: "hold", partyId: "b", activePartyIds: active }),
+    ]);
+    expect([first.ok, second.ok].filter(Boolean)).toHaveLength(1);
+    const loser = first.ok ? second : first;
+    expect(loser).toMatchObject({ ok: false, reason: "held" });
+  });
+});

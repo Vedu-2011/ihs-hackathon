@@ -14,7 +14,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/re
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
     const deleted = await resetRestaurant(slug);
-    await resetTables(restaurant);
+    if (!(await resetTables(restaurant))) {
+      return jsonError("The line was cleared, but the tables were busy. Please press Reset demo again.", 409);
+    }
     return json({ deleted });
   });
 }
