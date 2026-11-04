@@ -1,12 +1,13 @@
-import { json, jsonError, requireHost, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { ACCESS } from "@/lib/pins";
 import { getRestaurant } from "@/lib/restaurants";
 import { resetRestaurant, resetTables } from "@/lib/store";
 
-// Host "Reset demo" (PIN required): deletes every party for this restaurant and puts the
+// Host "Reset demo" (owner PIN only): deletes every party for this restaurant and puts the
 // tables back to the realistic starting floor.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/reset">) {
   return safely(async () => {
-    const denied = requireHost(request);
+    const denied = requireRole(request, ACCESS.owner);
     if (denied) return denied;
 
     const { slug } = await ctx.params;

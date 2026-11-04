@@ -1,4 +1,5 @@
 import { partyAction } from "@/lib/api";
+import { ACCESS } from "@/lib/pins";
 
 // For mistakes (wrong name, duplicate). Not counted as a walkaway.
-export const POST = partyAction({ status: "left", leftReason: "removed" }, { hostOnly: true });
+export const POST = partyAction({ status: "left", leftReason: "removed" }, { access: ACCESS.host });

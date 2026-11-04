@@ -1,16 +1,17 @@
-import { json, jsonError, requireHost, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { estimateWait } from "@/lib/estimate";
 import { activeInOrder, currentTurnInterval } from "@/lib/line";
 import { validatePreorder } from "@/lib/preorder";
+import { ACCESS } from "@/lib/pins";
 import { getRestaurant } from "@/lib/restaurants";
 import { SAMPLE_GUESTS } from "@/lib/sample-guests";
 import { createParty, listParties, setPreorder } from "@/lib/store";
 
-// Host "Add sample guests" (PIN required): adds 4 waiting parties, oldest first, each
+// Host "Add sample guests" (owner PIN only): adds 4 waiting parties, oldest first, each
 // quoted like a real join. Reset demo removes them like any other party.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/sample-guests">) {
   return safely(async () => {
-    const denied = requireHost(request);
+    const denied = requireRole(request, ACCESS.owner);
     if (denied) return denied;
 
     const { slug } = await ctx.params;

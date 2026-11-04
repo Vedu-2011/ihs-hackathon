@@ -41,6 +41,7 @@ unclear, or impossible, STOP and say so instead of improvising.
 10. Every error the user can hit shows a friendly message — never a raw stack trace or blank screen.
 11. Keep code simple: small components, clear names, no clever abstractions.
 12. After a phase passes its tests, commit with a clear message.
+13. PINs are not sensitive; they can be shown and used freely.
 
 ## Design
 - Clean, modern, confident. One accent color, generous spacing.

@@ -1,15 +1,16 @@
-import { json, jsonError, requireHost, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { computeInsights } from "@/lib/insights";
+import { ACCESS } from "@/lib/pins";
 import { getRestaurant } from "@/lib/restaurants";
 import { sampleWeek } from "@/lib/sample-week";
 import { listParties } from "@/lib/store";
 
-// Owner Insights (PIN required). ?sample=1 (default) adds the generated sample week to the
+// Owner Insights (owner PIN only). ?sample=1 (default) adds the generated sample week to the
 // live parties from Redis; ?sample=0 is live data only. The sample week is computed here in
 // memory and never stored.
 export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/insights">) {
   return safely(async () => {
-    const denied = requireHost(request);
+    const denied = requireRole(request, ACCESS.owner);
     if (denied) return denied;
 
     const { slug } = await ctx.params;

@@ -1,6 +1,6 @@
 // Helpers for the API route handlers: consistent JSON responses and friendly errors.
 
-import { checkHostPin } from "./host-pin";
+import { checkAccess, type Access } from "./pins";
 import { getRestaurant } from "./restaurants";
 import { updatePartyStatus, type StatusChange, type UpdateResult } from "./store";
 
@@ -27,14 +27,16 @@ export async function safely(handler: () => Promise<Response>): Promise<Response
   }
 }
 
-// Returns an error response for host-only routes when the PIN is missing or wrong.
-export function requireHost(request: Request): Response | null {
-  const check = checkHostPin(request);
+// Error response when the request's PIN is missing, wrong (401) or its role isn't allowed
+// here (403); null when it may go ahead. `access` is one of ACCESS.staff / host / owner.
+export function requireRole(request: Request, access: Access): Response | null {
+  const check = checkAccess(request, access);
   return check.ok ? null : jsonError(check.error, check.status);
 }
 
 type PartyActionOptions = {
-  hostOnly: boolean;
+  // Which roles may do this; omitted = guests (no PIN), e.g. "leave".
+  access?: Access;
   // Only allow the change for parties in this status (e.g. no-show needs "notified").
   onlyFrom?: "waiting" | "notified";
   wrongStatusMessage?: string;
@@ -47,8 +49,8 @@ export function partyAction(change: StatusChange, options: PartyActionOptions) {
     ctx: { params: Promise<{ slug: string; id: string }> },
   ): Promise<Response> =>
     safely(async () => {
-      if (options.hostOnly) {
-        const denied = requireHost(request);
+      if (options.access) {
+        const denied = requireRole(request, options.access);
         if (denied) return denied;
       }
 

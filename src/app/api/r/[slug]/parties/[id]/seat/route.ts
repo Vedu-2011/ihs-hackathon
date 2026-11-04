@@ -1,16 +1,17 @@
-import { json, jsonError, requireHost, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
+import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
 import { isActive } from "@/lib/party";
+import { ACCESS } from "@/lib/pins";
 import { getRestaurant } from "@/lib/restaurants";
 import { getParty, getTableStates, listParties, updatePartyStatus, updateTable } from "@/lib/store";
 import { notifiedFor, waitingIds } from "@/lib/tables";
 
-// Host seats a party (PIN required). The table is the one they were notified for; if they
+// Host seats a party (host or owner PIN). The table is the one they were notified for; if they
 // have none, the host may pick one in the "Which table?" picker (body { tableId }). No table
 // at all ("No table / bar seating") is the plain manual Seat. The table is updated FIRST so a
 // failure leaves nothing half-done; if seating the party then fails, the table is put back.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]/seat">) {
   return safely(async () => {
-    const denied = requireHost(request);
+    const denied = requireRole(request, ACCESS.host);
     if (denied) return denied;
 
     const { slug, id } = await ctx.params;

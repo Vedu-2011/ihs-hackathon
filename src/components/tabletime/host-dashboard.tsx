@@ -9,12 +9,13 @@ import { apiRequest, isConnectionProblem } from "@/lib/client-api";
 import { formatRange } from "@/lib/estimate";
 import type { LineEntry, TonightStats } from "@/lib/line";
 import { formatAgo, formatWaited } from "@/lib/party";
+import { ACCESS, type Role } from "@/lib/pins";
 import { minutesUntil } from "@/lib/food";
 import { formatPrice, preorderToastText, type PreorderSummary } from "@/lib/preorder";
 import { tableOptionsFor, tableSuggestions, type TableView } from "@/lib/tables";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
-import { HostGate, pinHeaders } from "./host-gate";
+import { HostGate, pinHeaders, SignedInAs } from "./host-gate";
 import { ReconnectingPill } from "./reconnecting-pill";
 import { TablePicker, type TableChoice } from "./table-picker";
 import { TablesStrip } from "./tables-strip";
@@ -39,8 +40,10 @@ const useOrigin = () =>
 
 export function HostDashboard({ slug, restaurantName }: { slug: string; restaurantName: string }) {
   return (
-    <HostGate slug={slug} restaurantName={restaurantName} area="Host stand">
-      {(pin, lock) => <Dashboard slug={slug} restaurantName={restaurantName} pin={pin} onLock={lock} />}
+    <HostGate slug={slug} restaurantName={restaurantName} area="Host stand" access={ACCESS.host}>
+      {(pin, role, signOut) => (
+        <Dashboard slug={slug} restaurantName={restaurantName} pin={pin} role={role} onLock={signOut} />
+      )}
     </HostGate>
   );
 }
@@ -49,11 +52,13 @@ function Dashboard({
   slug,
   restaurantName,
   pin,
+  role,
   onLock,
 }: {
   slug: string;
   restaurantName: string;
   pin: string;
+  role: Role;
   onLock: (message: string | null) => void;
 }) {
   const [data, setData] = useState<QueueData | null>(null);
@@ -144,8 +149,8 @@ function Dashboard({
       checkForFreedTables(result.data.tables);
       setData(result.data);
       setLoadError(null);
-    } else if (result.status === 401) {
-      onLock("Your PIN is no longer valid. Please enter it again.");
+    } else if (result.status === 401 || result.status === 403) {
+      onLock(result.status === 401 ? "Your PIN is no longer valid. Please enter it again." : result.error);
     } else if (!connectionProblem) {
       setLoadError(result.error);
     }
@@ -201,6 +206,7 @@ function Dashboard({
   const origin = useOrigin();
   const joinUrl = origin ? `${origin}/r/${slug}/join` : null;
   const stats = data?.stats;
+  const isOwner = role === "owner";
   const suggestions = data ? tableSuggestions(data.tables, data.parties) : [];
 
   // Notify / Seated from a party card. A party that already has a table just goes ahead.
@@ -241,6 +247,7 @@ function Dashboard({
             <div>
               <p className="text-sm font-semibold tracking-wide text-coral uppercase 2xl:text-base">Host stand</p>
               <h1 className="text-3xl font-extrabold text-surface sm:text-4xl 2xl:text-5xl">{restaurantName}</h1>
+              <SignedInAs role={role} onSwitch={() => onLock(null)} />
             </div>
             <div className="flex shrink-0 gap-2">
               <Link
@@ -249,9 +256,11 @@ function Dashboard({
               >
                 Staff →
               </Link>
-              <Link href={`/insights/${slug}`} className={cn(buttonVariants(), "h-11 px-5 text-base")}>
-                Insights →
-              </Link>
+              {isOwner && (
+                <Link href={`/insights/${slug}`} className={cn(buttonVariants(), "h-11 px-5 text-base")}>
+                  Insights →
+                </Link>
+              )}
             </div>
           </div>
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 2xl:gap-4">
@@ -323,17 +332,17 @@ function Dashboard({
               </div>
               <p className="rounded-full bg-foam px-3 py-1 text-sm break-all text-navy">{joinUrl ?? " "}</p>
             </div>
-            <Button variant="outline" className="h-11 bg-surface shadow-soft hover:bg-foam" onClick={() => setConfirmSample(true)}>
-              Add sample guests
-            </Button>
-            <div className="flex gap-2">
-              <Button variant="secondary" className="h-11 flex-1" onClick={() => setConfirmReset(true)}>
-                Reset demo
-              </Button>
-              <Button variant="ghost" className="h-11 flex-1" onClick={() => onLock(null)}>
-                Lock
-              </Button>
-            </div>
+            {/* Owner-only: the server refuses these for host PINs too. */}
+            {isOwner && (
+              <>
+                <Button variant="outline" className="h-11 bg-surface shadow-soft hover:bg-foam" onClick={() => setConfirmSample(true)}>
+                  Add sample guests
+                </Button>
+                <Button variant="secondary" className="h-11" onClick={() => setConfirmReset(true)}>
+                  Reset demo
+                </Button>
+              </>
+            )}
           </aside>
         </div>
       </div>

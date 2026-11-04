@@ -5,9 +5,10 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { usePolling, useReconnecting } from "@/hooks/use-polling";
 import { apiRequest, isConnectionProblem } from "@/lib/client-api";
 import { formatWaited } from "@/lib/party";
+import { ACCESS, type Role } from "@/lib/pins";
 import type { TableView } from "@/lib/tables";
 import { ConfirmDialog } from "./confirm-dialog";
-import { HostGate, pinHeaders } from "./host-gate";
+import { HostGate, pinHeaders, SignedInAs } from "./host-gate";
 import { ReconnectingPill } from "./reconnecting-pill";
 
 const POLL_MS = 2000;
@@ -19,8 +20,8 @@ type StaffAction = "guests-left" | "clean";
 // cleaning → "Mark clean" → available. Made for a phone in one hand.
 export function StaffBoard({ slug, restaurantName }: { slug: string; restaurantName: string }) {
   return (
-    <HostGate slug={slug} restaurantName={restaurantName} area="Staff">
-      {(pin, lock) => <Board slug={slug} restaurantName={restaurantName} pin={pin} onLock={lock} />}
+    <HostGate slug={slug} restaurantName={restaurantName} area="Staff" access={ACCESS.staff}>
+      {(pin, role, signOut) => <Board slug={slug} restaurantName={restaurantName} pin={pin} role={role} onLock={signOut} />}
     </HostGate>
   );
 }
@@ -29,11 +30,13 @@ function Board({
   slug,
   restaurantName,
   pin,
+  role,
   onLock,
 }: {
   slug: string;
   restaurantName: string;
   pin: string;
+  role: Role;
   onLock: (message: string | null) => void;
 }) {
   const [tables, setTables] = useState<TableView[] | null>(null);
@@ -55,6 +58,7 @@ function Board({
     report(!isConnectionProblem(result));
     if (result.ok) setTables(result.data.tables);
     else if (result.status === 401) onLock("Your PIN is no longer valid. Please enter it again.");
+    else if (result.status === 403) onLock(result.error);
   }
 
   usePolling(refresh, POLL_MS);
@@ -97,10 +101,13 @@ function Board({
                 {counts.available} ready · {counts.cleaning} to clean
               </p>
             )}
+            <SignedInAs role={role} onSwitch={() => onLock(null)} />
           </div>
-          <Link href={`/host/${slug}`} className="shrink-0 text-sm font-semibold text-sky transition-colors duration-150 hover:text-surface">
-            ← Host stand
-          </Link>
+          {role !== "staff" && (
+            <Link href={`/host/${slug}`} className="shrink-0 text-sm font-semibold text-sky transition-colors duration-150 hover:text-surface">
+              ← Host stand
+            </Link>
+          )}
         </div>
       </header>
 

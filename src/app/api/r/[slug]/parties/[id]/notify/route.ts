@@ -1,17 +1,18 @@
-import { json, jsonError, requireHost, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
+import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
 import { fireOrder } from "@/lib/food";
+import { ACCESS } from "@/lib/pins";
 import { getRestaurant } from "@/lib/restaurants";
 import { getParty, listParties, updatePartyStatus, updateTable } from "@/lib/store";
 import { notifiedFor, waitingIds } from "@/lib/tables";
 
-// Host notifies a waiting party (PIN required). Optional body { tableId } holds that
+// Host notifies a waiting party (host or owner PIN). Optional body { tableId } holds that
 // table for them ("Notify Alex for Table 5"); without it this is the plain manual Notify.
 // The kitchen fires the party's pre-order now, so its food-ready time is set here.
 // Only waiting parties: a repeat notify (e.g. from a stale second host tab) must not
 // reset notifiedAt, or the 10-minute no-show warning would keep restarting.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]/notify">) {
   return safely(async () => {
-    const denied = requireHost(request);
+    const denied = requireRole(request, ACCESS.host);
     if (denied) return denied;
 
     const { slug, id } = await ctx.params;

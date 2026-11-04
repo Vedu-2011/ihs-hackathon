@@ -1,14 +1,15 @@
-import { json, jsonError, requireHost, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { ACCESS } from "@/lib/pins";
 import { getRestaurant } from "@/lib/restaurants";
 import { updateTable } from "@/lib/store";
 
 const ACTIONS = { "guests-left": "Guests left", clean: "Mark clean" } as const;
 
-// Staff (PIN required). Body { action }: "guests-left" (occupied → cleaning) or
+// Staff screen (staff, host or owner PIN). Body { action }: "guests-left" (occupied → cleaning) or
 // "clean" (cleaning → available).
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/tables/[tableId]">) {
   return safely(async () => {
-    const denied = requireHost(request);
+    const denied = requireRole(request, ACCESS.staff);
     if (denied) return denied;
 
     const { slug, tableId } = await ctx.params;

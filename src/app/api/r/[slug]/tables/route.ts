@@ -1,12 +1,13 @@
-import { json, jsonError, requireHost, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { ACCESS } from "@/lib/pins";
 import { getRestaurant } from "@/lib/restaurants";
 import { getTableStates, listParties } from "@/lib/store";
 import { tableViews } from "@/lib/tables";
 
-// Staff screen polls this (PIN required): every table with its status and who it's held for.
+// Staff screen polls this (staff, host or owner PIN): every table with its status and who it's held for.
 export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/tables">) {
   return safely(async () => {
-    const denied = requireHost(request);
+    const denied = requireRole(request, ACCESS.staff);
     if (denied) return denied;
 
     const { slug } = await ctx.params;

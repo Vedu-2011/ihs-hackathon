@@ -1,15 +1,16 @@
-import { json, jsonError, requireHost, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { lineWithEstimates, tonightStats } from "@/lib/line";
 import { describePreorder } from "@/lib/preorder";
+import { ACCESS } from "@/lib/pins";
 import { getRestaurant } from "@/lib/restaurants";
 import { getTableStates, listParties } from "@/lib/store";
 import { tableViews } from "@/lib/tables";
 
-// Host dashboard polls this (PIN required): everyone in line with estimates and their
+// Host dashboard polls this (host or owner PIN): everyone in line with estimates and their
 // pre-orders (priced on the server), every table, plus tonight's stats.
 export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/queue">) {
   return safely(async () => {
-    const denied = requireHost(request);
+    const denied = requireRole(request, ACCESS.host);
     if (denied) return denied;
 
     const { slug } = await ctx.params;

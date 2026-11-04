@@ -5,9 +5,10 @@ import { useRef, useState } from "react";
 import { usePolling, useReconnecting } from "@/hooks/use-polling";
 import { apiRequest, isConnectionProblem } from "@/lib/client-api";
 import type { Insights } from "@/lib/insights";
+import { ACCESS, type Role } from "@/lib/pins";
 import { formatPrice } from "@/lib/preorder";
 import { cn } from "@/lib/utils";
-import { HostGate, pinHeaders } from "./host-gate";
+import { HostGate, pinHeaders, SignedInAs } from "./host-gate";
 import { BusyHeatmap, WaitByHourChart } from "./insights-charts";
 import { ReconnectingPill } from "./reconnecting-pill";
 
@@ -21,8 +22,10 @@ const percent = (rate: number | null) => (rate === null ? "–" : `${Math.round(
 
 export function InsightsView({ slug, restaurantName }: { slug: string; restaurantName: string }) {
   return (
-    <HostGate slug={slug} restaurantName={restaurantName} area="Owner insights">
-      {(pin, lock) => <InsightsDashboard slug={slug} restaurantName={restaurantName} pin={pin} onLock={lock} />}
+    <HostGate slug={slug} restaurantName={restaurantName} area="Owner insights" access={ACCESS.owner}>
+      {(pin, role, signOut) => (
+        <InsightsDashboard slug={slug} restaurantName={restaurantName} pin={pin} role={role} onLock={signOut} />
+      )}
     </HostGate>
   );
 }
@@ -31,11 +34,13 @@ function InsightsDashboard({
   slug,
   restaurantName,
   pin,
+  role,
   onLock,
 }: {
   slug: string;
   restaurantName: string;
   pin: string;
+  role: Role;
   onLock: (message: string | null) => void;
 }) {
   const [includeSample, setIncludeSample] = useState(true);
@@ -57,8 +62,8 @@ function InsightsDashboard({
     if (result.ok) {
       setData(result.data);
       setError(null);
-    } else if (result.status === 401) {
-      onLock("Your PIN is no longer valid. Please enter it again.");
+    } else if (result.status === 401 || result.status === 403) {
+      onLock(result.status === 401 ? "Your PIN is no longer valid. Please enter it again." : result.error);
     } else if (!connectionProblem) {
       setError(result.error);
     }
@@ -85,6 +90,7 @@ function InsightsDashboard({
             </Link>
             <h1 className="mt-1 text-3xl font-extrabold text-surface sm:text-4xl 2xl:text-5xl">Owner insights</h1>
             <p className="text-sky 2xl:text-lg">{restaurantName} · last 7 days</p>
+            <SignedInAs role={role} onSwitch={() => onLock(null)} />
           </div>
           <SampleToggle on={includeSample} onToggle={toggleSample} />
         </div>
