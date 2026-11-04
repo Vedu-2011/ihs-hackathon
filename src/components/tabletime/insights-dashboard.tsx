@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { usePolling, useReconnecting } from "@/hooks/use-polling";
 import { apiRequest, isConnectionProblem } from "@/lib/client-api";
 import type { Insights } from "@/lib/insights";
-import { ACCESS, type Role } from "@/lib/pins";
+import { ACCESS, type Role } from "@/lib/roles";
 import { formatPrice } from "@/lib/preorder";
 import { cn } from "@/lib/utils";
 import { HostGate, pinHeaders, SignedInAs } from "./host-gate";

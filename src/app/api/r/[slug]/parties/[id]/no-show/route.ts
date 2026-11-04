@@ -1,5 +1,5 @@
 import { partyAction } from "@/lib/api";
-import { ACCESS } from "@/lib/pins";
+import { ACCESS } from "@/lib/roles";
 
 // Host gave up on a notified party that never came back. Counted as a walkaway.
 export const POST = partyAction(

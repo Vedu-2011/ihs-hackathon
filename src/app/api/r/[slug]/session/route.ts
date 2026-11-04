@@ -1,5 +1,6 @@
 import { json, jsonError, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
-import { checkAccess, ROLE_LABEL, type Role } from "@/lib/pins";
+import { checkAccess } from "@/lib/pins";
+import { ROLE_LABEL, type Role } from "@/lib/roles";
 import { getRestaurant } from "@/lib/restaurants";
 
 const ANY_ROLE: Role[] = ["staff", "host", "owner"];

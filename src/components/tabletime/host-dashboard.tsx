@@ -9,7 +9,7 @@ import { apiRequest, isConnectionProblem } from "@/lib/client-api";
 import { formatRange } from "@/lib/estimate";
 import type { LineEntry, TonightStats } from "@/lib/line";
 import { formatAgo, formatWaited } from "@/lib/party";
-import { ACCESS, type Role } from "@/lib/pins";
+import { ACCESS, type Role } from "@/lib/roles";
 import { minutesUntil } from "@/lib/food";
 import { formatPrice, preorderToastText, type PreorderSummary } from "@/lib/preorder";
 import { tableOptionsFor, tableSuggestions, type TableView } from "@/lib/tables";

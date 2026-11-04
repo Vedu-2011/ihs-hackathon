@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { usePolling, useReconnecting } from "@/hooks/use-polling";
 import { apiRequest, isConnectionProblem } from "@/lib/client-api";
 import { formatWaited } from "@/lib/party";
-import { ACCESS, type Role } from "@/lib/pins";
+import { ACCESS, type Role } from "@/lib/roles";
 import type { TableView } from "@/lib/tables";
 import { ConfirmDialog } from "./confirm-dialog";
 import { HostGate, pinHeaders, SignedInAs } from "./host-gate";

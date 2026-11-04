@@ -1,6 +1,7 @@
 // Helpers for the API route handlers: consistent JSON responses and friendly errors.
 
-import { checkAccess, type Access } from "./pins";
+import { checkAccess } from "./pins";
+import type { Access } from "./roles";
 import { getRestaurant } from "./restaurants";
 import { updatePartyStatus, type StatusChange, type UpdateResult } from "./store";
 

@@ -1,6 +1,6 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { computeInsights } from "@/lib/insights";
-import { ACCESS } from "@/lib/pins";
+import { ACCESS } from "@/lib/roles";
 import { getRestaurant } from "@/lib/restaurants";
 import { sampleWeek } from "@/lib/sample-week";
 import { listParties } from "@/lib/store";

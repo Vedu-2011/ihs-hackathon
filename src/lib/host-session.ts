@@ -4,7 +4,7 @@
 // lets React subscribe with useSyncExternalStore. The role only decides what the UI shows;
 // the server checks the PIN's role on every request. Storage can throw, so every access is wrapped.
 
-import type { Role } from "./pins";
+import type { Role } from "./roles";
 
 const key = (slug: string) => `tabletime:${slug}:hostPin`;
 const roleKey = (slug: string) => `tabletime:${slug}:hostRole`;

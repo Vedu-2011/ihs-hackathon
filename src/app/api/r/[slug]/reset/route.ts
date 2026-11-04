@@ -1,5 +1,5 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
-import { ACCESS } from "@/lib/pins";
+import { ACCESS } from "@/lib/roles";
 import { getRestaurant } from "@/lib/restaurants";
 import { resetRestaurant, resetTables } from "@/lib/store";
 

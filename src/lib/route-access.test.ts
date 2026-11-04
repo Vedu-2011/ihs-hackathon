@@ -2,7 +2,7 @@
 // in-memory store. Staff → staff screen only; host → host + staff; owner → everything.
 
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import type { Role } from "./pins";
+import type { Role } from "./roles";
 
 const PINS: Record<Role, string> = { staff: "482915", host: "713206", owner: "359148" };
 const SLUG = "demo";

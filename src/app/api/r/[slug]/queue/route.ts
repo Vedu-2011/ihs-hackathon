@@ -1,7 +1,7 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { lineWithEstimates, tonightStats } from "@/lib/line";
 import { describePreorder } from "@/lib/preorder";
-import { ACCESS } from "@/lib/pins";
+import { ACCESS } from "@/lib/roles";
 import { getRestaurant } from "@/lib/restaurants";
 import { getTableStates, listParties } from "@/lib/store";
 import { tableViews } from "@/lib/tables";

@@ -1,6 +1,6 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
 import { isActive } from "@/lib/party";
-import { ACCESS } from "@/lib/pins";
+import { ACCESS } from "@/lib/roles";
 import { getRestaurant } from "@/lib/restaurants";
 import { getParty, getTableStates, listParties, updatePartyStatus, updateTable } from "@/lib/store";
 import { notifiedFor, waitingIds } from "@/lib/tables";

@@ -1,24 +1,11 @@
-// Role PINs for the staff, host and owner screens. The browser sends the PIN in the
-// `x-host-pin` header; each role's PIN lives in an env var (HOST_PIN, STAFF_PIN, OWNER_PIN).
-// PINs are not secrets here (see CLAUDE.md), but the SERVER decides what each role may do.
+// SERVER ONLY: maps a PIN to a role. The browser sends the PIN in the `x-host-pin` header;
+// each role's PIN lives in an env var (HOST_PIN, STAFF_PIN, OWNER_PIN). PINs are not secrets
+// here (see CLAUDE.md), but the SERVER decides what each role may do (roles.ts says what).
 
 import { timingSafeEqual } from "node:crypto";
+import { WRONG_PIN, WRONG_ROLE, type Role } from "./roles";
 
 export const PIN_HEADER = "x-host-pin";
-
-export type Role = "staff" | "host" | "owner";
-
-export const ROLE_LABEL: Record<Role, string> = { staff: "Staff", host: "Host", owner: "Owner" };
-
-// Who may open what. Staff → staff screen only; host → host + staff; owner → everything
-// (insights, Reset demo, Add sample guests).
-export const ACCESS = {
-  staff: ["staff", "host", "owner"],
-  host: ["host", "owner"],
-  owner: ["owner"],
-} as const satisfies Record<string, readonly Role[]>;
-
-export type Access = (typeof ACCESS)[keyof typeof ACCESS];
 
 const ENV_NAME: Record<Role, string> = { staff: "STAFF_PIN", host: "HOST_PIN", owner: "OWNER_PIN" };
 const DEV_FALLBACK_HOST_PIN = "1234";
@@ -57,9 +44,6 @@ export function roleForPin(pin: string): Role | null {
 }
 
 export type AccessCheck = { ok: true; role: Role } | { ok: false; status: 401 | 403 | 500; error: string };
-
-export const WRONG_PIN = "That PIN didn't work. Please try again.";
-export const WRONG_ROLE = "This PIN can't open this screen.";
 
 // 401 = unknown PIN, 403 = a real PIN whose role isn't allowed here, 500 = no PINs set up.
 export function checkAccess(request: Request, allowed: readonly Role[]): AccessCheck {

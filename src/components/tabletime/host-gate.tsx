@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/client-api";
 import { readHostPin, readHostRole, saveHostPin, subscribeHostPin } from "@/lib/host-session";
-import { ROLE_LABEL, WRONG_ROLE, type Access, type Role } from "@/lib/pins";
+import { ROLE_LABEL, WRONG_ROLE, type Access, type Role } from "@/lib/roles";
 import { LoadingBlocks } from "./guest-screen";
 
 export const pinHeaders = (pin: string) => ({ "x-host-pin": pin });

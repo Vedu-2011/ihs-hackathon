@@ -2,7 +2,7 @@ import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/li
 import { estimateWait } from "@/lib/estimate";
 import { activeInOrder, currentTurnInterval } from "@/lib/line";
 import { validatePreorder } from "@/lib/preorder";
-import { ACCESS } from "@/lib/pins";
+import { ACCESS } from "@/lib/roles";
 import { getRestaurant } from "@/lib/restaurants";
 import { SAMPLE_GUESTS } from "@/lib/sample-guests";
 import { createParty, listParties, setPreorder } from "@/lib/store";
