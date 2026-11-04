@@ -1,8 +1,8 @@
 import { json, jsonError, requireHost, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
 import { fireOrder } from "@/lib/food";
-import { activeInOrder } from "@/lib/line";
 import { getRestaurant } from "@/lib/restaurants";
 import { getParty, listParties, updatePartyStatus, updateTable } from "@/lib/store";
+import { notifiedFor } from "@/lib/tables";
 
 // Host notifies a waiting party (PIN required). Optional body { tableId } holds that
 // table for them ("Notify Alex for Table 5"); without it this is the plain manual Notify.
@@ -33,8 +33,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
       if (party && party.size > table.seats) {
         return jsonError(`Table ${number} seats ${table.seats}, too small for a party of ${party.size}.`, 409);
       }
-      const activePartyIds = new Set(activeInOrder(parties).map((p) => p.id));
-      const hold = await updateTable(restaurant, tableId, { kind: "hold", partyId: id, activePartyIds });
+      const notifiedHere = notifiedFor(tableId, parties);
+      const hold = await updateTable(restaurant, tableId, { kind: "hold", partyId: id, notifiedHere });
       if (!hold.ok) {
         if (hold.reason === "not_found") return jsonError("We couldn't find that table.", 404);
         if (hold.reason === "held") {

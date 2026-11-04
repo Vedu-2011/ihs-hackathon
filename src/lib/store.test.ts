@@ -90,10 +90,10 @@ describe("table holds under concurrency", () => {
     await store.resetTables(restaurant);
     expect((await store.getTableStates(restaurant)).T2.status).toBe("available");
 
-    const active = new Set(["a", "b"]);
+    const none = new Set<string>();
     const [first, second] = await Promise.all([
-      store.updateTable(restaurant, "T2", { kind: "hold", partyId: "a", activePartyIds: active }),
-      store.updateTable(restaurant, "T2", { kind: "hold", partyId: "b", activePartyIds: active }),
+      store.updateTable(restaurant, "T2", { kind: "hold", partyId: "a", notifiedHere: none }),
+      store.updateTable(restaurant, "T2", { kind: "hold", partyId: "b", notifiedHere: none }),
     ]);
     expect([first.ok, second.ok].filter(Boolean)).toHaveLength(1);
     const loser = first.ok ? second : first;

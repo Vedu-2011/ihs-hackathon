@@ -15,7 +15,13 @@ export type TableState = {
   // Party the host notified for this (still available) table. Claimed atomically before the
   // party is notified, so two hosts can't promise one table to two parties. Missing = null.
   heldFor?: string | null;
+  heldAt?: string | null;
 };
+
+// A hold only counts while its party really was notified for the table, or for this long
+// while that notify is still in flight. So a hold left behind by a crashed request (or by a
+// party who left) frees itself instead of blocking the table until Reset.
+export const HOLD_GRACE_MS = 30_000;
 
 // Table id → state.
 export type TableStates = Record<string, TableState>;
@@ -39,7 +45,7 @@ export function demoTableStates(tables: TableDef[], now: number): TableStates {
       const status: TableStatus = available.has(t.id) ? "available" : cleaning.has(t.id) ? "cleaning" : "occupied";
       // Spread the "since" times so the floor doesn't look like it all happened at once.
       const since = minutesBefore(now, status === "occupied" ? 12 + ((i * 7) % 40) : status === "cleaning" ? 3 + i : 1);
-      return [t.id, { status, partyId: null, since, heldFor: null }];
+      return [t.id, { status, partyId: null, since, heldFor: null, heldAt: null }];
     }),
   );
 }
@@ -48,9 +54,9 @@ export type TableChange =
   | { kind: "guests-left" } // occupied → cleaning (staff)
   | { kind: "clean" } // cleaning → available (staff)
   | { kind: "seat"; partyId: string } // → occupied (host seats a party there)
-  // Hold an available table for a party about to be notified. A hold by a party that is no
-  // longer in line (left, removed) doesn't count, so stale holds never block a table.
-  | { kind: "hold"; partyId: string; activePartyIds: Set<string> }
+  // Hold an available table for a party about to be notified. `notifiedHere` = parties still
+  // in line that were notified for THIS table; any other hold older than HOLD_GRACE_MS is stale.
+  | { kind: "hold"; partyId: string; notifiedHere: Set<string> }
   | { kind: "release"; partyId: string } // undo our own hold (the notify didn't go through)
   // Undo a seat that didn't go through: only if the table still has exactly that party.
   | { kind: "unseat"; partyId: string; previous: TableState };
@@ -63,23 +69,24 @@ export type TableChangeResult =
 export function changeTable(current: TableState, change: TableChange, now: string): TableChangeResult {
   if (change.kind === "guests-left") {
     if (current.status !== "occupied") return { ok: false, reason: "wrong_status" };
-    return { ok: true, state: { status: "cleaning", partyId: null, since: now, heldFor: null } };
+    return { ok: true, state: { status: "cleaning", partyId: null, since: now, heldFor: null, heldAt: null } };
   }
   if (change.kind === "clean") {
     if (current.status !== "cleaning") return { ok: false, reason: "wrong_status" };
-    return { ok: true, state: { status: "available", partyId: null, since: now, heldFor: null } };
+    return { ok: true, state: { status: "available", partyId: null, since: now, heldFor: null, heldAt: null } };
   }
   if (change.kind === "hold") {
     if (current.status !== "available") return { ok: false, reason: "wrong_status" };
     const holder = current.heldFor ?? null;
-    if (holder && holder !== change.partyId && change.activePartyIds.has(holder)) {
+    const fresh = current.heldAt ? new Date(now).getTime() - new Date(current.heldAt).getTime() < HOLD_GRACE_MS : false;
+    if (holder && holder !== change.partyId && (change.notifiedHere.has(holder) || fresh)) {
       return { ok: false, reason: "held", heldFor: holder };
     }
-    return { ok: true, state: { ...current, heldFor: change.partyId } };
+    return { ok: true, state: { ...current, heldFor: change.partyId, heldAt: now } };
   }
   if (change.kind === "release") {
     const mine = current.status === "available" && current.heldFor === change.partyId;
-    return { ok: true, state: mine ? { ...current, heldFor: null } : current };
+    return { ok: true, state: mine ? { ...current, heldFor: null, heldAt: null } : current };
   }
   if (change.kind === "unseat") {
     const stillOurs = current.status === "occupied" && current.partyId === change.partyId;
@@ -92,15 +99,22 @@ export function changeTable(current: TableState, change: TableChange, now: strin
   if (current.status !== "available" || (holder && holder !== change.partyId)) {
     return { ok: false, reason: "wrong_status" };
   }
-  return { ok: true, state: { status: "occupied", partyId: change.partyId, since: now, heldFor: null } };
+  return { ok: true, state: { status: "occupied", partyId: change.partyId, since: now, heldFor: null, heldAt: null } };
 }
 
-// Joins definitions with state, and marks available tables held for a party still in line.
+// Parties still in line that were notified for this table (the holds that really count).
+export function notifiedFor(tableId: string, parties: Party[]): Set<string> {
+  return new Set(activeInOrder(parties).filter((p) => p.status === "notified" && p.tableId === tableId).map((p) => p.id));
+}
+
+// Joins definitions with state, and marks available tables held for a party that was
+// notified for them and is still in line.
 export function tableViews(tables: TableDef[], states: TableStates, parties: Party[], now: number): TableView[] {
   const active = new Map(activeInOrder(parties).map((p) => [p.id, p]));
   return tables.map((t) => {
     const state = states[t.id] ?? { status: "available" as const, partyId: null, since: new Date(now).toISOString() };
-    const holder = state.status === "available" && state.heldFor ? active.get(state.heldFor) : undefined;
+    const candidate = state.status === "available" && state.heldFor ? active.get(state.heldFor) : undefined;
+    const holder = candidate?.status === "notified" && candidate.tableId === t.id ? candidate : undefined;
     return {
       ...t,
       ...state,
