@@ -8,9 +8,11 @@ import { isActive, type LeftReason, type Party, type PreorderItem } from "./part
 import type { Restaurant } from "./restaurants";
 import { changeTable, demoTableStates, type TableChange, type TableStates } from "./tables";
 
-// Vercel preview deployments share production's Redis, so they get their own key
-// namespace: testing a preview can never touch the live demo line.
-const NS = process.env.VERCEL_ENV === "preview" ? "tt-preview" : "tt";
+// Vercel preview deployments share production's Redis, so each preview BRANCH gets its own
+// key namespace: testing a preview can never touch the live demo line or another branch.
+// (Per branch, not per deployment, so the data survives new pushes to the same branch.)
+const previewBranch = (process.env.VERCEL_GIT_COMMIT_REF ?? "unknown").replace(/[^a-zA-Z0-9-]/g, "-");
+const NS = process.env.VERCEL_ENV === "preview" ? `tt-preview-${previewBranch}` : "tt";
 
 // Keys: one JSON value per party, one sorted set per restaurant (member = party id,
 // score = join time) that keeps the line in order, and one JSON value with every table's state.
