@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FriendlyMessage, GuestScreen, LoadingBlocks } from "@/components/tabletime/guest-screen";
 import { JoinForm } from "@/components/tabletime/join-form";
 import { getRestaurant } from "@/lib/restaurants";
+
+export const metadata: Metadata = { title: "Join the line" };
 
 // params are only known at request time, so read them inside Suspense (Cache Components).
 export default function JoinPage({ params }: PageProps<"/r/[slug]/join">) {

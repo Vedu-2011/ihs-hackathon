@@ -108,7 +108,7 @@ function getBackend(): Backend {
     backend = redisBackend(new Redis({ url, token }));
   } else {
     console.warn(
-      "[TableTime] No Redis credentials found (KV_REST_API_* or UPSTASH_REDIS_REST_*). " +
+      "[LineLess] No Redis credentials found (KV_REST_API_* or UPSTASH_REDIS_REST_*). " +
         "Using an in-memory store: data resets on restart and is NOT shared between serverless instances.",
     );
     backend = memoryBackend();
@@ -124,13 +124,15 @@ function newId(): string {
 }
 
 // quotedMinutes = the estimate shown at join time (midpoint of the range).
+// joinedAtMs is only set by the stage "Add sample guests" helper; real guests join now.
 export async function createParty(
   slug: string,
   name: string,
   size: number,
   quotedMinutes: number,
+  joinedAtMs = Date.now(),
 ): Promise<Party> {
-  const now = new Date();
+  const now = new Date(joinedAtMs);
   const party: Party = {
     id: newId(),
     restaurantSlug: slug,

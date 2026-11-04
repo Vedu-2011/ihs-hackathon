@@ -127,6 +127,12 @@
   html {
     @apply font-sans;
   }
+  /* Clear keyboard focus on every control that doesn't draw its own ring
+     (shadcn buttons/inputs use outline-none + ring, which wins over this). */
+  :focus-visible {
+    outline: 3px solid #047857;
+    outline-offset: 2px;
+  }
 }
 /* Host dashboard: a party card pulses when a new or changed pre-order arrives
    (4 × 1s ≈ the 4-second highlight). Big and soft so it reads on a projector. */

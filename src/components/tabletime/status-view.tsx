@@ -2,8 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { usePolling } from "@/hooks/use-polling";
-import { apiRequest, postJson } from "@/lib/client-api";
+import { usePolling, useReconnecting } from "@/hooks/use-polling";
+import { apiRequest, isConnectionProblem, postJson } from "@/lib/client-api";
 import { formatRange, type WaitRange } from "@/lib/estimate";
 import { formatAgo, isActive, type Party, type PartyStatus } from "@/lib/party";
 import type { PreorderSummary } from "@/lib/preorder";
@@ -13,6 +13,7 @@ import { clearSavedPartyId, loadSavedPartyId } from "@/lib/saved-party";
 import { ConfirmDialog } from "./confirm-dialog";
 import { FriendlyMessage, LoadingBlocks } from "./guest-screen";
 import { OrderLines, PreorderPanel } from "./preorder-panel";
+import { ReconnectingPill } from "./reconnecting-pill";
 
 type StatusData = {
   party: Party;
@@ -27,7 +28,7 @@ const POLL_MS = 2000;
 export function StatusView({ slug, partyId, menu }: { slug: string; partyId: string; menu: MenuItem[] }) {
   const [data, setData] = useState<StatusData | null>(null);
   const [notFound, setNotFound] = useState(false);
-  const [offline, setOffline] = useState(false);
+  const { reconnecting, report } = useReconnecting();
   // Updated on every poll so "notified X min ago" keeps counting.
   const [now, setNow] = useState(0);
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -52,20 +53,19 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
     async () => {
       const result = await apiRequest<StatusData>(`/api/r/${slug}/parties/${partyId}`);
       setNow(Date.now());
+      report(!isConnectionProblem(result));
       if (result.ok) {
         // Buzz + chime only on the change to "ready", not when the page opens already ready.
         const status = result.data.party.status;
         if (status === "notified" && lastStatus.current === "waiting") alertTableReady();
         lastStatus.current = status;
         setData(result.data);
-        setOffline(false);
       } else if (result.status === 404) {
         setNotFound(true);
         if (loadSavedPartyId(slug) === partyId) clearSavedPartyId(slug);
-      } else {
-        // Keep showing the last known state; just flag the connection problem.
-        setOffline(true);
       }
+      // Any other failure: keep showing the last known state. After a few in a row
+      // the "Reconnecting…" pill appears (see useReconnecting).
     },
     POLL_MS,
     !finished,
@@ -96,7 +96,7 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
   }
 
   if (!data) {
-    if (offline) {
+    if (reconnecting) {
       return (
         <FriendlyMessage
           title="Can't connect right now"
@@ -169,11 +169,7 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
         />
       )}
 
-      {offline && (
-        <p role="status" className="mt-6 text-center text-sm text-muted-foreground">
-          Reconnecting… your spot is saved.
-        </p>
-      )}
+      <ReconnectingPill show={reconnecting} />
     </div>
   );
 }
@@ -235,6 +231,8 @@ function ReadyScreen({ party, order, now }: { party: Party; order: PreorderSumma
   return (
     <div
       role="alert"
+      aria-live="assertive"
+      aria-atomic="true"
       className="fixed inset-0 z-40 flex flex-col items-center justify-center-safe gap-5 overflow-y-auto bg-emerald-700 px-6 py-8 text-center text-white"
     >
       <p className="text-base font-semibold tracking-wide uppercase">{party.name} · party of {party.size}</p>

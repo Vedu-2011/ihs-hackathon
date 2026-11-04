@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { usePolling } from "@/hooks/use-polling";
-import { apiRequest } from "@/lib/client-api";
+import { usePolling, useReconnecting } from "@/hooks/use-polling";
+import { apiRequest, isConnectionProblem } from "@/lib/client-api";
 import type { Insights } from "@/lib/insights";
 import { formatPrice } from "@/lib/preorder";
 import { cn } from "@/lib/utils";
 import { HostGate, pinHeaders } from "./host-gate";
 import { BusyHeatmap, WaitByHourChart } from "./insights-charts";
+import { ReconnectingPill } from "./reconnecting-pill";
 
 type InsightsResponse = { includeSample: boolean; insights: Insights };
 
@@ -39,7 +40,9 @@ function InsightsDashboard({
 }) {
   const [includeSample, setIncludeSample] = useState(true);
   const [data, setData] = useState<InsightsResponse | null>(null);
+  // A real (non-connection) error; connection blips show the pill instead.
   const [error, setError] = useState<string | null>(null);
+  const { reconnecting, report } = useReconnecting();
   // The toggle can change while a request is in flight; only the latest choice may win.
   const wantSample = useRef(true);
 
@@ -49,12 +52,14 @@ function InsightsDashboard({
       headers: pinHeaders(pin),
     });
     if (sample !== wantSample.current) return;
+    const connectionProblem = isConnectionProblem(result);
+    report(!connectionProblem);
     if (result.ok) {
       setData(result.data);
       setError(null);
     } else if (result.status === 401) {
       onLock("Your PIN is no longer valid. Please enter it again.");
-    } else {
+    } else if (!connectionProblem) {
       setError(result.error);
     }
   }
@@ -71,7 +76,7 @@ function InsightsDashboard({
   const updating = data !== null && data.includeSample !== includeSample;
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10 2xl:max-w-[1600px]">
       <header className="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Link href={`/host/${slug}`} className="text-sm font-medium text-muted-foreground hover:text-foreground">
@@ -136,6 +141,7 @@ function InsightsDashboard({
           </div>
         </div>
       )}
+      <ReconnectingPill show={reconnecting} />
     </main>
   );
 }
@@ -150,10 +156,11 @@ function SampleToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
           type="button"
           role="switch"
           aria-checked={on}
+          aria-label="Include sample week"
           onClick={onToggle}
           className={cn(
             "relative h-7 w-12 shrink-0 rounded-full transition-colors",
-            on ? "bg-emerald-600" : "bg-muted-foreground/30",
+            on ? "bg-emerald-700" : "bg-muted-foreground/40",
           )}
         >
           <span
@@ -190,7 +197,7 @@ function Headline({ insights }: { insights: Insights }) {
   return (
     <section className="rounded-2xl bg-destructive p-6 text-white sm:p-8">
       <p className="text-sm font-semibold tracking-wide uppercase opacity-90">Revenue that walked out the door</p>
-      <p className="mt-2 text-3xl leading-tight font-extrabold tracking-tight sm:text-5xl">
+      <p className="mt-2 text-3xl leading-tight font-extrabold tracking-tight sm:text-5xl 2xl:text-6xl">
         Last 7 days: {insights.walkaways} {insights.walkaways === 1 ? "walkaway" : "walkaways"} ≈{" "}
         {wholeDollars(insights.lostRevenue)} lost revenue
       </p>
@@ -204,9 +211,9 @@ function Headline({ insights }: { insights: Insights }) {
 function StatCard({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
     <div className="rounded-xl border bg-card px-4 py-3">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="text-2xl font-bold tabular-nums sm:text-3xl">{value}</dd>
-      <dd className="text-xs text-muted-foreground sm:text-sm">{detail}</dd>
+      <dt className="text-sm text-muted-foreground 2xl:text-base">{label}</dt>
+      <dd className="text-2xl font-bold tabular-nums sm:text-3xl 2xl:text-5xl">{value}</dd>
+      <dd className="text-xs text-muted-foreground sm:text-sm 2xl:text-base">{detail}</dd>
     </div>
   );
 }
@@ -225,7 +232,7 @@ function ChartCard({
 }) {
   return (
     <section className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-6">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="text-lg font-semibold 2xl:text-2xl">{title}</h2>
       {emptyText ? (
         <div className="flex h-[260px] items-center justify-center rounded-lg border border-dashed px-6 text-center text-muted-foreground">
           {emptyText} Turn on the sample week, or join the line to add live data.
@@ -233,7 +240,7 @@ function ChartCard({
       ) : (
         children
       )}
-      <p className="text-sm">
+      <p className="text-sm 2xl:text-base">
         <span className="font-semibold">What this means: </span>
         <span className="text-muted-foreground">{takeaway}</span>
       </p>

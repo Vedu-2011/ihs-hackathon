@@ -148,6 +148,7 @@ export function JoinForm({ slug }: { slug: string }) {
             <button
               key={n}
               type="button"
+              aria-label={`Party of ${n}`}
               aria-pressed={size === n}
               onClick={() => setSize(n)}
               className={cn(

@@ -14,7 +14,7 @@ function configuredPin(): string | null {
   if (pin) return pin;
   if (process.env.NODE_ENV === "production") return null;
   if (!warned) {
-    console.warn(`[TableTime] HOST_PIN is not set. Using "${DEV_FALLBACK_PIN}" for local development only.`);
+    console.warn(`[LineLess] HOST_PIN is not set. Using "${DEV_FALLBACK_PIN}" for local development only.`);
     warned = true;
   }
   return DEV_FALLBACK_PIN;

@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FriendlyMessage, GuestScreen, LoadingBlocks } from "@/components/tabletime/guest-screen";
 import { InsightsView } from "@/components/tabletime/insights-dashboard";
 import { getRestaurant } from "@/lib/restaurants";
+
+export const metadata: Metadata = { title: "Owner insights" };
 
 // params are only known at request time, so read them inside Suspense (Cache Components).
 export default function InsightsPage({ params }: PageProps<"/insights/[slug]">) {

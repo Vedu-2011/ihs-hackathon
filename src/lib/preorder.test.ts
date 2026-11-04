@@ -107,3 +107,18 @@ describe("order totals", () => {
     expect(formatPrice(0)).toBe("$0.00");
   });
 });
+
+describe("sample guests", () => {
+  it("only pre-order real menu items with valid quantities", async () => {
+    const { SAMPLE_GUESTS } = await import("./sample-guests");
+    const { getRestaurant } = await import("./restaurants");
+    const menu = getRestaurant("demo")!.menu;
+    expect(SAMPLE_GUESTS).toHaveLength(4);
+    expect(SAMPLE_GUESTS.filter((g) => g.preorder)).toHaveLength(1);
+    for (const guest of SAMPLE_GUESTS) {
+      expect(guest.minutesAgo).toBeGreaterThanOrEqual(2);
+      expect(guest.minutesAgo).toBeLessThanOrEqual(15);
+      if (guest.preorder) expect(validatePreorder(guest.preorder, menu).ok).toBe(true);
+    }
+  });
+});
