@@ -5,7 +5,7 @@ import type { MenuItem } from "./restaurants";
 type Store = typeof import("./store");
 let store: Store;
 
-const MENU: MenuItem[] = [{ id: "lemonade", name: "Lemonade", description: "", price: 4.5, group: "Drinks" }];
+const MENU: MenuItem[] = [{ id: "lemonade", name: "Lemonade", description: "", price: 4.5, group: "Drinks", prepMinutes: 3 }];
 const T0 = new Date("2026-11-04T19:00:00Z").getTime();
 
 beforeAll(async () => {
@@ -48,5 +48,37 @@ describe("cancelling a pre-order (empty order)", () => {
 
     const result = await store.setPreorder("cancel-test-2", party.id, []);
     expect(result).toEqual({ ok: false, reason: "wrong_status" });
+  });
+});
+
+describe("tables in the store", () => {
+  it("starts from the demo floor, walks a table through guests left → clean, and resets", async () => {
+    const { getRestaurant } = await import("./restaurants");
+    const restaurant = getRestaurant("demo")!;
+
+    const initial = await store.getTableStates(restaurant);
+    expect(initial.T6.status).toBe("cleaning");
+    expect(await store.getTableStates(restaurant)).toEqual(initial); // saved, not regenerated
+
+    expect(await store.updateTable(restaurant, "T5", { kind: "clean" })).toEqual({ ok: false, reason: "wrong_status" });
+    expect((await store.updateTable(restaurant, "T5", { kind: "guests-left" })).ok).toBe(true);
+    expect((await store.updateTable(restaurant, "T5", { kind: "clean" })).ok).toBe(true);
+    expect((await store.getTableStates(restaurant)).T5.status).toBe("available");
+    expect(await store.updateTable(restaurant, "T99", { kind: "clean" })).toEqual({ ok: false, reason: "not_found" });
+
+    await store.resetTables(restaurant);
+    expect((await store.getTableStates(restaurant)).T5.status).toBe("occupied");
+  });
+
+  it("stores the table and food-ready time when a party is notified", async () => {
+    const party = await store.createParty("tables-test", "Alex", 3, 6);
+    const ready = "2026-11-05T02:14:00.000Z";
+    const result = await store.updatePartyStatus(
+      "tables-test",
+      party.id,
+      { status: "notified", tableId: "T5", foodReadyAt: ready },
+      "waiting",
+    );
+    expect(result.ok && [result.party.tableId, result.party.foodReadyAt]).toEqual(["T5", ready]);
   });
 });

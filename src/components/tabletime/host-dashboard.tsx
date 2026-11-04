@@ -9,15 +9,18 @@ import { apiRequest, isConnectionProblem } from "@/lib/client-api";
 import { formatRange } from "@/lib/estimate";
 import type { LineEntry, TonightStats } from "@/lib/line";
 import { formatAgo, formatWaited } from "@/lib/party";
+import { minutesUntil } from "@/lib/food";
 import { formatPrice, preorderToastText, type PreorderSummary } from "@/lib/preorder";
+import { tableSuggestions, type TableView } from "@/lib/tables";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
 import { HostGate, pinHeaders } from "./host-gate";
 import { ReconnectingPill } from "./reconnecting-pill";
+import { TablesStrip } from "./tables-strip";
 
 type HostAction = "notify" | "seat" | "no-show" | "remove";
 type HostEntry = LineEntry & { order: PreorderSummary };
-type QueueData = { parties: HostEntry[]; stats: TonightStats };
+type QueueData = { parties: HostEntry[]; tables: TableView[]; stats: TonightStats };
 type Toast = { id: number; text: string; tone: "order" | "error" };
 
 const POLL_MS = 2000;
@@ -70,6 +73,10 @@ function Dashboard({
   // Party id → newest preorderUpdatedAt seen. null until the first poll, so orders that
   // already existed when the dashboard opened don't all flash at once.
   const seenOrders = useRef<Map<string, string> | null>(null);
+  // Tables that just became ready (highlighted for a few seconds), and each table's last
+  // seen status (null until the first poll, so the starting floor doesn't all light up).
+  const [freshTables, setFreshTables] = useState<Set<string>>(() => new Set());
+  const lastTableStatus = useRef<Map<string, string> | null>(null);
   const nextToastId = useRef(0);
 
   function showToast(text: string, tone: Toast["tone"], durationMs: number) {
@@ -106,6 +113,23 @@ function Dashboard({
     seenOrders.current = seen;
   }
 
+  function checkForFreedTables(tables: TableView[]) {
+    const previous = lastTableStatus.current;
+    lastTableStatus.current = new Map(tables.map((t) => [t.id, t.status]));
+    if (previous === null) return;
+    for (const t of tables) {
+      if (t.status !== "available" || previous.get(t.id) === "available") continue;
+      setFreshTables((f) => new Set(f).add(t.id));
+      setTimeout(() => {
+        setFreshTables((f) => {
+          const rest = new Set(f);
+          rest.delete(t.id);
+          return rest;
+        });
+      }, PREORDER_HIGHLIGHT_MS);
+    }
+  }
+
   async function refresh() {
     const result = await apiRequest<QueueData>(`/api/r/${slug}/queue`, { headers: pinHeaders(pin) });
     setNow(Date.now());
@@ -113,6 +137,7 @@ function Dashboard({
     report(!connectionProblem);
     if (result.ok) {
       checkForNewPreorders(result.data.parties);
+      checkForFreedTables(result.data.tables);
       setData(result.data);
       setLoadError(null);
     } else if (result.status === 401) {
@@ -132,11 +157,13 @@ function Dashboard({
     };
   }, []);
 
-  async function runAction(partyId: string, action: HostAction) {
+  // `tableId` (Notify only): hold that table for the party ("Notify Alex for Table 5").
+  async function runAction(partyId: string, action: HostAction, tableId?: string) {
     setPending((p) => ({ ...p, [partyId]: action }));
     const result = await apiRequest(`/api/r/${slug}/parties/${partyId}/${action}`, {
       method: "POST",
-      headers: pinHeaders(pin),
+      headers: tableId ? { ...pinHeaders(pin), "Content-Type": "application/json" } : pinHeaders(pin),
+      body: tableId ? JSON.stringify({ tableId }) : undefined,
     });
     if (!result.ok) showToast(result.error, "error", ERROR_TOAST_MS);
     await refresh();
@@ -169,6 +196,7 @@ function Dashboard({
   const origin = useOrigin();
   const joinUrl = origin ? `${origin}/r/${slug}/join` : null;
   const stats = data?.stats;
+  const suggestions = data ? tableSuggestions(data.tables, data.parties) : [];
 
   return (
     <main className="flex w-full flex-1 flex-col">
@@ -180,9 +208,17 @@ function Dashboard({
               <p className="text-sm font-semibold tracking-wide text-coral uppercase 2xl:text-base">Host stand</p>
               <h1 className="text-3xl font-extrabold text-surface sm:text-4xl 2xl:text-5xl">{restaurantName}</h1>
             </div>
-            <Link href={`/insights/${slug}`} className={cn(buttonVariants(), "h-11 shrink-0 px-5 text-base")}>
-              Insights →
-            </Link>
+            <div className="flex shrink-0 gap-2">
+              <Link
+                href={`/staff/${slug}`}
+                className={cn(buttonVariants({ variant: "ghost" }), "h-11 px-4 text-base text-surface hover:bg-surface/10 hover:text-surface")}
+              >
+                Staff →
+              </Link>
+              <Link href={`/insights/${slug}`} className={cn(buttonVariants(), "h-11 px-5 text-base")}>
+                Insights →
+              </Link>
+            </div>
           </div>
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 2xl:gap-4">
           <Stat label="Waiting now" value={stats ? String(stats.waitingNow) : "–"} />
@@ -206,6 +242,16 @@ function Dashboard({
           <p role="alert" className="rounded-xl bg-alert-tint px-3 py-2 text-sm text-alert">
             {loadError} Retrying automatically…
           </p>
+        )}
+
+        {data && (
+          <TablesStrip
+            tables={data.tables}
+            suggestions={suggestions}
+            fresh={freshTables}
+            busyPartyIds={new Set(Object.keys(pending))}
+            onNotifyFor={(party, table) => runAction(party.id, "notify", table.id)}
+          />
         )}
 
         <div className="grid gap-6 lg:grid-cols-[1fr_300px] lg:items-start 2xl:grid-cols-[1fr_340px]">
@@ -341,6 +387,8 @@ function PartyRow({
   const notifiedMinutes =
     notified && party.notifiedAt && now ? (now - new Date(party.notifiedAt).getTime()) / 60000 : 0;
   const overdue = notifiedMinutes >= NOTIFIED_WARN_MINUTES;
+  const tableNumber = party.tableId ? party.tableId.replace(/^T/, "") : null;
+  const kitchenMinutes = party.foodReadyAt && now ? minutesUntil(party.foodReadyAt, now) : null;
 
   return (
     <article
@@ -372,6 +420,11 @@ function PartyRow({
                 Waiting
               </span>
             )}
+            {tableNumber && (
+              <span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-semibold text-surface 2xl:text-sm">
+                Table {tableNumber}
+              </span>
+            )}
           </div>
           <p className="text-sm text-muted-foreground 2xl:text-lg">
             Party of {party.size} · waited {now ? formatWaited(party.joinedAt, now) : "…"}
@@ -383,6 +436,11 @@ function PartyRow({
                 Pre-order {formatPrice(party.order.total)}
               </span>
               {party.order.lines.map((line) => `${line.qty}× ${line.name}`).join(" · ")}
+            </p>
+          )}
+          {kitchenMinutes !== null && (
+            <p className="mt-1.5 text-sm font-semibold text-sea-deep 2xl:text-lg">
+              {kitchenMinutes > 0 ? `Kitchen: ready in ${kitchenMinutes} min` : "Kitchen: food is ready"}
             </p>
           )}
         </div>

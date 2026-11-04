@@ -3,7 +3,7 @@ import { lineWithEstimates, startPositionOf, tonightStats } from "./line";
 import type { Party } from "./party";
 import type { MenuItem } from "./restaurants";
 
-const MENU: MenuItem[] = [{ id: "lemonade", name: "Lemonade", description: "", price: 4.5, group: "Drinks" }];
+const MENU: MenuItem[] = [{ id: "lemonade", name: "Lemonade", description: "", price: 4.5, group: "Drinks", prepMinutes: 3 }];
 
 const NOW = new Date("2026-11-04T19:00:00Z").getTime();
 const minutesAgo = (m: number) => new Date(NOW - m * 60000).toISOString();

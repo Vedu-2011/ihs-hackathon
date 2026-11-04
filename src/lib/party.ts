@@ -27,6 +27,11 @@ export type Party = {
   // When the guest last sent or changed their pre-order; null if they never ordered.
   // Missing on parties created before pre-orders existed.
   preorderUpdatedAt?: string | null;
+  // Table the host notified this party for ("T5"); null/missing = no table (manual flow).
+  tableId?: string | null;
+  // When the kitchen expects this party's pre-order to be ready. Set when the party is
+  // notified (the kitchen fires pre-orders at Notify); null/missing = nothing fired.
+  foodReadyAt?: string | null;
 };
 
 export const NAME_MAX_LENGTH = 30;

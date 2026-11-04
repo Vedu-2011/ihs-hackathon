@@ -5,11 +5,18 @@
 import { Redis } from "@upstash/redis";
 import { activeInOrder } from "./line";
 import { isActive, type LeftReason, type Party, type PreorderItem } from "./party";
+import type { Restaurant } from "./restaurants";
+import { changeTable, demoTableStates, type TableChange, type TableStates } from "./tables";
 
-// Keys: one JSON value per party, plus one sorted set per restaurant
-// (member = party id, score = join time) that keeps the line in order.
-const partyKey = (id: string) => `tt:party:${id}`;
-const queueKey = (slug: string) => `tt:queue:${slug}`;
+// Vercel preview deployments share production's Redis, so they get their own key
+// namespace: testing a preview can never touch the live demo line.
+const NS = process.env.VERCEL_ENV === "preview" ? "tt-preview" : "tt";
+
+// Keys: one JSON value per party, one sorted set per restaurant (member = party id,
+// score = join time) that keeps the line in order, and one JSON value with every table's state.
+const partyKey = (id: string) => `${NS}:party:${id}`;
+const queueKey = (slug: string) => `${NS}:queue:${slug}`;
+const tablesKey = (slug: string) => `${NS}:tables:${slug}`;
 
 type Backend = {
   getParty(id: string): Promise<Party | null>;
@@ -23,12 +30,18 @@ type Backend = {
   // Removes exactly these parties (records + queue entries), leaving any party that
   // joined in the meantime untouched.
   deleteParties(slug: string, ids: string[]): Promise<void>;
+  // null until the restaurant's tables are first saved.
+  getTables(slug: string): Promise<TableStates | null>;
+  // Compare-and-set like replaceParty; `prev` null = "only if nothing is saved yet".
+  replaceTables(slug: string, prev: TableStates | null, next: TableStates): Promise<boolean>;
 };
 
 // Runs atomically inside Redis. Parties are stored as JSON.stringify(party), and reading
 // then re-stringifying gives back the exact same text, so a string compare is enough.
+// An empty ARGV[1] means "only if the key doesn't exist yet" (GET returns false then).
 const REPLACE_IF_UNCHANGED = `
-if redis.call('GET', KEYS[1]) == ARGV[1] then
+local current = redis.call('GET', KEYS[1])
+if current == ARGV[1] or (current == false and ARGV[1] == '') then
   redis.call('SET', KEYS[1], ARGV[2])
   return 1
 end
@@ -59,16 +72,27 @@ function redisBackend(redis: Redis): Backend {
       await redis.zrem(queueKey(slug), ...ids);
       await redis.del(...ids.map(partyKey));
     },
+    getTables: (slug) => redis.get<TableStates>(tablesKey(slug)),
+    replaceTables: async (slug, prev, next) => {
+      const replaced = await redis.eval<string[], number>(
+        REPLACE_IF_UNCHANGED,
+        [tablesKey(slug)],
+        [prev === null ? "" : JSON.stringify(prev), JSON.stringify(next)],
+      );
+      return replaced === 1;
+    },
   };
 }
 
-type MemoryData = { parties: Map<string, Party>; queues: Map<string, string[]> };
+type MemoryData = { parties: Map<string, Party>; queues: Map<string, string[]>; tables: Map<string, TableStates> };
 
 function memoryBackend(): Backend {
   // Kept on globalThis so the data survives hot reloads in `next dev`.
   const holder = globalThis as typeof globalThis & { __tableTimeMemory?: MemoryData };
-  holder.__tableTimeMemory ??= { parties: new Map(), queues: new Map() };
+  holder.__tableTimeMemory ??= { parties: new Map(), queues: new Map(), tables: new Map() };
   const data = holder.__tableTimeMemory;
+  // A dev server started before tables existed has a memory store without them.
+  data.tables ??= new Map();
 
   return {
     getParty: async (id) => data.parties.get(id) ?? null,
@@ -91,6 +115,13 @@ function memoryBackend(): Backend {
       const removing = new Set(ids);
       data.queues.set(slug, (data.queues.get(slug) ?? []).filter((id) => !removing.has(id)));
       ids.forEach((id) => data.parties.delete(id));
+    },
+    getTables: async (slug) => data.tables.get(slug) ?? null,
+    replaceTables: async (slug, prev, next) => {
+      const current = data.tables.get(slug) ?? null;
+      if (JSON.stringify(current) !== JSON.stringify(prev)) return false;
+      data.tables.set(slug, next);
+      return true;
     },
   };
 }
@@ -187,7 +218,8 @@ export async function resetRestaurant(slug: string): Promise<number> {
 }
 
 export type StatusChange =
-  | { status: "notified" }
+  // tableId: the table the host notified them for; foodReadyAt: when their fired pre-order is ready.
+  | { status: "notified"; tableId?: string | null; foodReadyAt?: string | null }
   | { status: "seated" }
   | { status: "left"; leftReason: LeftReason };
 
@@ -228,7 +260,11 @@ export function updatePartyStatus(
     if (onlyFrom && party.status !== onlyFrom) return "wrong_status";
 
     const updated: Party = { ...party, status: change.status };
-    if (change.status === "notified") updated.notifiedAt = now;
+    if (change.status === "notified") {
+      updated.notifiedAt = now;
+      updated.tableId = change.tableId ?? null;
+      updated.foodReadyAt = change.foodReadyAt ?? null;
+    }
     if (change.status === "seated") updated.seatedAt = now;
     if (change.status === "left") {
       updated.leftAt = now;
@@ -246,4 +282,50 @@ export function setPreorder(slug: string, id: string, items: PreorderItem[]): Pr
     if (party.status !== "waiting") return "wrong_status";
     return { ...party, preorder: items, preorderUpdatedAt: now };
   });
+}
+
+// ---- Tables ----
+
+// Current state of every table. The first read saves the "Reset demo" floor so every
+// screen (and every serverless instance) sees the same starting point.
+export async function getTableStates(restaurant: Restaurant): Promise<TableStates> {
+  const store = getBackend();
+  const saved = await store.getTables(restaurant.slug);
+  if (saved) return saved;
+  const initial = demoTableStates(restaurant.tables, Date.now());
+  if (await store.replaceTables(restaurant.slug, null, initial)) return initial;
+  return (await store.getTables(restaurant.slug)) ?? initial;
+}
+
+export type TableUpdateResult =
+  | { ok: true; tables: TableStates }
+  | { ok: false; reason: "not_found" | "wrong_status" | "busy" };
+
+// Read → change one table → compare-and-set the whole floor, retried on conflicts
+// (two bussers tapping at once, or a busser and the host seating a party).
+export async function updateTable(
+  restaurant: Restaurant,
+  tableId: string,
+  change: TableChange,
+): Promise<TableUpdateResult> {
+  if (!restaurant.tables.some((t) => t.id === tableId)) return { ok: false, reason: "not_found" };
+  const store = getBackend();
+  for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
+    const current = await getTableStates(restaurant);
+    const fallback = { status: "available" as const, partyId: null, since: new Date().toISOString() };
+    const result = changeTable(current[tableId] ?? fallback, change, new Date().toISOString());
+    if (!result.ok) return result;
+    const next = { ...current, [tableId]: result.state };
+    if (await store.replaceTables(restaurant.slug, current, next)) return { ok: true, tables: next };
+  }
+  return { ok: false, reason: "busy" };
+}
+
+// "Reset demo": back to the realistic starting floor.
+export async function resetTables(restaurant: Restaurant): Promise<void> {
+  const store = getBackend();
+  for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
+    const current = await store.getTables(restaurant.slug);
+    if (await store.replaceTables(restaurant.slug, current, demoTableStates(restaurant.tables, Date.now()))) return;
+  }
 }

@@ -26,6 +26,7 @@ export function PreorderPanel({
   menu,
   preorder,
   order,
+  cookMinutes,
   onSaved,
 }: {
   slug: string;
@@ -33,6 +34,8 @@ export function PreorderPanel({
   menu: MenuItem[];
   preorder: PreorderItem[];
   order: PreorderSummary;
+  // How long the kitchen would take once it starts (it starts when the table is ready).
+  cookMinutes: number | null;
   onSaved: (party: Party, order: PreorderSummary) => void;
 }) {
   const hasOrder = order.lines.length > 0;
@@ -97,7 +100,10 @@ export function PreorderPanel({
           </span>
           <div>
             <h2 className="text-lg leading-snug font-bold">Your order will be ready when you sit down</h2>
-            <p className="text-sm text-muted-foreground">The kitchen has it. You can change it until your table is ready.</p>
+            <p className="text-sm text-muted-foreground">
+              Your order starts cooking when your table is ready
+              {cookMinutes !== null && <> (about {cookMinutes} min)</>}. You can change it until then.
+            </p>
           </div>
         </div>
         <OrderLines order={order} className="mt-4" />

@@ -3,10 +3,10 @@ import { describePreorder, formatPrice, preorderToastText, preorderTotal, valida
 import type { MenuItem } from "./restaurants";
 
 const MENU: MenuItem[] = [
-  { id: "lemonade", name: "Lemonade", description: "", price: 4.5, group: "Drinks" },
-  { id: "tea", name: "Iced Tea", description: "", price: 3.75, group: "Drinks" },
-  { id: "knots", name: "Garlic Knots", description: "", price: 6.5, group: "Starters" },
-  { id: "dime", name: "Dime Snack", description: "", price: 0.1, group: "Starters" },
+  { id: "lemonade", name: "Lemonade", description: "", price: 4.5, group: "Drinks", prepMinutes: 3 },
+  { id: "tea", name: "Iced Tea", description: "", price: 3.75, group: "Drinks", prepMinutes: 3 },
+  { id: "knots", name: "Garlic Knots", description: "", price: 6.5, group: "Starters", prepMinutes: 3 },
+  { id: "dime", name: "Dime Snack", description: "", price: 0.1, group: "Starters", prepMinutes: 3 },
 ];
 
 describe("validatePreorder", () => {

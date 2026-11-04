@@ -1,11 +1,13 @@
 import { json, jsonError, PARTY_NOT_FOUND, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { foodEtaMinutes } from "@/lib/food";
 import { lineWithEstimates, startPositionOf } from "@/lib/line";
 import { describePreorder } from "@/lib/preorder";
 import { getRestaurant } from "@/lib/restaurants";
 import { getParty, listParties } from "@/lib/store";
 
 // Guest status page polls this: the party, its place in line, where it started
-// (for the progress bar), its current wait estimate and its pre-order with prices.
+// (for the progress bar), its current wait estimate, its pre-order with prices, the table
+// it was called to (if any) and its food timing.
 export async function GET(_request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]">) {
   return safely(async () => {
     const { slug, id } = await ctx.params;
@@ -16,7 +18,9 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/r/[slug]/pa
     if (!party) return jsonError(PARTY_NOT_FOUND, 404);
 
     const parties = await listParties(slug);
-    const entry = lineWithEstimates(parties, Date.now()).find((p) => p.id === party.id);
+    const now = Date.now();
+    const entry = lineWithEstimates(parties, now).find((p) => p.id === party.id);
+    const table = restaurant.tables.find((t) => t.id === party.tableId) ?? null;
 
     return json({
       party,
@@ -24,6 +28,13 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/r/[slug]/pa
       startPosition: startPositionOf(party, parties),
       estimate: entry?.estimate ?? null,
       order: describePreorder(party.preorder, restaurant.menu),
+      table: table && { id: table.id, number: table.number, seats: table.seats },
+      food: {
+        // Once fired (at Notify): when it'll be ready. Before that: how long it would take
+        // if the kitchen started it right now.
+        readyAt: party.foodReadyAt ?? null,
+        cookMinutes: foodEtaMinutes(party.preorder, restaurant.menu, parties, now, party.id),
+      },
     });
   });
 }

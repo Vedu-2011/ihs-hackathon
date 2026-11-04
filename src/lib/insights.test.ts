@@ -15,7 +15,7 @@ import { servedPreorderRevenue } from "./preorder";
 import type { MenuItem } from "./restaurants";
 
 const TZ = "America/Los_Angeles";
-const MENU: MenuItem[] = [{ id: "lemonade", name: "Lemonade", description: "", price: 4.5, group: "Drinks" }];
+const MENU: MenuItem[] = [{ id: "lemonade", name: "Lemonade", description: "", price: 4.5, group: "Drinks", prepMinutes: 3 }];
 // Saturday Nov 7 2026, 7:00 PM in Los Angeles (PST, UTC−8) = 03:00 UTC Sunday.
 const SAT_7PM = Date.UTC(2026, 10, 8, 3, 0);
 const at = (base: number, minutes: number) => new Date(base + minutes * 60000).toISOString();

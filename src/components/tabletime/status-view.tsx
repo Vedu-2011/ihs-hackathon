@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { usePolling, useReconnecting } from "@/hooks/use-polling";
 import { apiRequest, isConnectionProblem, postJson } from "@/lib/client-api";
 import { formatRange, type WaitRange } from "@/lib/estimate";
+import { minutesUntil } from "@/lib/food";
 import { formatAgo, isActive, type Party, type PartyStatus } from "@/lib/party";
 import type { PreorderSummary } from "@/lib/preorder";
 import { alertTableReady, listenForFirstInteraction } from "@/lib/ready-alert";
@@ -21,9 +22,15 @@ type StatusData = {
   startPosition: number;
   estimate: WaitRange | null;
   order: PreorderSummary;
+  // The table the host called them to, if any.
+  table: { id: string; number: number; seats: number } | null;
+  // readyAt once the kitchen fired the order (at Notify); cookMinutes = time if fired now.
+  food: { readyAt: string | null; cookMinutes: number | null };
 };
 
 const POLL_MS = 2000;
+// After seating, polling stops; keep the food countdown moving with a local clock.
+const FOOD_TICK_MS = 15_000;
 
 export function StatusView({ slug, partyId, menu }: { slug: string; partyId: string; menu: MenuItem[] }) {
   const [data, setData] = useState<StatusData | null>(null);
@@ -45,6 +52,15 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
       setLeaveError(null);
     };
   }, []);
+
+  // Seated stops polling, but the food countdown should keep moving until it's ready.
+  const foodReadyAt = data?.food.readyAt ?? null;
+  const seated = data?.party.status === "seated";
+  useEffect(() => {
+    if (!seated || !foodReadyAt) return;
+    const timer = setInterval(() => setNow(Date.now()), FOOD_TICK_MS);
+    return () => clearInterval(timer);
+  }, [seated, foodReadyAt]);
 
   // Seated and left are final, so stop polling once we reach them.
   const finished = notFound || (data !== null && !isActive(data.party));
@@ -120,6 +136,7 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
               menu={menu}
               preorder={party.preorder}
               order={order}
+              cookMinutes={data.food.cookMinutes}
               onSaved={(saved, savedOrder) =>
                 setData((d) => (d ? { ...d, party: saved, order: savedOrder } : d))
               }
@@ -149,13 +166,16 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
           />
         </>
       )}
-      {party.status === "notified" && <ReadyScreen party={party} order={order} now={now} />}
+      {party.status === "notified" && (
+        <ReadyScreen party={party} order={order} table={data.table} foodReadyAt={data.food.readyAt} now={now} />
+      )}
       {party.status === "seated" && (
         <>
           <FriendlyMessage title="Enjoy your meal!" message={`Thanks for waiting, ${party.name}.`} />
           {order.lines.length > 0 && (
             <section className="mt-8 rounded-3xl bg-surface p-5 shadow-soft">
               <h2 className="text-xl font-bold">Your pre-order</h2>
+              {data.food.readyAt && <FoodLine readyAt={data.food.readyAt} now={now} className="mt-1 text-sea-deep" />}
               <OrderLines order={order} className="mt-3" />
             </section>
           )}
@@ -232,7 +252,19 @@ function WaitingState({ data, children }: { data: StatusData; children: React.Re
 }
 
 // Full-screen, high-contrast: the guest should see it from across the room.
-function ReadyScreen({ party, order, now }: { party: Party; order: PreorderSummary; now: number }) {
+function ReadyScreen({
+  party,
+  order,
+  table,
+  foodReadyAt,
+  now,
+}: {
+  party: Party;
+  order: PreorderSummary;
+  table: StatusData["table"];
+  foodReadyAt: string | null;
+  now: number;
+}) {
   const ago = party.notifiedAt && now ? formatAgo(party.notifiedAt, now) : "just now";
 
   return (
@@ -254,16 +286,33 @@ function ReadyScreen({ party, order, now }: { party: Party; order: PreorderSumma
           Your table is ready!
         </h1>
       </div>
+      {table && (
+        <p className="rounded-full bg-surface px-6 py-2 font-display text-3xl font-extrabold text-sea-darker shadow-lift">
+          Table {table.number}
+        </p>
+      )}
       <p className="text-2xl font-medium">Please head to the host stand</p>
       <p className="mt-2 rounded-full bg-sea-darker px-4 py-1.5 text-base tabular-nums">
         Notified {ago}
       </p>
       {order.lines.length > 0 && (
         <section className="mt-2 w-full max-w-sm rounded-3xl bg-surface/12 p-5 text-left">
-          <h2 className="text-lg font-bold text-surface">Your pre-order is being prepared</h2>
+          <h2 className="text-lg font-bold text-surface">
+            {foodReadyAt ? <FoodLine readyAt={foodReadyAt} now={now} /> : "Your pre-order is being prepared"}
+          </h2>
           <OrderLines order={order} className="mt-3 text-surface" inverted />
         </section>
       )}
     </div>
+  );
+}
+
+// "Your food: ready in about 6 min", then "Food is ready".
+function FoodLine({ readyAt, now, className }: { readyAt: string; now: number; className?: string }) {
+  const minutes = now ? minutesUntil(readyAt, now) : null;
+  return (
+    <span className={className}>
+      {minutes === 0 ? "Food is ready" : `Your food: ready in about ${minutes ?? "…"} min`}
+    </span>
   );
 }
