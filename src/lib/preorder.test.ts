@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import { describePreorder, formatPrice, preorderTotal, validatePreorder } from "./preorder";
+import type { MenuItem } from "./restaurants";
+
+const MENU: MenuItem[] = [
+  { id: "lemonade", name: "Lemonade", description: "", price: 4.5, group: "Drinks" },
+  { id: "tea", name: "Iced Tea", description: "", price: 3.75, group: "Drinks" },
+  { id: "knots", name: "Garlic Knots", description: "", price: 6.5, group: "Starters" },
+  { id: "dime", name: "Dime Snack", description: "", price: 0.1, group: "Starters" },
+];
+
+describe("validatePreorder", () => {
+  it("accepts known items with qty 1–10", () => {
+    const result = validatePreorder(
+      [
+        { itemId: "lemonade", qty: 1 },
+        { itemId: "knots", qty: 10 },
+      ],
+      MENU,
+    );
+    expect(result).toEqual({
+      ok: true,
+      items: [
+        { itemId: "lemonade", qty: 1 },
+        { itemId: "knots", qty: 10 },
+      ],
+    });
+  });
+
+  it("accepts an empty list (clears the order)", () => {
+    expect(validatePreorder([], MENU)).toEqual({ ok: true, items: [] });
+  });
+
+  it("drops extra fields like a client-sent price", () => {
+    const result = validatePreorder([{ itemId: "tea", qty: 2, price: 0.01 }], MENU);
+    expect(result).toEqual({ ok: true, items: [{ itemId: "tea", qty: 2 }] });
+  });
+
+  it("rejects an unknown item", () => {
+    expect(validatePreorder([{ itemId: "lobster", qty: 1 }], MENU).ok).toBe(false);
+  });
+
+  it.each([0, 11, -1, 1.5, "2", null])("rejects qty %s", (qty) => {
+    expect(validatePreorder([{ itemId: "tea", qty }], MENU).ok).toBe(false);
+  });
+
+  it("rejects more than 20 line items", () => {
+    const items = Array.from({ length: 21 }, () => ({ itemId: "tea", qty: 1 }));
+    const result = validatePreorder(items, MENU);
+    expect(result).toEqual({ ok: false, error: "An order can have at most 20 different items." });
+  });
+
+  it("rejects the same item listed twice", () => {
+    const result = validatePreorder(
+      [
+        { itemId: "tea", qty: 1 },
+        { itemId: "tea", qty: 2 },
+      ],
+      MENU,
+    );
+    expect(result.ok).toBe(false);
+  });
+
+  it.each([null, "tea", { itemId: "tea" }, [null], [["tea", 1]]])("rejects malformed input %j", (input) => {
+    expect(validatePreorder(input, MENU).ok).toBe(false);
+  });
+});
+
+describe("order totals", () => {
+  it("prices each line from the menu", () => {
+    const summary = describePreorder(
+      [
+        { itemId: "lemonade", qty: 2 },
+        { itemId: "knots", qty: 1 },
+      ],
+      MENU,
+    );
+    expect(summary).toEqual({
+      lines: [
+        { itemId: "lemonade", name: "Lemonade", qty: 2, lineTotal: 9 },
+        { itemId: "knots", name: "Garlic Knots", qty: 1, lineTotal: 6.5 },
+      ],
+      total: 15.5,
+    });
+  });
+
+  it("adds in whole cents (no floating-point drift)", () => {
+    // 0.1 × 3 is 0.30000000000000004 in plain floating point.
+    expect(preorderTotal([{ itemId: "dime", qty: 3 }], MENU)).toBe(0.3);
+    expect(preorderTotal([{ itemId: "tea", qty: 3 }, { itemId: "dime", qty: 7 }], MENU)).toBe(11.95);
+  });
+
+  it("is $0 for an empty order and skips items no longer on the menu", () => {
+    expect(preorderTotal([], MENU)).toBe(0);
+    expect(preorderTotal([{ itemId: "retired", qty: 2 }, { itemId: "tea", qty: 1 }], MENU)).toBe(3.75);
+  });
+
+  it("formats prices as US dollars", () => {
+    expect(formatPrice(14.5)).toBe("$14.50");
+    expect(formatPrice(0)).toBe("$0.00");
+  });
+});

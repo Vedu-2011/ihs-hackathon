@@ -2,7 +2,7 @@
 
 import { checkHostPin } from "./host-pin";
 import { getRestaurant } from "./restaurants";
-import { updatePartyStatus, type StatusChange } from "./store";
+import { updatePartyStatus, type StatusChange, type UpdateResult } from "./store";
 
 // Live data: never let a browser or CDN cache these responses.
 export function json(body: unknown, status = 200): Response {
@@ -57,10 +57,17 @@ export function partyAction(change: StatusChange, options: PartyActionOptions) {
 
       const result = await updatePartyStatus(slug, id, change, options.onlyFrom);
       if (result.ok) return json({ party: result.party });
-      if (result.reason === "not_found") return jsonError(PARTY_NOT_FOUND, 404);
-      if (result.reason === "wrong_status") {
-        return jsonError(options.wrongStatusMessage ?? "That can't be done for this party right now.", 409);
-      }
-      return jsonError("This party is no longer in line.", 409);
+      return updateFailure(result.reason, options.wrongStatusMessage);
     });
+}
+
+// Friendly error for a party update that didn't go through.
+export function updateFailure(
+  reason: Exclude<UpdateResult, { ok: true }>["reason"],
+  wrongStatusMessage = "That can't be done for this party right now.",
+): Response {
+  if (reason === "not_found") return jsonError(PARTY_NOT_FOUND, 404);
+  if (reason === "wrong_status") return jsonError(wrongStatusMessage, 409);
+  if (reason === "busy") return jsonError("This party was just updated by someone else. Please try again.", 409);
+  return jsonError("This party is no longer in line.", 409);
 }

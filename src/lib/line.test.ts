@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { lineWithEstimates, startPositionOf, tonightStats } from "./line";
 import type { Party } from "./party";
+import type { MenuItem } from "./restaurants";
+
+const MENU: MenuItem[] = [{ id: "lemonade", name: "Lemonade", description: "", price: 4.5, group: "Drinks" }];
 
 const NOW = new Date("2026-11-04T19:00:00Z").getTime();
 const minutesAgo = (m: number) => new Date(NOW - m * 60000).toISOString();
@@ -59,11 +62,30 @@ describe("tonightStats", () => {
       party("s2", { status: "seated", joinedAt: minutesAgo(20), seatedAt: minutesAgo(10) }),
       party("now", {}),
     ];
-    expect(tonightStats(parties, NOW, 24)).toEqual({
+    expect(tonightStats(parties, NOW, 24, MENU)).toEqual({
       waitingNow: 1,
       avgWaitMinutes: 15,
       walkaways: 2,
       lostRevenue: 144,
+      preorderRevenue: 0,
     });
+  });
+
+  it("sums pre-orders for seated and waiting parties, not walkaways or removals", () => {
+    const order = (qty: number) => [{ itemId: "lemonade", qty }];
+    const parties = [
+      party("waiting", { preorder: order(1) }), // $4.50
+      party("ready", { status: "notified", notifiedAt: minutesAgo(1), preorder: order(2) }), // $9
+      party("seated", { status: "seated", seatedAt: minutesAgo(10), preorder: order(3) }), // $13.50
+      party("walked", { status: "left", leftReason: "self", leftAt: minutesAgo(5), preorder: order(4) }),
+      party("removed", { status: "left", leftReason: "removed", leftAt: minutesAgo(5), preorder: order(5) }),
+      party("yesterday", {
+        status: "seated",
+        joinedAt: minutesAgo(13 * 60),
+        seatedAt: minutesAgo(12.5 * 60),
+        preorder: order(6),
+      }),
+    ];
+    expect(tonightStats(parties, NOW, 24, MENU).preorderRevenue).toBe(27);
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { QRCodeSVG } from "qrcode.react";
-import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { usePolling } from "@/hooks/use-polling";
 import { apiRequest } from "@/lib/client-api";
@@ -9,16 +9,21 @@ import { formatRange } from "@/lib/estimate";
 import { readHostPin, saveHostPin, subscribeHostPin } from "@/lib/host-session";
 import type { LineEntry, TonightStats } from "@/lib/line";
 import { formatAgo, formatWaited } from "@/lib/party";
+import { formatPrice, type PreorderSummary } from "@/lib/preorder";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
 import { LoadingBlocks } from "./guest-screen";
 
 type HostAction = "notify" | "seat" | "no-show" | "remove";
-type QueueData = { parties: LineEntry[]; stats: TonightStats };
+type HostEntry = LineEntry & { order: PreorderSummary };
+type QueueData = { parties: HostEntry[]; stats: TonightStats };
+type Toast = { id: number; text: string };
 
 const POLL_MS = 2000;
 // Notified parties that haven't come back after this long get a red timer.
 const NOTIFIED_WARN_MINUTES = 10;
+// How long a card glows (and its toast stays up) after a new or changed pre-order.
+const PREORDER_HIGHLIGHT_MS = 4000;
 
 // The page origin is only known in the browser; null while rendering on the server.
 const subscribeNever = () => () => {};
@@ -150,11 +155,53 @@ function Dashboard({
   const [pending, setPending] = useState<Record<string, HostAction>>({});
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetting, setResetting] = useState(false);
+  // Party ids whose card is glowing because of a new/changed pre-order.
+  const [glowing, setGlowing] = useState<Set<string>>(() => new Set());
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  // Party id → newest preorderUpdatedAt seen. null until the first poll, so orders that
+  // already existed when the dashboard opened don't all flash at once.
+  const seenOrders = useRef<Map<string, string> | null>(null);
+  const nextToastId = useRef(0);
+
+  function highlightPreorder(party: HostEntry, changed: boolean) {
+    const id = nextToastId.current++;
+    const text =
+      party.order.lines.length === 0
+        ? `${party.name} removed their pre-order`
+        : `${changed ? "Updated" : "New"} pre-order from ${party.name} — ${formatPrice(party.order.total)}`;
+    setGlowing((g) => new Set(g).add(party.id));
+    setToasts((t) => [...t.slice(-2), { id, text }]);
+    setTimeout(() => {
+      setGlowing((g) => {
+        const rest = new Set(g);
+        rest.delete(party.id);
+        return rest;
+      });
+      setToasts((t) => t.filter((toast) => toast.id !== id));
+    }, PREORDER_HIGHLIGHT_MS);
+  }
+
+  // Compares each party's preorderUpdatedAt with the last one seen. ISO timestamps sort
+  // as text, so "newer" also ignores a slow, out-of-date poll response arriving late.
+  function checkForNewPreorders(parties: HostEntry[]) {
+    const firstLoad = seenOrders.current === null;
+    const seen = seenOrders.current ?? new Map<string, string>();
+    for (const party of parties) {
+      const stamp = party.preorderUpdatedAt;
+      if (!stamp) continue;
+      const previous = seen.get(party.id);
+      if (previous !== undefined && stamp <= previous) continue;
+      seen.set(party.id, stamp);
+      if (!firstLoad) highlightPreorder(party, previous !== undefined);
+    }
+    seenOrders.current = seen;
+  }
 
   async function refresh() {
     const result = await apiRequest<QueueData>(`/api/r/${slug}/queue`, { headers: pinHeaders(pin) });
     setNow(Date.now());
     if (result.ok) {
+      checkForNewPreorders(result.data.parties);
       setData(result.data);
       setLoadError(null);
     } else if (result.status === 401) {
@@ -208,7 +255,7 @@ function Dashboard({
           <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">Host stand</p>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{restaurantName}</h1>
         </div>
-        <dl className="grid grid-cols-3 gap-2 sm:gap-4">
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
           <Stat label="Waiting now" value={stats ? String(stats.waitingNow) : "–"} />
           <Stat
             label="Avg wait tonight"
@@ -220,6 +267,7 @@ function Dashboard({
             detail={stats && stats.walkaways > 0 ? `≈ $${stats.lostRevenue.toLocaleString("en-US")} lost` : undefined}
             alert={!!stats && stats.walkaways > 0}
           />
+          <Stat label="Pre-orders tonight" value={stats ? formatPrice(stats.preorderRevenue) : "–"} />
         </dl>
       </header>
 
@@ -245,6 +293,7 @@ function Dashboard({
               key={party.id}
               party={party}
               now={now}
+              glowing={glowing.has(party.id)}
               pending={pending[party.id]}
               onAction={(action) => runAction(party.id, action)}
             />
@@ -283,6 +332,22 @@ function Dashboard({
         onConfirm={resetDemo}
         onCancel={() => setConfirmReset(false)}
       />
+
+      {/* Big enough to read from across the room on a projector. */}
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-0 top-4 z-50 flex flex-col items-center gap-2 px-4"
+      >
+        {toasts.map((toast) => (
+          <p
+            key={toast.id}
+            className="rounded-2xl bg-emerald-600 px-6 py-4 text-center text-lg font-semibold text-white shadow-2xl animate-in fade-in slide-in-from-top-4 sm:text-2xl"
+          >
+            {toast.text}
+          </p>
+        ))}
+      </div>
     </main>
   );
 }
@@ -310,11 +375,13 @@ function Stat({
 function PartyRow({
   party,
   now,
+  glowing,
   pending,
   onAction,
 }: {
-  party: LineEntry;
+  party: HostEntry;
   now: number;
+  glowing: boolean;
   pending: HostAction | undefined;
   onAction: (action: HostAction) => void;
 }) {
@@ -330,6 +397,8 @@ function PartyRow({
         "flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center",
         notified && !overdue && "border-emerald-600/40 bg-emerald-50/50 dark:bg-emerald-950/20",
         overdue && "border-destructive/50 bg-destructive/5",
+        // Outline, not ring: ring is a box-shadow, which the glow animation would overwrite.
+        glowing && "outline-4 outline-emerald-500 motion-safe:animate-preorder-glow",
       )}
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -358,6 +427,14 @@ function PartyRow({
             Party of {party.size} · waited {now ? formatWaited(party.joinedAt, now) : "…"}
             {!notified && <> · {formatRange(party.estimate)}</>}
           </p>
+          {party.order.lines.length > 0 && (
+            <p className={cn("mt-1.5 text-sm", glowing && "font-medium")}>
+              <span className="mr-1.5 rounded bg-emerald-600 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums">
+                Pre-order {formatPrice(party.order.total)}
+              </span>
+              {party.order.lines.map((line) => `${line.qty}× ${line.name}`).join(" · ")}
+            </p>
+          )}
         </div>
       </div>
 

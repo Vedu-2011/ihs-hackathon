@@ -6,21 +6,25 @@ import { usePolling } from "@/hooks/use-polling";
 import { apiRequest, postJson } from "@/lib/client-api";
 import { formatRange, type WaitRange } from "@/lib/estimate";
 import { formatAgo, isActive, type Party, type PartyStatus } from "@/lib/party";
+import type { PreorderSummary } from "@/lib/preorder";
 import { alertTableReady, listenForFirstInteraction } from "@/lib/ready-alert";
+import type { MenuItem } from "@/lib/restaurants";
 import { clearSavedPartyId, loadSavedPartyId } from "@/lib/saved-party";
 import { ConfirmDialog } from "./confirm-dialog";
 import { FriendlyMessage, LoadingBlocks } from "./guest-screen";
+import { OrderLines, PreorderPanel } from "./preorder-panel";
 
 type StatusData = {
   party: Party;
   position: number | null;
   startPosition: number;
   estimate: WaitRange | null;
+  order: PreorderSummary;
 };
 
 const POLL_MS = 2000;
 
-export function StatusView({ slug, partyId }: { slug: string; partyId: string }) {
+export function StatusView({ slug, partyId, menu }: { slug: string; partyId: string; menu: MenuItem[] }) {
   const [data, setData] = useState<StatusData | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -103,13 +107,24 @@ export function StatusView({ slug, partyId }: { slug: string; partyId: string })
     return <LoadingBlocks label="Finding your spot in line…" />;
   }
 
-  const { party } = data;
+  const { party, order } = data;
 
   return (
     <div className="flex flex-1 flex-col">
       {party.status === "waiting" && (
         <>
-          <WaitingState data={data} />
+          <WaitingState data={data}>
+            <PreorderPanel
+              slug={slug}
+              partyId={partyId}
+              menu={menu}
+              preorder={party.preorder}
+              order={order}
+              onSaved={(saved, savedOrder) =>
+                setData((d) => (d ? { ...d, party: saved, order: savedOrder } : d))
+              }
+            />
+          </WaitingState>
           {leaveError && (
             <p role="alert" className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-center text-sm text-destructive">
               {leaveError}
@@ -134,9 +149,17 @@ export function StatusView({ slug, partyId }: { slug: string; partyId: string })
           />
         </>
       )}
-      {party.status === "notified" && <ReadyScreen party={party} now={now} />}
+      {party.status === "notified" && <ReadyScreen party={party} order={order} now={now} />}
       {party.status === "seated" && (
-        <FriendlyMessage title="Enjoy your meal!" message={`Thanks for waiting, ${party.name}.`} />
+        <>
+          <FriendlyMessage title="Enjoy your meal!" message={`Thanks for waiting, ${party.name}.`} />
+          {order.lines.length > 0 && (
+            <section className="mt-8 rounded-xl border bg-card p-4">
+              <h2 className="font-semibold">Your pre-order</h2>
+              <OrderLines order={order} className="mt-3" />
+            </section>
+          )}
+        </>
       )}
       {party.status === "left" && (
         <FriendlyMessage
@@ -155,7 +178,7 @@ export function StatusView({ slug, partyId }: { slug: string; partyId: string })
   );
 }
 
-function WaitingState({ data }: { data: StatusData }) {
+function WaitingState({ data, children }: { data: StatusData; children: React.ReactNode }) {
   const { party, position, startPosition, estimate } = data;
   // How far the party has moved from where it started toward #1.
   const progress =
@@ -193,6 +216,8 @@ function WaitingState({ data }: { data: StatusData }) {
         </div>
       </div>
 
+      {children}
+
       <div className="w-full rounded-xl border bg-card px-4 py-3">
         <p className="font-semibold">{party.name}</p>
         <p className="text-sm text-muted-foreground">Party of {party.size}</p>
@@ -204,13 +229,13 @@ function WaitingState({ data }: { data: StatusData }) {
 }
 
 // Full-screen, high-contrast: the guest should see it from across the room.
-function ReadyScreen({ party, now }: { party: Party; now: number }) {
+function ReadyScreen({ party, order, now }: { party: Party; order: PreorderSummary; now: number }) {
   const ago = party.notifiedAt && now ? formatAgo(party.notifiedAt, now) : "just now";
 
   return (
     <div
       role="alert"
-      className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-5 bg-emerald-700 px-6 text-center text-white"
+      className="fixed inset-0 z-40 flex flex-col items-center justify-center-safe gap-5 overflow-y-auto bg-emerald-700 px-6 py-8 text-center text-white"
     >
       <p className="text-base font-semibold tracking-wide uppercase">{party.name} · party of {party.size}</p>
       <h1 className="text-5xl leading-tight font-extrabold tracking-tight">Your table is ready!</h1>
@@ -218,6 +243,12 @@ function ReadyScreen({ party, now }: { party: Party; now: number }) {
       <p className="mt-4 rounded-full bg-white/15 px-4 py-1.5 text-base tabular-nums">
         Notified {ago}
       </p>
+      {order.lines.length > 0 && (
+        <section className="mt-2 w-full max-w-sm rounded-xl bg-white/10 p-4 text-left">
+          <h2 className="font-semibold">Your pre-order is being prepared</h2>
+          <OrderLines order={order} className="mt-3 text-white/90" inverted />
+        </section>
+      )}
     </div>
   );
 }

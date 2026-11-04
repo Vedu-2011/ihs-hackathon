@@ -4,7 +4,7 @@
 
 import { Redis } from "@upstash/redis";
 import { activeInOrder } from "./line";
-import { isActive, type LeftReason, type Party } from "./party";
+import { isActive, type LeftReason, type Party, type PreorderItem } from "./party";
 
 // Keys: one JSON value per party, plus one sorted set per restaurant
 // (member = party id, score = join time) that keeps the line in order.
@@ -14,6 +14,9 @@ const queueKey = (slug: string) => `tt:queue:${slug}`;
 type Backend = {
   getParty(id: string): Promise<Party | null>;
   saveParty(party: Party): Promise<void>;
+  // Saves `next` only if the stored party still equals `prev` (compare-and-set), so two
+  // writers can't silently undo each other — e.g. a pre-order save reverting a Notify.
+  replaceParty(prev: Party, next: Party): Promise<boolean>;
   addToQueue(slug: string, id: string, joinedAtMs: number): Promise<void>;
   queueIds(slug: string): Promise<string[]>;
   getParties(ids: string[]): Promise<(Party | null)[]>;
@@ -22,11 +25,28 @@ type Backend = {
   deleteParties(slug: string, ids: string[]): Promise<void>;
 };
 
+// Runs atomically inside Redis. Parties are stored as JSON.stringify(party), and reading
+// then re-stringifying gives back the exact same text, so a string compare is enough.
+const REPLACE_IF_UNCHANGED = `
+if redis.call('GET', KEYS[1]) == ARGV[1] then
+  redis.call('SET', KEYS[1], ARGV[2])
+  return 1
+end
+return 0`;
+
 function redisBackend(redis: Redis): Backend {
   return {
     getParty: (id) => redis.get<Party>(partyKey(id)),
     saveParty: async (party) => {
       await redis.set(partyKey(party.id), party);
+    },
+    replaceParty: async (prev, next) => {
+      const replaced = await redis.eval<string[], number>(
+        REPLACE_IF_UNCHANGED,
+        [partyKey(next.id)],
+        [JSON.stringify(prev), JSON.stringify(next)],
+      );
+      return replaced === 1;
     },
     addToQueue: async (slug, id, joinedAtMs) => {
       await redis.zadd(queueKey(slug), { score: joinedAtMs, member: id });
@@ -54,6 +74,12 @@ function memoryBackend(): Backend {
     getParty: async (id) => data.parties.get(id) ?? null,
     saveParty: async (party) => {
       data.parties.set(party.id, party);
+    },
+    replaceParty: async (prev, next) => {
+      const current = data.parties.get(next.id);
+      if (!current || JSON.stringify(current) !== JSON.stringify(prev)) return false;
+      data.parties.set(next.id, next);
+      return true;
     },
     // Parties join in time order, so appending keeps the list sorted.
     addToQueue: async (slug, id) => {
@@ -118,6 +144,7 @@ export async function createParty(
     leftAt: null,
     quotedMinutes,
     preorder: [],
+    preorderUpdatedAt: null,
   };
   const store = getBackend();
   await store.saveParty(party);
@@ -162,32 +189,59 @@ export type StatusChange =
   | { status: "seated" }
   | { status: "left"; leftReason: LeftReason };
 
-export type UpdateResult =
-  | { ok: true; party: Party }
-  | { ok: false; reason: "not_found" | "not_in_line" | "wrong_status" };
+type UpdateFailure = "not_found" | "not_in_line" | "wrong_status" | "busy";
+
+export type UpdateResult = { ok: true; party: Party } | { ok: false; reason: UpdateFailure };
+
+const UPDATE_ATTEMPTS = 3;
+
+// Read → change → compare-and-set, retried if someone else saved the party in between
+// (e.g. the host taps Notify while the guest sends a pre-order). `change` returns the
+// updated party, or a failure reason if the change isn't allowed.
+async function updateParty(
+  slug: string,
+  id: string,
+  change: (party: Party, now: string) => Party | UpdateFailure,
+): Promise<UpdateResult> {
+  for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
+    const party = await getParty(slug, id);
+    if (!party) return { ok: false, reason: "not_found" };
+    const updated = change(party, new Date().toISOString());
+    if (typeof updated === "string") return { ok: false, reason: updated };
+    if (await getBackend().replaceParty(party, updated)) return { ok: true, party: updated };
+  }
+  return { ok: false, reason: "busy" };
+}
 
 // Only parties still in line can change status. `onlyFrom` narrows that further
 // (e.g. a no-show only makes sense for a party that was notified).
-export async function updatePartyStatus(
+export function updatePartyStatus(
   slug: string,
   id: string,
   change: StatusChange,
   onlyFrom?: "waiting" | "notified",
 ): Promise<UpdateResult> {
-  const party = await getParty(slug, id);
-  if (!party) return { ok: false, reason: "not_found" };
-  if (!isActive(party)) return { ok: false, reason: "not_in_line" };
-  if (onlyFrom && party.status !== onlyFrom) return { ok: false, reason: "wrong_status" };
+  return updateParty(slug, id, (party, now) => {
+    if (!isActive(party)) return "not_in_line";
+    if (onlyFrom && party.status !== onlyFrom) return "wrong_status";
 
-  const now = new Date().toISOString();
-  const updated: Party = { ...party, status: change.status };
-  if (change.status === "notified") updated.notifiedAt = now;
-  if (change.status === "seated") updated.seatedAt = now;
-  if (change.status === "left") {
-    updated.leftAt = now;
-    updated.leftReason = change.leftReason;
-  }
+    const updated: Party = { ...party, status: change.status };
+    if (change.status === "notified") updated.notifiedAt = now;
+    if (change.status === "seated") updated.seatedAt = now;
+    if (change.status === "left") {
+      updated.leftAt = now;
+      updated.leftReason = change.leftReason;
+    }
+    return updated;
+  });
+}
 
-  await getBackend().saveParty(updated);
-  return { ok: true, party: updated };
+// Replaces the party's pre-order (guests can edit it). Only while still waiting:
+// once notified, the kitchen is already working from the last version.
+export function setPreorder(slug: string, id: string, items: PreorderItem[]): Promise<UpdateResult> {
+  return updateParty(slug, id, (party, now) => {
+    if (!isActive(party)) return "not_in_line";
+    if (party.status !== "waiting") return "wrong_status";
+    return { ...party, preorder: items, preorderUpdatedAt: now };
+  });
 }

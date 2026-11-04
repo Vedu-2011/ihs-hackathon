@@ -28,7 +28,7 @@ function StatusContent({ slug, partyId }: { slug: string; partyId: string }) {
   }
   return (
     <GuestScreen restaurantName={restaurant.name}>
-      <StatusView slug={slug} partyId={partyId} />
+      <StatusView slug={slug} partyId={partyId} menu={restaurant.menu} />
     </GuestScreen>
   );
 }

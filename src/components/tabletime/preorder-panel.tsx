@@ -1,0 +1,259 @@
+"use client";
+
+import { Check, ChevronDown, Minus, Plus } from "lucide-react";
+import { useLayoutEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { postJson } from "@/lib/client-api";
+import type { Party, PreorderItem } from "@/lib/party";
+import { describePreorder, formatPrice, MAX_ITEM_QTY, type PreorderSummary } from "@/lib/preorder";
+import { MENU_GROUPS, type MenuItem } from "@/lib/restaurants";
+import { cn } from "@/lib/utils";
+
+type Cart = Record<string, number>;
+
+const cartFromItems = (items: PreorderItem[]): Cart =>
+  Object.fromEntries(items.map((i) => [i.itemId, i.qty]));
+
+// Keeps menu order so the request (and the host's view) lists items the way the menu does.
+const itemsFromCart = (cart: Cart, menu: MenuItem[]): PreorderItem[] =>
+  menu.filter((m) => (cart[m.id] ?? 0) > 0).map((m) => ({ itemId: m.id, qty: cart[m.id] }));
+
+// "Order while you wait" on the guest status page (only shown while waiting).
+export function PreorderPanel({
+  slug,
+  partyId,
+  menu,
+  preorder,
+  order,
+  onSaved,
+}: {
+  slug: string;
+  partyId: string;
+  menu: MenuItem[];
+  preorder: PreorderItem[];
+  order: PreorderSummary;
+  onSaved: (party: Party, order: PreorderSummary) => void;
+}) {
+  const hasOrder = order.lines.length > 0;
+  const [open, setOpen] = useState(false);
+  const [cart, setCart] = useState<Cart>({});
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Next.js keeps hidden pages alive: drop a stale error when the guest leaves the page.
+  useLayoutEffect(() => {
+    return () => setError(null);
+  }, []);
+
+  const items = itemsFromCart(cart, menu);
+  const total = describePreorder(items, menu).total;
+
+  function changeQty(itemId: string, delta: number) {
+    setCart((c) => ({ ...c, [itemId]: Math.min(MAX_ITEM_QTY, Math.max(0, (c[itemId] ?? 0) + delta)) }));
+  }
+
+  async function send() {
+    setSending(true);
+    setError(null);
+    const result = await postJson<{ party: Party; order: PreorderSummary }>(
+      `/api/r/${slug}/parties/${partyId}/preorder`,
+      { items },
+    );
+    setSending(false);
+    if (result.ok) {
+      onSaved(result.data.party, result.data.order);
+      setOpen(false);
+    } else {
+      setError(result.error);
+    }
+  }
+
+  if (!open && hasOrder) {
+    return (
+      <section className="w-full rounded-xl border border-emerald-600/40 bg-emerald-50 p-4 text-left dark:bg-emerald-950/30">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+            <Check className="size-4" aria-hidden />
+          </span>
+          <div>
+            <h2 className="font-semibold">Your order will be ready when you sit down</h2>
+            <p className="text-sm text-muted-foreground">The kitchen has it. You can change it until your table is ready.</p>
+          </div>
+        </div>
+        <OrderLines order={order} className="mt-4" />
+        <Button
+          variant="outline"
+          className="mt-4 h-11 w-full text-base"
+          onClick={() => {
+            setCart(cartFromItems(preorder));
+            setError(null);
+            setOpen(true);
+          }}
+        >
+          Edit order
+        </Button>
+      </section>
+    );
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex w-full items-center justify-between gap-3 rounded-xl border bg-card px-4 py-4 text-left transition-colors hover:bg-muted/50"
+      >
+        <span>
+          <span className="block text-lg font-semibold">Order while you wait</span>
+          <span className="block text-sm text-muted-foreground">Drinks &amp; starters, ready when you sit down</span>
+        </span>
+        <ChevronDown className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+      </button>
+    );
+  }
+
+  const sendLabel = sending
+    ? "Sending…"
+    : items.length === 0 && hasOrder
+      ? "Remove my order"
+      : "Send to kitchen";
+
+  return (
+    <section className="w-full rounded-xl border bg-card text-left" aria-label="Order while you wait">
+      <button
+        type="button"
+        onClick={() => setOpen(false)}
+        className="flex w-full items-center justify-between gap-3 px-4 pt-4 pb-2 text-left"
+        aria-expanded
+      >
+        <span className="text-lg font-semibold">Order while you wait</span>
+        <ChevronDown className="size-5 rotate-180 text-muted-foreground" aria-hidden />
+      </button>
+
+      {MENU_GROUPS.map((group) => (
+        <div key={group} className="px-4 pt-2">
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{group}</h3>
+          <ul className="divide-y">
+            {menu
+              .filter((m) => m.group === group)
+              .map((item) => (
+                <MenuRow key={item.id} item={item} qty={cart[item.id] ?? 0} onChange={changeQty} />
+              ))}
+          </ul>
+        </div>
+      ))}
+
+      {/* Stays on screen while the guest scrolls the menu. */}
+      <div className="sticky bottom-0 mt-2 flex flex-col gap-2 rounded-b-xl border-t bg-card/95 px-4 py-3 backdrop-blur">
+        {error && (
+          <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-center text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <div className="flex items-center justify-between">
+          <span className="text-muted-foreground">Total</span>
+          <span className="text-xl font-bold tabular-nums" aria-live="polite">
+            {formatPrice(total)}
+          </span>
+        </div>
+        <Button
+          className="h-12 text-base"
+          disabled={sending || (items.length === 0 && !hasOrder)}
+          onClick={send}
+        >
+          {sendLabel}
+        </Button>
+        {hasOrder && (
+          <Button variant="ghost" className="h-10 text-muted-foreground" disabled={sending} onClick={() => setOpen(false)}>
+            Keep my current order
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function MenuRow({
+  item,
+  qty,
+  onChange,
+}: {
+  item: MenuItem;
+  qty: number;
+  onChange: (itemId: string, delta: number) => void;
+}) {
+  return (
+    <li className="flex items-center gap-3 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">{item.name}</p>
+        <p className="text-sm text-muted-foreground">{item.description}</p>
+        <p className="text-sm font-medium tabular-nums">{formatPrice(item.price)}</p>
+      </div>
+      <div className="flex shrink-0 items-center gap-1">
+        <StepButton label={`Remove one ${item.name}`} disabled={qty === 0} onClick={() => onChange(item.id, -1)}>
+          <Minus className="size-5" aria-hidden />
+        </StepButton>
+        <span className="w-7 text-center text-lg font-semibold tabular-nums" aria-label={`${qty} ${item.name}`}>
+          {qty}
+        </span>
+        <StepButton label={`Add one ${item.name}`} disabled={qty >= MAX_ITEM_QTY} onClick={() => onChange(item.id, 1)}>
+          <Plus className="size-5" aria-hidden />
+        </StepButton>
+      </div>
+    </li>
+  );
+}
+
+function StepButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex size-11 items-center justify-center rounded-full border bg-background transition-colors hover:bg-muted active:bg-muted disabled:opacity-30"
+    >
+      {children}
+    </button>
+  );
+}
+
+// Read-only list of an order's lines and total (confirmation card, READY and seated screens).
+export function OrderLines({
+  order,
+  className,
+  inverted = false,
+}: {
+  order: PreorderSummary;
+  className?: string;
+  inverted?: boolean;
+}) {
+  return (
+    <div className={className}>
+      <ul className="flex flex-col gap-1">
+        {order.lines.map((line) => (
+          <li key={line.itemId} className="flex justify-between gap-3">
+            <span>
+              <span className="tabular-nums">{line.qty}×</span> {line.name}
+            </span>
+            <span className="tabular-nums">{formatPrice(line.lineTotal)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className={cn("mt-2 flex justify-between border-t pt-2 font-semibold", inverted && "border-white/30")}>
+        <span>Total</span>
+        <span className="tabular-nums">{formatPrice(order.total)}</span>
+      </div>
+    </div>
+  );
+}

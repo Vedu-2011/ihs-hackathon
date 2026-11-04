@@ -128,3 +128,18 @@
     @apply font-sans;
   }
 }
+/* Host dashboard: a party card pulses when a new or changed pre-order arrives
+   (4 × 1s ≈ the 4-second highlight). Big and soft so it reads on a projector. */
+@theme {
+  --animate-preorder-glow: preorder-glow 1s ease-in-out 4;
+
+  @keyframes preorder-glow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgb(16 185 129 / 0);
+    }
+    50% {
+      box-shadow: 0 0 0 12px rgb(16 185 129 / 0.35);
+    }
+  }
+}

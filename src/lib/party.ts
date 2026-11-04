@@ -24,6 +24,9 @@ export type Party = {
   // null for parties created before estimates existed.
   quotedMinutes: number | null;
   preorder: PreorderItem[];
+  // When the guest last sent or changed their pre-order; null if they never ordered.
+  // Missing on parties created before pre-orders existed.
+  preorderUpdatedAt?: string | null;
 };
 
 export const NAME_MAX_LENGTH = 30;

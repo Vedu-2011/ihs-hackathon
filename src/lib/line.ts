@@ -3,6 +3,8 @@
 
 import { estimateWait, TURN_WINDOW_HOURS, turnIntervalMinutes, type WaitRange } from "./estimate";
 import { isActive, type Party } from "./party";
+import { preorderTotal } from "./preorder";
+import type { MenuItem } from "./restaurants";
 
 const ms = (iso: string) => new Date(iso).getTime();
 const withinWindow = (iso: string | null, now: number) =>
@@ -48,6 +50,9 @@ export type TonightStats = {
   avgWaitMinutes: number | null;
   walkaways: number;
   lostRevenue: number;
+  // Pre-order totals for parties that joined in the last 12h and were seated or are
+  // still in line. Walkaways' (and removed parties') orders are never served, so they don't count.
+  preorderRevenue: number;
 };
 
 // Walkaway = left the line on their own or didn't show after being notified.
@@ -55,9 +60,22 @@ export function isWalkaway(party: Party): boolean {
   return party.status === "left" && (party.leftReason === "self" || party.leftReason === "no_show");
 }
 
-export function tonightStats(parties: Party[], now: number, avgCheckPerPerson: number): TonightStats {
+export function tonightStats(
+  parties: Party[],
+  now: number,
+  avgCheckPerPerson: number,
+  menu: MenuItem[],
+): TonightStats {
   const seated = parties.filter((p) => withinWindow(p.seatedAt, now));
   const walkaways = parties.filter((p) => isWalkaway(p) && withinWindow(p.leftAt, now));
+  const preordering = parties.filter(
+    (p) => withinWindow(p.joinedAt, now) && (p.status === "seated" || isActive(p)),
+  );
+  // Summed in cents so many small prices don't drift.
+  const preorderCents = preordering.reduce(
+    (sum, p) => sum + Math.round(preorderTotal(p.preorder, menu) * 100),
+    0,
+  );
 
   const avgWaitMinutes =
     seated.length === 0
@@ -71,5 +89,6 @@ export function tonightStats(parties: Party[], now: number, avgCheckPerPerson: n
     avgWaitMinutes,
     walkaways: walkaways.length,
     lostRevenue: walkaways.reduce((sum, p) => sum + p.size * avgCheckPerPerson, 0),
+    preorderRevenue: preorderCents / 100,
   };
 }

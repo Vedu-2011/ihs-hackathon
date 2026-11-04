@@ -1,0 +1,30 @@
+import { json, jsonError, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
+import { describePreorder, validatePreorder } from "@/lib/preorder";
+import { getRestaurant } from "@/lib/restaurants";
+import { setPreorder } from "@/lib/store";
+
+// Guest sends (or replaces) their pre-order. Body: { items: [{ itemId, qty }] }.
+// Prices and the total come from the menu here, never from the browser.
+export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]/preorder">) {
+  return safely(async () => {
+    const { slug, id } = await ctx.params;
+    const restaurant = getRestaurant(slug);
+    if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
+
+    let body: { items?: unknown };
+    try {
+      body = await request.json();
+    } catch {
+      return jsonError("Please send your order as a list of items.", 400);
+    }
+
+    const check = validatePreorder(body?.items, restaurant.menu);
+    if (!check.ok) return jsonError(check.error, 400);
+
+    const result = await setPreorder(slug, id, check.items);
+    if (!result.ok) {
+      return updateFailure(result.reason, "Your table is ready, so the order can't be changed now.");
+    }
+    return json({ party: result.party, order: describePreorder(result.party.preorder, restaurant.menu) });
+  });
+}
