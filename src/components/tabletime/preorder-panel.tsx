@@ -99,10 +99,10 @@ export function PreorderPanel({
             <Check className="size-5" aria-hidden />
           </span>
           <div>
-            <h2 className="text-lg leading-snug font-bold">Your order will be ready when you sit down</h2>
+            <h2 className="text-lg leading-snug font-bold">Your order starts cooking when your table is ready</h2>
             <p className="text-sm text-muted-foreground">
-              Your order starts cooking when your table is ready
-              {cookMinutes !== null && <> (about {cookMinutes} min)</>}. You can change it until then.
+              {cookMinutes !== null && <>It takes about {cookMinutes} min once the kitchen starts. </>}
+              You can change it until then.
             </p>
           </div>
         </div>
@@ -163,7 +163,7 @@ export function PreorderPanel({
         </span>
         <span className="flex-1">
           <span className="block font-display text-xl font-bold text-navy">Order while you wait</span>
-          <span className="block text-sm text-muted-foreground">Drinks &amp; starters, ready when you sit down</span>
+          <span className="block text-sm text-muted-foreground">Drinks &amp; starters, cooked as soon as your table is ready</span>
         </span>
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foam text-navy">
           <ChevronDown className="size-5" aria-hidden />
