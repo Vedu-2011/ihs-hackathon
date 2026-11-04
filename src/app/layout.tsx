@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { APP_NAME, APP_PITCH } from "@/lib/brand";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "IHS Hackathon",
-  description: "Irvington DECA x CS Club Hackathon project",
+  title: `${APP_NAME} · live restaurant waitlist`,
+  description: APP_PITCH,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

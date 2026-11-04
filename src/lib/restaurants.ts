@@ -16,6 +16,8 @@ export type Restaurant = {
   // Used to put a dollar figure on walkaways (party size × this).
   avgCheckPerPerson: number;
   menu: MenuItem[];
+  // IANA zone for insights ("busy at 7 PM" = 7 PM at the restaurant, not UTC).
+  timeZone: string;
 };
 
 // Placeholder name — Vedhanth will choose the final fictional name.
@@ -35,7 +37,13 @@ const DEMO_MENU: MenuItem[] = [
 ];
 
 const restaurants: Restaurant[] = [
-  { slug: "demo", name: DEMO_RESTAURANT_NAME, avgCheckPerPerson: 24, menu: DEMO_MENU },
+  {
+    slug: "demo",
+    name: DEMO_RESTAURANT_NAME,
+    avgCheckPerPerson: 24,
+    menu: DEMO_MENU,
+    timeZone: "America/Los_Angeles",
+  },
 ];
 
 export function getRestaurant(slug: string): Restaurant | null {

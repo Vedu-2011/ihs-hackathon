@@ -3,7 +3,7 @@
 
 import { estimateWait, TURN_WINDOW_HOURS, turnIntervalMinutes, type WaitRange } from "./estimate";
 import { isActive, type Party } from "./party";
-import { preorderTotal } from "./preorder";
+import { servedPreorderRevenue } from "./preorder";
 import type { MenuItem } from "./restaurants";
 
 const ms = (iso: string) => new Date(iso).getTime();
@@ -68,14 +68,7 @@ export function tonightStats(
 ): TonightStats {
   const seated = parties.filter((p) => withinWindow(p.seatedAt, now));
   const walkaways = parties.filter((p) => isWalkaway(p) && withinWindow(p.leftAt, now));
-  const preordering = parties.filter(
-    (p) => withinWindow(p.joinedAt, now) && (p.status === "seated" || isActive(p)),
-  );
-  // Summed in cents so many small prices don't drift.
-  const preorderCents = preordering.reduce(
-    (sum, p) => sum + Math.round(preorderTotal(p.preorder, menu) * 100),
-    0,
-  );
+  const joinedTonight = parties.filter((p) => withinWindow(p.joinedAt, now));
 
   const avgWaitMinutes =
     seated.length === 0
@@ -89,6 +82,6 @@ export function tonightStats(
     avgWaitMinutes,
     walkaways: walkaways.length,
     lostRevenue: walkaways.reduce((sum, p) => sum + p.size * avgCheckPerPerson, 0),
-    preorderRevenue: preorderCents / 100,
+    preorderRevenue: servedPreorderRevenue(joinedTonight, menu),
   };
 }

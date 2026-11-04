@@ -1,18 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { usePolling } from "@/hooks/use-polling";
 import { apiRequest } from "@/lib/client-api";
 import { formatRange } from "@/lib/estimate";
-import { readHostPin, saveHostPin, subscribeHostPin } from "@/lib/host-session";
 import type { LineEntry, TonightStats } from "@/lib/line";
 import { formatAgo, formatWaited } from "@/lib/party";
 import { formatPrice, preorderToastText, type PreorderSummary } from "@/lib/preorder";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
-import { LoadingBlocks } from "./guest-screen";
+import { HostGate, pinHeaders } from "./host-gate";
 
 type HostAction = "notify" | "seat" | "no-show" | "remove";
 type HostEntry = LineEntry & { order: PreorderSummary };
@@ -30,108 +30,11 @@ const subscribeNever = () => () => {};
 const useOrigin = () =>
   useSyncExternalStore(subscribeNever, () => window.location.origin, () => null);
 
-const pinHeaders = (pin: string) => ({ "x-host-pin": pin });
-
 export function HostDashboard({ slug, restaurantName }: { slug: string; restaurantName: string }) {
-  // undefined while rendering on the server (sessionStorage isn't known yet).
-  const pin = useSyncExternalStore(subscribeHostPin, () => readHostPin(slug), () => undefined);
-  const [lockMessage, setLockMessage] = useState<string | null>(null);
-
-  if (pin === undefined) return <LoadingBlocks label="Loading the host stand…" />;
-
-  if (pin === null) {
-    return (
-      <PinScreen
-        slug={slug}
-        restaurantName={restaurantName}
-        initialError={lockMessage}
-        onUnlock={(newPin) => {
-          setLockMessage(null);
-          saveHostPin(slug, newPin);
-        }}
-      />
-    );
-  }
-
   return (
-    <Dashboard
-      slug={slug}
-      restaurantName={restaurantName}
-      pin={pin}
-      onLock={(message) => {
-        setLockMessage(message);
-        saveHostPin(slug, null);
-      }}
-    />
-  );
-}
-
-function PinScreen({
-  slug,
-  restaurantName,
-  initialError,
-  onUnlock,
-}: {
-  slug: string;
-  restaurantName: string;
-  initialError: string | null;
-  onUnlock: (pin: string) => void;
-}) {
-  const [value, setValue] = useState("");
-  const [checking, setChecking] = useState(false);
-  const [error, setError] = useState<string | null>(initialError);
-
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    const pin = value.trim();
-    if (!pin) {
-      setError("Please enter the host PIN.");
-      return;
-    }
-    setChecking(true);
-    setError(null);
-    // Checking the PIN = asking for the queue with it.
-    const result = await apiRequest(`/api/r/${slug}/queue`, { headers: pinHeaders(pin) });
-    setChecking(false);
-    if (result.ok) {
-      onUnlock(pin);
-    } else {
-      setError(result.error);
-      setValue("");
-    }
-  }
-
-  return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10">
-      <p className="text-center text-sm font-medium tracking-wide text-muted-foreground uppercase">
-        {restaurantName} · Host stand
-      </p>
-      <h1 className="mt-2 text-center text-3xl font-bold tracking-tight">Enter host PIN</h1>
-      <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4" noValidate>
-        <label htmlFor="host-pin" className="sr-only">
-          Host PIN
-        </label>
-        <input
-          id="host-pin"
-          type="password"
-          inputMode="numeric"
-          autoComplete="off"
-          autoFocus
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="••••"
-          className="h-14 rounded-lg border border-input bg-background px-3 text-center text-2xl tracking-[0.4em] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-        />
-        {error && (
-          <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-center text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        <Button type="submit" disabled={checking} className="h-12 text-base">
-          {checking ? "Checking…" : "Unlock"}
-        </Button>
-      </form>
-    </main>
+    <HostGate slug={slug} restaurantName={restaurantName} area="Host stand">
+      {(pin, lock) => <Dashboard slug={slug} restaurantName={restaurantName} pin={pin} onLock={lock} />}
+    </HostGate>
   );
 }
 
@@ -248,9 +151,14 @@ function Dashboard({
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
       <header className="flex flex-col gap-4 border-b pb-4">
-        <div>
-          <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">Host stand</p>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{restaurantName}</h1>
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">Host stand</p>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{restaurantName}</h1>
+          </div>
+          <Link href={`/insights/${slug}`} className={cn(buttonVariants({ variant: "outline" }), "h-10 shrink-0")}>
+            Insights →
+          </Link>
         </div>
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
           <Stat label="Waiting now" value={stats ? String(stats.waitingNow) : "–"} />

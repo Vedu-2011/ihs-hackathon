@@ -1,0 +1,32 @@
+import { json, jsonError, requireHost, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { computeInsights } from "@/lib/insights";
+import { getRestaurant } from "@/lib/restaurants";
+import { sampleWeek } from "@/lib/sample-week";
+import { listParties } from "@/lib/store";
+
+// Owner Insights (PIN required). ?sample=1 (default) adds the generated sample week to the
+// live parties from Redis; ?sample=0 is live data only. The sample week is computed here in
+// memory and never stored.
+export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/insights">) {
+  return safely(async () => {
+    const denied = requireHost(request);
+    if (denied) return denied;
+
+    const { slug } = await ctx.params;
+    const restaurant = getRestaurant(slug);
+    if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
+
+    const includeSample = new URL(request.url).searchParams.get("sample") !== "0";
+    const now = Date.now();
+    const live = await listParties(slug);
+    const sample = includeSample ? sampleWeek(restaurant, now) : [];
+
+    const insights = computeInsights([...sample, ...live], {
+      now,
+      avgCheckPerPerson: restaurant.avgCheckPerPerson,
+      menu: restaurant.menu,
+      timeZone: restaurant.timeZone,
+    });
+    return json({ includeSample, insights });
+  });
+}

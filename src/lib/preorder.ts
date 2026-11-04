@@ -2,7 +2,7 @@
 // browser (running total while the guest picks). Prices always come from the menu,
 // never from the client.
 
-import type { PreorderItem } from "./party";
+import { isActive, type Party, type PreorderItem } from "./party";
 import type { MenuItem } from "./restaurants";
 
 export const MAX_ITEM_QTY = 10;
@@ -66,6 +66,15 @@ export function describePreorder(items: PreorderItem[], menu: MenuItem[]): Preor
 
 export function preorderTotal(items: PreorderItem[], menu: MenuItem[]): number {
   return describePreorder(items, menu).total;
+}
+
+// Pre-order money that reaches (or will reach) a table: parties seated or still in line.
+// Walkaways' and removed parties' orders are never served, so they don't count.
+export function servedPreorderRevenue(parties: Party[], menu: MenuItem[]): number {
+  const cents = parties
+    .filter((p) => p.status === "seated" || isActive(p))
+    .reduce((sum, p) => sum + toCents(preorderTotal(p.preorder, menu)), 0);
+  return cents / 100;
 }
 
 // Host toast when a party's pre-order arrives, changes, or is cancelled (empty order).

@@ -1,0 +1,25 @@
+import { Suspense } from "react";
+import { FriendlyMessage, GuestScreen, LoadingBlocks } from "@/components/tabletime/guest-screen";
+import { InsightsView } from "@/components/tabletime/insights-dashboard";
+import { getRestaurant } from "@/lib/restaurants";
+
+// params are only known at request time, so read them inside Suspense (Cache Components).
+export default function InsightsPage({ params }: PageProps<"/insights/[slug]">) {
+  return (
+    <Suspense fallback={<GuestScreen><LoadingBlocks label="Loading owner insights…" /></GuestScreen>}>
+      {params.then(({ slug }) => <InsightsContent slug={slug} />)}
+    </Suspense>
+  );
+}
+
+function InsightsContent({ slug }: { slug: string }) {
+  const restaurant = getRestaurant(slug);
+  if (!restaurant) {
+    return (
+      <GuestScreen>
+        <FriendlyMessage title="Restaurant not found" message="There are no insights at this link." />
+      </GuestScreen>
+    );
+  }
+  return <InsightsView slug={slug} restaurantName={restaurant.name} />;
+}
