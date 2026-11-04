@@ -85,7 +85,13 @@ export function changeTable(current: TableState, change: TableChange, now: strin
     const stillOurs = current.status === "occupied" && current.partyId === change.partyId;
     return { ok: true, state: stillOurs ? change.previous : current };
   }
-  // Seating always wins: the party is physically at the table now.
+  // Seat: only on a free table that is unheld or held for this same party (a stale host
+  // tab must not take a table that was promised to someone else). Seating again is a no-op.
+  if (current.status === "occupied" && current.partyId === change.partyId) return { ok: true, state: current };
+  const holder = current.heldFor ?? null;
+  if (current.status !== "available" || (holder && holder !== change.partyId)) {
+    return { ok: false, reason: "wrong_status" };
+  }
   return { ok: true, state: { status: "occupied", partyId: change.partyId, since: now, heldFor: null } };
 }
 

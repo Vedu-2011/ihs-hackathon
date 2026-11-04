@@ -22,7 +22,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
     if (table) {
       const previous = (await getTableStates(restaurant))[table.id];
       const occupied = await updateTable(restaurant, table.id, { kind: "seat", partyId: id });
-      if (!occupied.ok) return jsonError(`Couldn't update Table ${table.number}. Please try again.`, 409);
+      if (!occupied.ok) {
+        const message =
+          occupied.reason === "wrong_status"
+            ? `Table ${table.number} isn't free for this party anymore. The screen will refresh.`
+            : `Couldn't update Table ${table.number}. Please try again.`;
+        return jsonError(message, 409);
+      }
 
       const result = await updatePartyStatus(slug, id, { status: "seated" });
       if (result.ok) return json({ party: result.party });

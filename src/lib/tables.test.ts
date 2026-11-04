@@ -98,6 +98,16 @@ describe("table transitions", () => {
     expect(changeTable(seated, { kind: "unseat", partyId: "sam", previous: heldByAlex }, ISO)).toEqual({ ok: true, state: seated });
   });
 
+  it("seat refuses a table held for, or occupied by, someone else", () => {
+    const heldForSam = { ...available, heldFor: "sam" };
+    expect(changeTable(heldForSam, { kind: "seat", partyId: "alex" }, ISO)).toEqual({ ok: false, reason: "wrong_status" });
+    expect(changeTable(occupied, { kind: "seat", partyId: "alex" }, ISO)).toEqual({ ok: false, reason: "wrong_status" });
+    expect(changeTable(cleaning, { kind: "seat", partyId: "alex" }, ISO)).toEqual({ ok: false, reason: "wrong_status" });
+    // Held for the same party, or seating them again: fine.
+    expect(changeTable(heldForSam, { kind: "seat", partyId: "sam" }, ISO).ok).toBe(true);
+    expect(changeTable(occupied, { kind: "seat", partyId: "p1" }, ISO)).toEqual({ ok: true, state: occupied });
+  });
+
   it("refuses out-of-order steps", () => {
     expect(changeTable(available, { kind: "guests-left" }, ISO)).toEqual({ ok: false, reason: "wrong_status" });
     expect(changeTable(cleaning, { kind: "guests-left" }, ISO)).toEqual({ ok: false, reason: "wrong_status" });
