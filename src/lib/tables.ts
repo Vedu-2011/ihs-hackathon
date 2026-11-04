@@ -54,9 +54,10 @@ export type TableChange =
   | { kind: "guests-left" } // occupied → cleaning (staff)
   | { kind: "clean" } // cleaning → available (staff)
   | { kind: "seat"; partyId: string } // → occupied (host seats a party there)
-  // Hold an available table for a party about to be notified. `notifiedHere` = parties still
-  // in line that were notified for THIS table; any other hold older than HOLD_GRACE_MS is stale.
-  | { kind: "hold"; partyId: string; notifiedHere: Set<string> }
+  // Hold an available table for a party about to be notified. A current hold blocks it only if
+  // its party was notified for THIS table (`notifiedHere`), or is still waiting (`waiting`) and
+  // the hold is younger than HOLD_GRACE_MS (that notify is still in flight). Anything else is stale.
+  | { kind: "hold"; partyId: string; notifiedHere: Set<string>; waiting: Set<string> }
   | { kind: "release"; partyId: string } // undo our own hold (the notify didn't go through)
   // Undo a seat that didn't go through: only if the table still has exactly that party.
   | { kind: "unseat"; partyId: string; previous: TableState };
@@ -79,7 +80,8 @@ export function changeTable(current: TableState, change: TableChange, now: strin
     if (current.status !== "available") return { ok: false, reason: "wrong_status" };
     const holder = current.heldFor ?? null;
     const fresh = current.heldAt ? new Date(now).getTime() - new Date(current.heldAt).getTime() < HOLD_GRACE_MS : false;
-    if (holder && holder !== change.partyId && (change.notifiedHere.has(holder) || fresh)) {
+    const inFlight = fresh && change.waiting.has(holder ?? "");
+    if (holder && holder !== change.partyId && (change.notifiedHere.has(holder) || inFlight)) {
       return { ok: false, reason: "held", heldFor: holder };
     }
     return { ok: true, state: { ...current, heldFor: change.partyId, heldAt: now } };
@@ -105,6 +107,11 @@ export function changeTable(current: TableState, change: TableChange, now: strin
 // Parties still in line that were notified for this table (the holds that really count).
 export function notifiedFor(tableId: string, parties: Party[]): Set<string> {
   return new Set(activeInOrder(parties).filter((p) => p.status === "notified" && p.tableId === tableId).map((p) => p.id));
+}
+
+// Parties still waiting (a hold of theirs may be a notify in flight).
+export function waitingIds(parties: Party[]): Set<string> {
+  return new Set(activeInOrder(parties).filter((p) => p.status === "waiting").map((p) => p.id));
 }
 
 // Joins definitions with state, and marks available tables held for a party that was

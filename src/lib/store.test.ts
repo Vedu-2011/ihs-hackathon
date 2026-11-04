@@ -76,7 +76,7 @@ describe("tables in the store", () => {
     const result = await store.updatePartyStatus(
       "tables-test",
       party.id,
-      { status: "notified", tableId: "T5", foodReadyAt: ready },
+      { status: "notified", tableId: "T5", fireOrder: () => ready },
       "waiting",
     );
     expect(result.ok && [result.party.tableId, result.party.foodReadyAt]).toEqual(["T5", ready]);
@@ -91,9 +91,10 @@ describe("table holds under concurrency", () => {
     expect((await store.getTableStates(restaurant)).T2.status).toBe("available");
 
     const none = new Set<string>();
+    const waiting = new Set(["a", "b"]);
     const [first, second] = await Promise.all([
-      store.updateTable(restaurant, "T2", { kind: "hold", partyId: "a", notifiedHere: none }),
-      store.updateTable(restaurant, "T2", { kind: "hold", partyId: "b", notifiedHere: none }),
+      store.updateTable(restaurant, "T2", { kind: "hold", partyId: "a", notifiedHere: none, waiting }),
+      store.updateTable(restaurant, "T2", { kind: "hold", partyId: "b", notifiedHere: none, waiting }),
     ]);
     expect([first.ok, second.ok].filter(Boolean)).toHaveLength(1);
     const loser = first.ok ? second : first;

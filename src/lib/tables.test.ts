@@ -70,27 +70,30 @@ describe("table transitions", () => {
 
   it("hold: claims a free table unless another party really holds it", () => {
     const none = new Set<string>();
-    const held = changeTable(available, { kind: "hold", partyId: "alex", notifiedHere: none }, ISO);
+    const waiting = new Set(["alex", "sam"]);
+    const held = changeTable(available, { kind: "hold", partyId: "alex", notifiedHere: none, waiting }, ISO);
     expect(held).toEqual({ ok: true, state: { ...available, heldFor: "alex", heldAt: ISO } });
     const heldState = held.ok ? held.state : available;
     // Fresh hold (Alex's notify still in flight): blocked.
-    expect(changeTable(heldState, { kind: "hold", partyId: "sam", notifiedHere: none }, ISO)).toEqual({
+    expect(changeTable(heldState, { kind: "hold", partyId: "sam", notifiedHere: none, waiting }, ISO)).toEqual({
       ok: false,
       reason: "held",
       heldFor: "alex",
     });
     const later = new Date(NOW + 60_000).toISOString();
     // A minute later Alex was notified for this table: still blocked.
-    expect(changeTable(heldState, { kind: "hold", partyId: "sam", notifiedHere: new Set(["alex"]) }, later)).toMatchObject({
+    expect(changeTable(heldState, { kind: "hold", partyId: "sam", notifiedHere: new Set(["alex"]), waiting }, later)).toMatchObject({
       ok: false,
       reason: "held",
     });
     // A minute later and Alex was never notified for it (crashed request, or Alex left): stale, Sam gets it.
-    expect(changeTable(heldState, { kind: "hold", partyId: "sam", notifiedHere: none }, later)).toEqual({
+    expect(changeTable(heldState, { kind: "hold", partyId: "sam", notifiedHere: none, waiting }, later)).toEqual({
       ok: true,
       state: { ...available, heldFor: "sam", heldAt: later },
     });
-    expect(changeTable(occupied, { kind: "hold", partyId: "sam", notifiedHere: none }, ISO)).toEqual({
+    // Fresh, but Alex already left the line: not blocked.
+    expect(changeTable(heldState, { kind: "hold", partyId: "sam", notifiedHere: none, waiting: new Set(["sam"]) }, ISO).ok).toBe(true);
+    expect(changeTable(occupied, { kind: "hold", partyId: "sam", notifiedHere: none, waiting }, ISO)).toEqual({
       ok: false,
       reason: "wrong_status",
     });

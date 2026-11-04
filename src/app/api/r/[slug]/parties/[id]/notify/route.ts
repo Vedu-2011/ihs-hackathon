@@ -2,7 +2,7 @@ import { json, jsonError, requireHost, RESTAURANT_NOT_FOUND, safely, updateFailu
 import { fireOrder } from "@/lib/food";
 import { getRestaurant } from "@/lib/restaurants";
 import { getParty, listParties, updatePartyStatus, updateTable } from "@/lib/store";
-import { notifiedFor } from "@/lib/tables";
+import { notifiedFor, waitingIds } from "@/lib/tables";
 
 // Host notifies a waiting party (PIN required). Optional body { tableId } holds that
 // table for them ("Notify Alex for Table 5"); without it this is the plain manual Notify.
@@ -33,8 +33,12 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
       if (party && party.size > table.seats) {
         return jsonError(`Table ${number} seats ${table.seats}, too small for a party of ${party.size}.`, 409);
       }
-      const notifiedHere = notifiedFor(tableId, parties);
-      const hold = await updateTable(restaurant, tableId, { kind: "hold", partyId: id, notifiedHere });
+      const hold = await updateTable(restaurant, tableId, {
+        kind: "hold",
+        partyId: id,
+        notifiedHere: notifiedFor(tableId, parties),
+        waiting: waitingIds(parties),
+      });
       if (!hold.ok) {
         if (hold.reason === "not_found") return jsonError("We couldn't find that table.", 404);
         if (hold.reason === "held") {
@@ -46,9 +50,14 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
       }
     }
 
-    const foodReadyAt = party ? fireOrder(party.preorder, restaurant.menu, parties, now, id) : null;
-
-    const result = await updatePartyStatus(slug, id, { status: "notified", tableId, foodReadyAt }, "waiting");
+    // The kitchen fires the order now; computed on the exact version being saved, so an order
+    // the guest changes at the same moment still gets the right ready time.
+    const result = await updatePartyStatus(
+      slug,
+      id,
+      { status: "notified", tableId, fireOrder: (latest) => fireOrder(latest.preorder, restaurant.menu, parties, now, id) },
+      "waiting",
+    );
     if (result.ok) return json({ party: result.party });
     // Give the table back, unless this party did get notified for it (a second host tab
     // notifying the same party at the same moment must not undo the first one's hold).
