@@ -12,6 +12,7 @@ import {
   partiesThatFit,
   tableSuggestions,
   tableViews,
+  withPick,
   type TableStates,
 } from "./tables";
 
@@ -124,6 +125,15 @@ describe("Pick someone else", () => {
     expect(suggest(floorWith("T5"), line, { T5: "judge-b" })).toEqual([["T5", "judge-a"]]);
     const notified = [judgeA, { ...judgeB, status: "notified" as const, tableId: "T9" }, judgeC];
     expect(suggest(floorWith("T11"), notified, { T11: "judge-b" })).toEqual([["T11", "judge-c"]]);
+  });
+
+  it("picking the same party for a second table moves them: the latest pick wins", () => {
+    const picks = withPick(withPick({}, "T5", "judge-a"), "T11", "judge-a");
+    expect(picks).toEqual({ T11: "judge-a" });
+    expect(suggest(floorWith("T5", "T11"), line, picks)).toEqual([
+      ["T5", null],
+      ["T11", "judge-a"],
+    ]);
   });
 
   it("a 'No one in line fits' table has nobody to pick", () => {

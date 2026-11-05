@@ -164,6 +164,13 @@ export type TableSuggestion = { table: TableView; party: Party | null; picked?: 
 // Host overrides from "Pick someone else": table id → party id.
 export type TablePicks = Record<string, string>;
 
+// The host picks `partyId` for `tableId`. The latest pick wins: that party is taken off any
+// other table it was picked for, so one party is never picked for two tables.
+export function withPick(picks: TablePicks, tableId: string, partyId: string): TablePicks {
+  const rest = Object.fromEntries(Object.entries(picks).filter(([, id]) => id !== partyId));
+  return { ...rest, [tableId]: partyId };
+}
+
 // Parties still waiting and not already promised a table, in line order.
 const waitingPool = (parties: Party[]) => activeInOrder(parties).filter((p) => p.status === "waiting" && !p.tableId);
 

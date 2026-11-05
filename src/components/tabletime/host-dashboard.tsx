@@ -12,7 +12,7 @@ import { formatAgo, formatWaited, type Party } from "@/lib/party";
 import { ACCESS, type Role } from "@/lib/roles";
 import { minutesUntil } from "@/lib/food";
 import { formatPrice, preorderToastText, type PreorderSummary } from "@/lib/preorder";
-import { tableOptionsFor, tableSuggestions, type TablePicks, type TableView } from "@/lib/tables";
+import { tableOptionsFor, tableSuggestions, withPick, type TablePicks, type TableView } from "@/lib/tables";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
 import { HostGate, pinHeaders, SignedInAs } from "./host-gate";
@@ -340,7 +340,7 @@ function Dashboard({
             suggestions={suggestions}
             fresh={freshTables}
             busyPartyIds={new Set(Object.keys(pending))}
-            onPick={(tableId, partyId) => setPicks((p) => ({ ...p, [tableId]: partyId }))}
+            onPick={(tableId, partyId) => setPicks((p) => withPick(p, tableId, partyId))}
             onNotifyFor={(party, table) => runAction(party.id, "notify", table.id)}
           />
         )}
