@@ -43,6 +43,7 @@ beforeAll(async () => {
     load("leave", import("@/app/api/r/[slug]/parties/[id]/leave/route"), "POST"),
     load("preorder", import("@/app/api/r/[slug]/parties/[id]/preorder/route"), "POST"),
     load("wait", import("@/app/api/r/[slug]/wait/route"), "GET"),
+    load("walk-ins", import("@/app/api/r/[slug]/walk-ins/route"), "POST"),
   ]);
 });
 
@@ -99,6 +100,7 @@ const PROTECTED: Route[] = [
       return call("no-show", c, "/parties/x/no-show", { id: party.id }, {});
     },
   },
+  { name: "walk-ins", allowed: HOST_UP, call: (c) => call("walk-ins", c, "/walk-ins", {}, { name: "Walk-in", size: 2 }) },
   { name: "insights", allowed: OWNER, call: (c) => call("insights", c, "/insights", {}) },
   { name: "reset", allowed: OWNER, call: (c) => call("reset", c, "/reset", {}, {}) },
   { name: "sample guests", allowed: OWNER, call: (c) => call("sample guests", c, "/sample-guests", {}, {}) },
@@ -141,5 +143,63 @@ describe("guest routes stay open (no PIN needed)", () => {
     expect(order.status).toBe(200);
     expect((await call("wait", "no PIN", "/wait", {})).status).toBe(200);
     expect((await call("leave", "no PIN", `/parties/${party.id}/leave`, { id: party.id }, {})).status).toBe(200);
+  });
+});
+
+describe("walk-ins", () => {
+  it.each([
+    ["no name", { name: "  ", size: 2 }],
+    ["name too long", { name: "x".repeat(31), size: 2 }],
+    ["size 0", { name: "Jordan", size: 0 }],
+    ["size 9", { name: "Jordan", size: 9 }],
+    ["size not a whole number", { name: "Jordan", size: 2.5 }],
+    ["missing size", { name: "Jordan" }],
+  ])("rejects %s with a friendly 400", async (_label, body) => {
+    const response = await call("walk-ins", "host", "/walk-ins", {}, body);
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toMatch(/name|size/i);
+  });
+
+  it("accepts 1–30 characters and sizes 1–8, and marks the party as a walk-in", async () => {
+    for (const body of [{ name: "A", size: 1 }, { name: "x".repeat(30), size: 8 }]) {
+      const response = await call("walk-ins", "host", "/walk-ins", {}, body);
+      expect(response.status).toBe(201);
+      const { party } = await response.json();
+      expect(party).toMatchObject({ walkIn: true, status: "waiting", size: body.size, name: body.name });
+    }
+  });
+
+  it("joins at the back of the line, after parties already waiting, with joinedAt = now", async () => {
+    const { lineWithEstimates } = await import("./line");
+    await call("reset", "owner", "/reset", {}, {});
+    const phone = await (await call("join", "no PIN", "/parties", {}, { name: "Phone", size: 2 })).json();
+    const before = Date.now();
+    const walk = await (await call("walk-ins", "host", "/walk-ins", {}, { name: "Walker", size: 3 })).json();
+    const joined = Date.parse(walk.party.joinedAt);
+    expect(joined).toBeGreaterThanOrEqual(before - 5);
+    expect(joined).toBeLessThanOrEqual(Date.now());
+    expect(phone.party.walkIn).toBeUndefined();
+
+    const line = lineWithEstimates(await store.listParties(SLUG), Date.now());
+    expect(line.map((p) => p.name)).toEqual(["Phone", "Walker"]);
+    expect(line[1].position).toBe(2);
+    expect(walk.party.quotedMinutes).toBeGreaterThan(0);
+  });
+
+  it("counts in insights exactly like other parties", async () => {
+    const { computeInsights } = await import("./insights");
+    const { getRestaurant } = await import("./restaurants");
+    const restaurant = getRestaurant(SLUG)!;
+    await call("reset", "owner", "/reset", {}, {});
+    const walk = await (await call("walk-ins", "host", "/walk-ins", {}, { name: "Walker", size: 4 })).json();
+    await store.updatePartyStatus(SLUG, walk.party.id, { status: "left", leftReason: "self" });
+    const insights = computeInsights(await store.listParties(SLUG), {
+      now: Date.now(),
+      avgCheckPerPerson: restaurant.avgCheckPerPerson,
+      menu: restaurant.menu,
+      timeZone: restaurant.timeZone,
+    });
+    expect(insights.walkaways).toBe(1);
+    expect(insights.lostRevenue).toBe(4 * restaurant.avgCheckPerPerson);
   });
 });

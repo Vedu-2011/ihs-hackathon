@@ -8,7 +8,7 @@ import { usePolling, useReconnecting } from "@/hooks/use-polling";
 import { apiRequest, isConnectionProblem } from "@/lib/client-api";
 import { formatRange } from "@/lib/estimate";
 import type { LineEntry, TonightStats } from "@/lib/line";
-import { formatAgo, formatWaited } from "@/lib/party";
+import { formatAgo, formatWaited, type Party } from "@/lib/party";
 import { ACCESS, type Role } from "@/lib/roles";
 import { minutesUntil } from "@/lib/food";
 import { formatPrice, preorderToastText, type PreorderSummary } from "@/lib/preorder";
@@ -19,6 +19,7 @@ import { HostGate, pinHeaders, SignedInAs } from "./host-gate";
 import { ReconnectingPill } from "./reconnecting-pill";
 import { TablePicker, type TableChoice } from "./table-picker";
 import { TablesStrip } from "./tables-strip";
+import { WalkInDialog, type WalkIn } from "./walk-in-dialog";
 
 type HostAction = "notify" | "seat" | "no-show" | "remove";
 type HostEntry = LineEntry & { order: PreorderSummary };
@@ -76,6 +77,10 @@ function Dashboard({
   // "Which table?" for a party with no table yet (plain Notify with no suggestion, or Seated).
   const [picker, setPicker] = useState<{ partyId: string; action: "notify" | "seat" } | null>(null);
   const [pickedTable, setPickedTable] = useState<TableChoice>("none");
+  // "Add walk-in" dialog (a party at the stand with no phone).
+  const [walkInOpen, setWalkInOpen] = useState(false);
+  const [addingWalkIn, setAddingWalkIn] = useState(false);
+  const [walkInError, setWalkInError] = useState<string | null>(null);
   // Party ids whose card is glowing because of a new/changed pre-order.
   const [glowing, setGlowing] = useState<Set<string>>(() => new Set());
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -139,7 +144,8 @@ function Dashboard({
     }
   }
 
-  async function refresh() {
+  // Returns the fresh line (or null), for callers that need it right away.
+  async function refresh(): Promise<QueueData | null> {
     const result = await apiRequest<QueueData>(`/api/r/${slug}/queue`, { headers: pinHeaders(pin) });
     setNow(Date.now());
     const connectionProblem = isConnectionProblem(result);
@@ -149,14 +155,41 @@ function Dashboard({
       checkForFreedTables(result.data.tables);
       setData(result.data);
       setLoadError(null);
+      return result.data;
     } else if (result.status === 401 || result.status === 403) {
       onLock(result.status === 401 ? "Your PIN is no longer valid. Please enter it again." : result.error);
     } else if (!connectionProblem) {
       setLoadError(result.error);
     }
+    return null;
   }
 
-  usePolling(refresh, POLL_MS);
+  // Adds a walk-in to the back of the line. "Seat now" goes straight to "Which table?".
+  async function addWalkIn({ name, size, seatNow }: WalkIn) {
+    setAddingWalkIn(true);
+    setWalkInError(null);
+    const result = await apiRequest<{ party: Party }>(`/api/r/${slug}/walk-ins`, {
+      method: "POST",
+      headers: { ...pinHeaders(pin), "Content-Type": "application/json" },
+      body: JSON.stringify({ name, size }),
+    });
+    if (!result.ok) {
+      setWalkInError(result.error);
+      setAddingWalkIn(false);
+      return;
+    }
+    const fresh = await refresh();
+    setAddingWalkIn(false);
+    setWalkInOpen(false);
+    if (seatNow && fresh) {
+      setPickedTable(tableOptionsFor(size, result.data.party.id, fresh.tables)[0]?.id ?? "none");
+      setPicker({ partyId: result.data.party.id, action: "seat" });
+    }
+  }
+
+  usePolling(async () => {
+    await refresh();
+  }, POLL_MS);
 
   // Close the reset dialog if the host navigates away (Next.js keeps hidden pages alive).
   useLayoutEffect(() => {
@@ -164,6 +197,7 @@ function Dashboard({
       setConfirmReset(false);
       setConfirmSample(false);
       setPicker(null);
+      setWalkInOpen(false);
     };
   }, []);
 
@@ -249,7 +283,17 @@ function Dashboard({
               <h1 className="text-3xl font-extrabold text-surface sm:text-4xl 2xl:text-5xl">{restaurantName}</h1>
               <SignedInAs role={role} onSwitch={() => onLock(null)} />
             </div>
-            <div className="flex shrink-0 gap-2">
+            <div className="flex shrink-0 flex-wrap justify-end gap-2">
+              <Button
+                variant="secondary"
+                className="h-11 px-4 text-base"
+                onClick={() => {
+                  setWalkInError(null);
+                  setWalkInOpen(true);
+                }}
+              >
+                Add walk-in
+              </Button>
               <Link
                 href={`/staff/${slug}`}
                 className={cn(buttonVariants({ variant: "ghost" }), "h-11 px-4 text-base text-surface hover:bg-surface/10 hover:text-surface")}
@@ -355,6 +399,13 @@ function Dashboard({
         busy={resetting}
         onConfirm={resetDemo}
         onCancel={() => setConfirmReset(false)}
+      />
+      <WalkInDialog
+        open={walkInOpen}
+        busy={addingWalkIn}
+        error={walkInError}
+        onAdd={addWalkIn}
+        onCancel={() => setWalkInOpen(false)}
       />
       <TablePicker
         open={picker !== null && pickerParty !== undefined}
@@ -473,6 +524,11 @@ function PartyRow({
             ) : (
               <span className="rounded-full bg-navy-tint px-2.5 py-0.5 text-xs font-semibold text-navy 2xl:text-sm">
                 Waiting
+              </span>
+            )}
+            {party.walkIn && (
+              <span className="rounded-full bg-sand-deep px-2.5 py-0.5 text-xs font-semibold text-navy 2xl:text-sm">
+                Walk-in
               </span>
             )}
             {tableNumber && (

@@ -158,12 +158,14 @@ function newId(): string {
 
 // quotedMinutes = the estimate shown at join time (midpoint of the range).
 // joinedAtMs is only set by the stage "Add sample guests" helper; real guests join now.
+// walkIn: added by the host for a party standing at the stand (no phone).
 export async function createParty(
   slug: string,
   name: string,
   size: number,
   quotedMinutes: number,
   joinedAtMs = Date.now(),
+  walkIn = false,
 ): Promise<Party> {
   const now = new Date(joinedAtMs);
   const party: Party = {
@@ -180,6 +182,7 @@ export async function createParty(
     quotedMinutes,
     preorder: [],
     preorderUpdatedAt: null,
+    ...(walkIn ? { walkIn: true } : {}),
   };
   const store = getBackend();
   await store.saveParty(party);

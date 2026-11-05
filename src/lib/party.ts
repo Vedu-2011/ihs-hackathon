@@ -32,6 +32,8 @@ export type Party = {
   // When the kitchen expects this party's pre-order to be ready. Set when the party is
   // notified (the kitchen fires pre-orders at Notify); null/missing = nothing fired.
   foodReadyAt?: string | null;
+  // Added by the host at the stand (no phone, so no status page). Missing = joined by phone.
+  walkIn?: boolean;
 };
 
 export const NAME_MAX_LENGTH = 30;
