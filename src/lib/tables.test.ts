@@ -41,12 +41,11 @@ describe("White Crab floor", () => {
     ]);
   });
 
-  it("resets to a realistic mix: most occupied, two cleaning, one available", () => {
-    const states = Object.values(demoTableStates(TABLES, NOW));
-    const count = (s: string) => states.filter((t) => t.status === s).length;
-    expect(count("cleaning")).toBe(2);
-    expect(count("available")).toBe(1);
-    expect(count("occupied")).toBe(8);
+  it("resets to a floor with no free table: T6 and T10 cleaning, the rest occupied", () => {
+    const states = demoTableStates(TABLES, NOW);
+    expect(Object.values(states).filter((t) => t.status === "available")).toHaveLength(0);
+    expect(Object.entries(states).filter(([, t]) => t.status === "cleaning").map(([id]) => id)).toEqual(["T6", "T10"]);
+    expect(Object.values(states).filter((t) => t.status === "occupied")).toHaveLength(9);
   });
 });
 
@@ -221,7 +220,7 @@ describe("tableOptionsFor (host's Which table? picker)", () => {
   });
 
   it("is empty when nothing free fits", () => {
-    const views = tableViews(TABLES, demoTableStates(TABLES, NOW), [], NOW); // only T2 (2 seats) free
+    const views = tableViews(TABLES, { ...demoTableStates(TABLES, NOW), T2: free }, [], NOW); // only T2 (2 seats) free
     expect(tableOptionsFor(4, "p", views)).toEqual([]);
   });
 

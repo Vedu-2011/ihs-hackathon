@@ -2,12 +2,15 @@ import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely, updateFailu
 import { fireOrder } from "@/lib/food";
 import { ACCESS } from "@/lib/roles";
 import { getRestaurant } from "@/lib/restaurants";
-import { getParty, listParties, updatePartyStatus, updateTable } from "@/lib/store";
+import { getParty, getTableStates, listParties, updatePartyStatus, updateTable } from "@/lib/store";
 import { notifiedFor, waitingIds } from "@/lib/tables";
+
+const GIVEN_AWAY = "This table was just given to someone else. Pick again.";
 
 // Host notifies a waiting party (host or owner PIN). Optional body { tableId } holds that
 // table for them ("Notify Alex for Table 5"); without it this is the plain manual Notify.
 // The kitchen fires the party's pre-order now, so its food-ready time is set here.
+// Only ever the party in the URL (the one the host clicked), never a "better" one.
 // Only waiting parties: a repeat notify (e.g. from a stale second host tab) must not
 // reset notifiedAt, or the 10-minute no-show warning would keep restarting.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]/notify">) {
@@ -42,11 +45,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
       });
       if (!hold.ok) {
         if (hold.reason === "not_found") return jsonError("We couldn't find that table.", 404);
-        if (hold.reason === "held") {
-          const holder = parties.find((p) => p.id === hold.heldFor)?.name ?? "another party";
-          return jsonError(`Table ${number} is already held for ${holder}.`, 409);
-        }
         if (hold.reason === "busy") return jsonError("The tables just changed. Please try again.", 409);
+        // Held for, or already seated with, another party: the host's screen was a poll behind.
+        // Never notify someone else instead; ask the host to pick again.
+        const current = (await getTableStates(restaurant))[tableId];
+        if (hold.reason === "held" || current?.status === "occupied") return jsonError(GIVEN_AWAY, 409);
         return jsonError(`Table ${number} isn't free right now.`, 409);
       }
     }

@@ -35,14 +35,14 @@ export type TableView = TableDef &
 
 const minutesBefore = (now: number, minutes: number) => new Date(now - minutes * 60_000).toISOString();
 
-// "Reset demo" floor: a realistic Friday-night mix. Most tables occupied, two being
-// cleaned, one free (a 2-top). Occupied tables have no party: they were seated before the demo.
+// "Reset demo" floor: a busy Friday night with NO free table, so no "Table N is ready" banner
+// sits on screen before the presenter starts. T6 and T10 are being cleaned; everything else is
+// occupied by guests seated before the demo (so no party id).
 export function demoTableStates(tables: TableDef[], now: number): TableStates {
   const cleaning = new Set(["T6", "T10"]);
-  const available = new Set(["T2"]);
   return Object.fromEntries(
     tables.map((t, i) => {
-      const status: TableStatus = available.has(t.id) ? "available" : cleaning.has(t.id) ? "cleaning" : "occupied";
+      const status: TableStatus = cleaning.has(t.id) ? "cleaning" : "occupied";
       // Spread the "since" times so the floor doesn't look like it all happened at once.
       const since = minutesBefore(now, status === "occupied" ? 12 + ((i * 7) % 40) : status === "cleaning" ? 3 + i : 1);
       return [t.id, { status, partyId: null, since, heldFor: null, heldAt: null }];
@@ -158,20 +158,45 @@ export function bestPartyFor<P extends { size: number }>(seats: number, waiting:
   return best ?? waiting.find((p) => p.size <= seats) ?? null;
 }
 
-export type TableSuggestion = { table: TableView; party: Party | null };
+// picked = the host chose this party with "Pick someone else" (instead of the best fit).
+export type TableSuggestion = { table: TableView; party: Party | null; picked?: boolean };
+
+// Host overrides from "Pick someone else": table id → party id.
+export type TablePicks = Record<string, string>;
+
+// Parties still waiting and not already promised a table, in line order.
+const waitingPool = (parties: Party[]) => activeInOrder(parties).filter((p) => p.status === "waiting" && !p.tableId);
 
 // One suggestion per free (available, not held) table, in table order. A party is suggested
-// for at most one table. Only parties still waiting and not already promised a table count.
-export function tableSuggestions(views: TableView[], parties: Party[]): TableSuggestion[] {
-  const pool = activeInOrder(parties).filter((p) => p.status === "waiting" && !p.tableId);
-  const suggestions: TableSuggestion[] = [];
-  for (const table of views) {
-    if (table.status !== "available" || table.reservedFor) continue;
+// for at most one table. The host's picks come first; a pick only counts while that party is
+// still waiting and fits the table (otherwise the table falls back to its best fit).
+export function tableSuggestions(views: TableView[], parties: Party[], picks: TablePicks = {}): TableSuggestion[] {
+  const pool = waitingPool(parties);
+  const free = views.filter((t) => t.status === "available" && !t.reservedFor);
+
+  const chosen = new Map<string, Party>();
+  for (const table of free) {
+    const party = pool.find((p) => p.id === picks[table.id] && p.size <= table.seats);
+    if (!party) continue;
+    chosen.set(table.id, party);
+    pool.splice(pool.indexOf(party), 1);
+  }
+
+  return free.map((table) => {
+    const picked = chosen.get(table.id);
+    if (picked) return { table, party: picked, picked: true };
     const party = bestPartyFor(table.seats, pool);
     if (party) pool.splice(pool.indexOf(party), 1);
-    suggestions.push({ table, party });
-  }
-  return suggestions;
+    return { table, party };
+  });
+}
+
+// Every waiting party that fits this table, for "Pick someone else": best fit (fewest empty
+// seats) first, then line order.
+export function partiesThatFit(table: { seats: number }, parties: Party[]): Party[] {
+  return waitingPool(parties)
+    .filter((p) => p.size <= table.seats)
+    .sort((a, b) => table.seats - a.size - (table.seats - b.size));
 }
 
 // Free tables a party of `size` can sit at (available, not held for someone else), best fit

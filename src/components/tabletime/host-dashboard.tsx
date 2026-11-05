@@ -12,7 +12,7 @@ import { formatAgo, formatWaited, type Party } from "@/lib/party";
 import { ACCESS, type Role } from "@/lib/roles";
 import { minutesUntil } from "@/lib/food";
 import { formatPrice, preorderToastText, type PreorderSummary } from "@/lib/preorder";
-import { tableOptionsFor, tableSuggestions, type TableView } from "@/lib/tables";
+import { tableOptionsFor, tableSuggestions, type TablePicks, type TableView } from "@/lib/tables";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
 import { HostGate, pinHeaders, SignedInAs } from "./host-gate";
@@ -77,6 +77,8 @@ function Dashboard({
   // "Which table?" for a party with no table yet (plain Notify with no suggestion, or Seated).
   const [picker, setPicker] = useState<{ partyId: string; action: "notify" | "seat" } | null>(null);
   const [pickedTable, setPickedTable] = useState<TableChoice>("none");
+  // "Pick someone else" choices: table id → party id (only used while still valid).
+  const [picks, setPicks] = useState<TablePicks>({});
   // "Add walk-in" dialog (a party at the stand with no phone).
   const [walkInOpen, setWalkInOpen] = useState(false);
   const [addingWalkIn, setAddingWalkIn] = useState(false);
@@ -241,7 +243,7 @@ function Dashboard({
   const joinUrl = origin ? `${origin}/r/${slug}/join` : null;
   const stats = data?.stats;
   const isOwner = role === "owner";
-  const suggestions = data ? tableSuggestions(data.tables, data.parties) : [];
+  const suggestions = data ? tableSuggestions(data.tables, data.parties, picks) : [];
 
   // Notify / Seated from a party card. A party that already has a table just goes ahead.
   // Plain Notify uses the party's table suggestion when there is one; otherwise (and for
@@ -334,9 +336,11 @@ function Dashboard({
         {data && (
           <TablesStrip
             tables={data.tables}
+            parties={data.parties}
             suggestions={suggestions}
             fresh={freshTables}
             busyPartyIds={new Set(Object.keys(pending))}
+            onPick={(tableId, partyId) => setPicks((p) => ({ ...p, [tableId]: partyId }))}
             onNotifyFor={(party, table) => runAction(party.id, "notify", table.id)}
           />
         )}

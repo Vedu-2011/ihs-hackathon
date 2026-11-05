@@ -162,6 +162,10 @@ export function JoinForm({ slug }: { slug: string }) {
             </button>
           ))}
         </div>
+        {/* The chosen size, spelled out, so nobody joins as the wrong size by accident. */}
+        <p className="mt-3 text-center text-lg text-navy" aria-live="polite">
+          Joining as a <span className="font-display font-extrabold">party of {size}</span>
+        </p>
       </fieldset>
 
       <div className="rounded-2xl bg-surface px-4 py-4 text-center shadow-soft" aria-live="polite">
