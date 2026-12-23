@@ -1,8 +1,8 @@
 # Devpost text: checkpoint x lineage, "Unfinished Business"
 
 Paste each part into the matching box. Nothing here has been submitted. Lines marked `[[ALERTS LIVE?]]` are about the alert, which the live site
-hides until two settings are added: keep or cut each one, then delete every mark.
-The tagline and the first paragraph stay, but without the alert a guest must keep the page open to be called back, so change "walk away" and "go for a walk". Proof for every claim: [CLAIMS.md](CLAIMS.md).
+hides until two settings are added. This text is the alerts-on version. Either way, follow [IF-ALERTS-OFF.md](IF-ALERTS-OFF.md) before pasting: it covers on and off, and
+no mark may be left. Proof for every claim: [CLAIMS.md](CLAIMS.md).
 
 ## Project name
 
@@ -10,7 +10,7 @@ LineLess
 
 ## Tagline
 
-38 seconds to open a restaurant's waitlist: guests see an honest wait, walk away, and get called back. (Timed with a script typing at a person's pace.) [[ALERTS LIVE?]]
+38 seconds to open a restaurant's waitlist: guests see their wait, go for a walk, and get called back. (Timed with a script typing at a person's pace.) [[ALERTS LIVE?]]
 
 ## Built with
 

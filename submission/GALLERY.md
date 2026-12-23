@@ -24,9 +24,9 @@ and captions in the middle 75% so Devpost's crop can't cut it. Upload them in th
 Yes, checked Dec 23, 2026. Cards 02, 03, 04, 06, 07 and 12 were made again that morning from the code that is live now (app code `500a165`), run
 locally. 01, 05, 08, 10, 11 and the thumbnail already matched. Card 09 only changed one word: "my laptop" is now "my own Mac".
 
-**Cards 06, 07 and 11 mention the alert.** The live site hides the "Alert me" button until its two alert settings are added (`docs/RELEASE.md`).
-If they are not added before submitting, leave out 07, cut
-the last sentence of 11 ("The alert goes out as a web push"), and expect a judge not to find the button shown on 06.
+**Cards 06, 07, 11 and 12 mention the alert.** The live site hides the "Alert me" button until its two alert settings are added (`docs/RELEASE.md`).
+If they are not added before submitting, leave out 07 and use the 06, 11 and 12 in the `alerts-off/` folder instead. They are ready, with the
+same file names and captions. The rest is in [IF-ALERTS-OFF.md](IF-ALERTS-OFF.md).
 
 ## What is real in them
 
@@ -37,4 +37,4 @@ the last sentence of 11 ("The alert goes out as a web push"), and expect a judge
 - Card 10: $2,240 is the demo's sample week, and the card says so.
 
 To make them again: `scripts/serve.sh`, `scripts/shoot-before.mjs`, `scripts/shoot-after.mjs` and `scripts/cards.mjs` in the
-gallery folder. The numbers are in one line at the top of `cards.mjs`.
+gallery folder. `ALERTS=off node scripts/cards.mjs` makes the three alerts-off cards. The numbers are in one line at the top of `cards.mjs`.

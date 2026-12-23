@@ -6,6 +6,7 @@
 
 1. **Alerts are off on the live site.** Add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (table below) and deploy again. Until then the "Alert me"
    button is hidden, but the home page still says "Turn on the alert and it can reach you with the page closed."
+   What to change if they stay off, or once they are on: `submission/IF-ALERTS-OFF.md`.
 2. **"Sunny Corner Cafe" is not open on the live site.** Its link is in the video and still says "Restaurant not found".
 3. Whether the 3-minute check, the demo reset and the Upstash limit were done is not recorded here.
 

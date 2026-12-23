@@ -1,4 +1,4 @@
-# Video: before and after, 2:36
+# Video: before and after, 2:36 (or 2:15 without alerts)
 
 For checkpoint x lineage, "Unfinished Business". The video is required and scored. **Not uploaded yet.**
 
@@ -6,6 +6,9 @@ For checkpoint x lineage, "Unfinished Business". The video is required and score
 - **Sound:** quiet music only. No voice yet, and never an AI voice. To add my own voice, see [RECORDING.md](RECORDING.md).
 - **The story:** a made-up cafe opens its line, prints its sign, a guest joins in Spanish, the host drags the party to a
   table, and the alert arrives. The dead end from November is on screen at 0:01, and the same link working is on screen by 0:09.
+
+**Two versions, upload only one.** The first shows the alert. If alerts are still off on the live site, upload
+`lineless-v2-captions-alerts-off.mp4` instead: see "The version without alerts" below.
 
 ## Script
 
@@ -18,7 +21,7 @@ The captions and the voice use the same words.
 | 03 | 0:13.3 to 0:19.7 | The home page | LineLess is a waitlist for small restaurants. Guests see their wait, go for a walk and get called back. |
 | 04 | 0:20.3 to 0:27.7 | My November plan: "Out of scope (do NOT build)" | I built it alone for a hackathon, and it didn't place. My plan ruled out sign-up, more restaurants and a table map. |
 | 05 | 0:28.4 to 0:35.4 | Setup on a phone: name, tables, menu | Now any owner can open a line: type a name, count the tables, add a drink. |
-| 06 | 0:35.9 to 0:46.6 | The line is open. Big 38 | A script typing at a person's pace did it in 38 seconds. I haven't timed a real owner yet. |
+| 06 | 0:35.9 to 0:46.6 | The line is open. Big 38 | A script with typing and reading pauses built in did it in 38 seconds. I have not timed a real owner yet. |
 | 07 | 0:47.4 to 0:53.6 | The printed sign with its QR code | Print the sign and tape it to the door. Guests scan it with the phone's camera. |
 | 08 | 0:54.4 to 1:00.2 | Nov 4 live site on a phone set to Spanish | Later, the room is full. This guest's phone is set to Spanish. In November, she got English. |
 | 09 | 1:00.6 to 1:07.0 | The new join page in Spanish, then #2 | Now the page follows her phone. She sees her place, and a wait of about 30 to 41 minutes. |
@@ -36,7 +39,30 @@ The captions and the voice use the same words.
 | 21 | 2:22.2 to 2:27.6 | What's next, second half | Then a Spanish speaker to check the words, and alerts on real iPhones and Android phones. |
 | 22 | 2:28.4 to 2:35.4 | LineLess, the link, credits | Open your own line at getlineless.vercel.app. AI wrote the code. I chose what to build. |
 
+## The version without alerts
+
+`lineless-v2-captions-alerts-off.mp4`, same folder, 2:15 (134.8 seconds). Same story and music. It uses the same lines except:
+
+| # | Change | Time | Caption |
+| --- | --- | --- | --- |
+| 03 | New words | 0:13.3 to 0:19.7 | LineLess is a waitlist for small restaurants. Guests see their place and their wait on their own phone. |
+| 10 | Gone | | |
+| 15 | Gone | | |
+| 16 | New words | 1:27.8 to 1:33.4 | Her open page changes by itself and says her table is ready. |
+| 19 | New words | 1:52.8 to 1:56.2 | And 200 tests became 431. |
+| 21 | New words | 2:02.8 to 2:06.4 | Then a Spanish speaker to check the words. |
+
+Lines 11 to 14 start 7.5 seconds earlier, and 17, 18, 20 and 22 come 15 to 21 seconds earlier. The patch-notes list has no alert row, "What's next" has no alert
+line, and the last screen says "Know your wait. Right on your phone."
+
+What is real in it: every "Now" clip was filmed again on Dec 23, 2026 with the alert settings missing, like the live site, so no "Alert me" button
+appears. The guest's page stayed open and changed by itself 1.8 seconds after the host's tap (one run, on my own Mac). The app code is `v2`'s, with one
+difference: the home page already has the new words from [IF-ALERTS-OFF.md](IF-ALERTS-OFF.md). **Put those words on the live site before
+uploading this version**, or its home page shot won't match. Everything in the table below about the November pages, the web address, 38 seconds,
+the 50 rooms and the names is true here too.
+
 ## What is real, and what is not
+
 
 | On screen | How it was made |
 | --- | --- |
@@ -77,9 +103,9 @@ YouTube may still show a music notice. If it does, the license above is the answ
 1. Done Dec 23: v2 is on the live link.
 2. **Still to do:** open a line named "Sunny Corner Cafe" on the live site. The video says "Same link today", but on Dec 23 at 6:05 AM PT
    that link still said "Restaurant not found", because nobody has opened that cafe there yet.
-3. Add the two alert settings (`docs/RELEASE.md`). Until then the live site has no "Alert me" button, and shots 10 and 15 show something a judge can't try.
+3. Add the two alert settings (`docs/RELEASE.md`). Until then the live site has no "Alert me" button, and shots 10 and 15 show something a judge can't try. If they stay off, use the other version.
 4. Read the live rules once more for length and required words. Plan: 2 to 3 minutes, before and after, patch notes.
-5. If a number changes, change it in `timeline.js` and `stage.html`, then draw the video again.
+5. If a number changes, change it in `timeline.js` and `stage.html` (and `timeline-off.js` and `stage-off.html`), then draw the video again.
 
 ## Make it again
 
@@ -92,6 +118,16 @@ PUSH_KEY=$(cat /tmp/ll1-push-key.pub) node $V/scripts/record.mjs $V/clips   # ne
 node $V/scripts/cut.mjs video $V/out/picture.mp4   # draws it
 bash $V/scripts/sound.sh "" $V/out/lineless-v2-captions.mp4
 ```
+
+The version without alerts, from a built folder that has the new home page words, on a freshly started server with **no** alert settings:
+
+```
+node $V/scripts/record-off.mjs $V/clips-off        # stops if an "Alert me" button shows up
+STAGE=stage-off.html node $V/scripts/cut.mjs video $V/out/picture-off.mp4
+PIC=picture-off.mp4 bash $V/scripts/sound.sh "" $V/out/lineless-v2-captions-alerts-off.mp4
+```
+
+Subtitles: `node $V/scripts/srt.mjs $V/scripts/timeline.js <out.srt>` (or `timeline-off.js`). The first video as it was before caption 6 changed is in `old-dec23-noon/`.
 
 Keep `clips/before-dead`, `clips/before-es` and `gallery/shots/before-host-picker-1440.png`. The first two were filmed on the November site,
 which is gone from the live link.

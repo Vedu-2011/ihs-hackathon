@@ -5,6 +5,7 @@ For [DEVPOST.md](DEVPOST.md), the gallery and the video. Names in `code` can be 
 | Claim | Proof |
 | --- | --- |
 | 38 seconds to open a line | `e2e/human-pace.spec.ts`, production builds, 375 px and 1440 px: 38.7 s and 38.1 s on the final build (Dec 23, 2026), 38.4 s and 38.4 s before the redesign, 39.4 s and 38.0 s on Dec 22. Middle of six: 38.4 s. A script, not a person |
+| About 37 of the 38 seconds are typing speed and pauses I set | Added up from `e2e/human-pace.spec.ts`: 36.8 seconds with its 25-character name and 2 menu items |
 | One made-up restaurant at kickoff | `git show 6d1dd4b:src/lib/restaurants.ts` |
 | Other links said "Restaurant not found" | `git show 6d1dd4b:src/app/r/[slug]/join/page.tsx`, and the live old site on Dec 23 |
 | "Do NOT build" list | `git show 6d1dd4b:docs/ARCHITECTURE.md`, section 10 |
@@ -37,5 +38,5 @@ For [DEVPOST.md](DEVPOST.md), the gallery and the video. Names in `code` can be 
 Checked Dec 23, 2026, about 6:05 AM PT, by looking only. The home page, `/start` and the sample join page are v2. The repo, the starting commit
 and the patch notes on `main` open while signed out.
 
-Not true there yet: the alert is off, because its two settings are missing (a guest's Home Screen file answers 404, which happens only then).
+Not true there yet (looked again at 11:34 AM PT, same): the alert is off, because its two settings are missing (a guest's Home Screen file answers 404, which happens only then).
 `/r/sunny-corner-cafe/join`, the link in the video, still says "Restaurant not found" until that cafe is opened.
