@@ -19,27 +19,19 @@ and captions in the middle 75% so Devpost's crop can't cut it. Upload them in th
 | `11-how-it-works.jpg` | How it works: every change to a table or a party is checked before it is saved. |
 | `12-limits-and-next.jpg` | What isn't proven yet, and what comes next. |
 
-## Cards that no longer match the app
+## Do they match the app?
 
-Checked Dec 23, 2026 against commit `500a165`, by taking the same screens again. **Retake these six before uploading**, 06 and 07 first:
+Yes, checked Dec 23, 2026. Cards 02, 03, 04, 06, 07 and 12 were made again that morning from the code that is live now (app code `500a165`), run
+locally. 01, 05, 08, 10, 11 and the thumbnail already matched. Card 09 only changed one word: "my laptop" is now "my own Mac".
 
-| Card | What is old |
-| --- | --- |
-| `07-alert.jpg` | The screen says "You can lock your phone". That was never tested on a real phone, and the app no longer says it. The text says MacBook; the push ran on a Mac mini |
-| `06-guest-journey.jpg` | The screen says "It reaches you with your phone locked". The app now says "It can reach you with this page closed" |
-| `02-same-link.jpg` | "Current wait: about 5–6 min" for an empty cafe. The app now says "A table is free now" |
-| `03-host-before-after.jpg` | No grip dots on the parties, and no "No free table fits Coral" note with its "Table 10 is clean" button |
-| `04-drag-to-seat.jpg` | Same as 03, and the party being dragged is now dark blue, not coral |
-| `12-limits-and-next.jpg` | Says 406 tests. It is 431 |
-
-Still matching: 01, 05, 08, 10 and 11. Card 09's numbers match, but it says "my laptop"; the newest run was on a Mac mini.
-The thumbnail's setup screen is unchanged too.
+**Cards 06 and 07 show the alert.** The live site hides the "Alert me" button until its two alert settings are added (`docs/RELEASE.md`).
+If they are not added before submitting, leave out 07, and expect a judge not to find the button shown on 06.
 
 ## What is real in them
 
 - Every app screen is a real screenshot of the code, run locally. Nothing is drawn. Restaurants and guests are made up.
-- "November 4" screens on cards 2 and 5 are the live site before v2. The one on card 3 is commit 6d1dd4b, run locally.
-- Card 1, card 8 and the thumbnail: the address on the page says getlineless.vercel.app, the address it has when live. The local run said localhost.
+- "November 4" screens on cards 2 and 5 are the live site before v2 went live. The one on card 3 is commit 6d1dd4b, run locally.
+- Card 1, card 8 and the thumbnail: the address on the page says getlineless.vercel.app, the address it has on the live site. The local run said localhost.
 - Card 7: the "Alert is on" screen used a stand-in for the browser's push service. The 0.6 seconds comes from the real push in the patch notes.
 - Card 10: $2,240 is the demo's sample week, and the card says so.
 

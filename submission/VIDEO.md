@@ -42,28 +42,22 @@ The captions and the voice use the same words.
 | --- | --- |
 | November 4 pages (01, 08) | Filmed on the live site on Dec 23, 2026, while it still ran commit `6d1dd4b`. View only |
 | November 4 host screen (11) | A picture of commit `6d1dd4b` running on my own computer, with its demo guests |
-| All "Now" screens | Filmed from v2 at `49d5e09` running on my own computer, with data in memory. The clicks and typing on screen are done by a script. Off screen, the same script filled the other tables, added Marlin and marked Table 2's guests as gone by calling the server directly |
+| All "Now" screens | Filmed from v2 (`500a165` for 02, 09 and 10, `49d5e09` for the rest) running on my own computer, with data in memory. The clicks and typing on screen are done by a script. Off screen, the same script filled the other tables, added Marlin and marked Table 2's guests as gone by calling the server directly |
 | The web address | The local address is replaced by the live one in the "Guests join here" box, on the sign and in its QR code. The address beside the phones in 01 and 02 is drawn. In 02 the video says the new version was filmed on my own Mac |
 | 38 seconds | Middle of six timed runs of a script typing at a person's pace. The clip on screen is a shorter, faster run, and says so |
 | The alert (15) | Really sent and really received through Google's push service, with every LineLess page closed. Title and text are copied from what arrived. The phone and card around them are drawn, and the video says so |
 | 1.4 seconds | From the script's click on the real host button to the time stamped on the alert. One run, Dec 23, 2026. An earlier run the same day took 0.6 seconds |
-| Turning the alert on (10) | The browser signed up with Google's push service before filming, which took 78 seconds on a very busy Mac. The video says so. A first-time guest can wait half a minute or more |
-| Between 10 and 14 | About 20 seconds passed in real life. The wait she was told is about half an hour, so a real evening is slower than this |
+| Turning the alert on (10) | The browser signed up with Google's push service before filming, which took 61 seconds on a very busy Mac (78 in the first filming). The video says so. A first-time guest can wait half a minute or more |
+| Between 10 and 14 | In the first filming, about 20 seconds passed in real life. The wait she was told is about half an hour, so a real evening is slower than this |
 | 50 rooms and 400 dots (17) | A drawing of the test, not a recording. The numbers are from `docs/TESTING.md` |
 | Names | Sunny Corner Cafe, White Crab, Alex, Lucia, Marlin and the rest are all made up |
 
-## Shots that no longer match the app
+## Filmed again
 
-Checked Dec 23, 2026 against commit `500a165`. Since filming, only the alert words and the Next.js version changed. The captions and the script
-make no locked-phone claim, but three shots show the old words on the phone screen:
-
-| Shot | Old words on screen | The app now says |
-| --- | --- | --- |
-| 02, about 0:09 | "It reaches you with your phone locked." | "It can reach you with this page closed." |
-| 09, about 1:05 | "Te llega aunque el teléfono esté bloqueado." | "Puede llegarte con esta página cerrada." |
-| 10, about 1:10 | "Puedes bloquear el teléfono. Te avisaremos cuando tu mesa esté lista." | That it works with the page closed, and is not tested on real phones yet |
-
-**Film these three again before uploading**, because that claim was never tested. Filming again also gives a new alert time (see the end).
+Shots 02, 09 and 10 were filmed again on Dec 23, 2026 from the app code that is live now (`500a165`), because the first takes showed words about a
+locked phone that were never tested. Every other shot is from the first filming. Nothing visible in those changed since: only the alert words and
+the Next.js version did. The alert in 15 and its 1.4 seconds are from the first filming too, so Lucia turning her alert on (10) and
+Lucia getting it (15) are two takes of the same steps.
 
 ## Music
 
@@ -80,11 +74,12 @@ YouTube may still show a music notice. If it does, the license above is the answ
 
 ## Before uploading
 
-1. Release v2 to the live link first. Until then the links in the video show the November app.
-2. Right after the release, open a line named "Sunny Corner Cafe" on the live site. If somebody scans the sign in the video
-   or types its address, it should work, not say "Restaurant not found".
-3. Read the live rules once more for length and required words. Plan: 2 to 3 minutes, before and after, patch notes.
-4. If a number changes, change it in `timeline.js` and `stage.html`, then draw the video again.
+1. Done Dec 23: v2 is on the live link.
+2. **Still to do:** open a line named "Sunny Corner Cafe" on the live site. The video says "Same link today", but on Dec 23 at 6:05 AM PT
+   that link still said "Restaurant not found", because nobody has opened that cafe there yet.
+3. Add the two alert settings (`docs/RELEASE.md`). Until then the live site has no "Alert me" button, and shots 10 and 15 show something a judge can't try.
+4. Read the live rules once more for length and required words. Plan: 2 to 3 minutes, before and after, patch notes.
+5. If a number changes, change it in `timeline.js` and `stage.html`, then draw the video again.
 
 ## Make it again
 
@@ -93,11 +88,12 @@ From a folder with v2 built (`npm run build`), with `V=~/Hackathons/_data/linele
 ```
 bash $V/scripts/serve.sh "$PWD"                     # its own tab: v2 on port 3140, never the live database
 PUSH_KEY=$(cat /tmp/ll1-push-key.pub) node $V/scripts/record.mjs $V/clips   # needs a freshly started server
+# ONLY=joins in front of node films just shots 02, 05, 07, 09 and 10. Film into a new folder, then swap the clips you need.
 node $V/scripts/cut.mjs video $V/out/picture.mp4   # draws it
 bash $V/scripts/sound.sh "" $V/out/lineless-v2-captions.mp4
 ```
 
-Keep `clips/before-dead`, `clips/before-es` and `gallery/shots/before-host-picker-1440.png`. The first two were filmed on the November site
-and can't be filmed again after the release.
+Keep `clips/before-dead`, `clips/before-es` and `gallery/shots/before-host-picker-1440.png`. The first two were filmed on the November site,
+which is gone from the live link.
 
-Filming again gives a new alert time. Put the new number in `timeline.js` and `stage.html`.
+Filming the host shot again gives a new alert time. Put the new number in `timeline.js` and `stage.html`.

@@ -1,13 +1,20 @@
 # Release LineLess v2
 
-**Verdict: GO, once checks 2 and 3 in "Before you start" are done.** They need the Vercel and Upstash accounts, so I could not do them.
-Check 1 is a choice, not a blocker.
+**Released Dec 23, 2026.** `main` is at `a80e891`, a merge of v2 at `793e994`. The live site shows v2 and the repo is public.
 
-**Version to release:** branch `v2`, app code at commit `500a165af8e98336633c268b4432982afde6019d` (`500a165`). It has the Next.js 16.4.5 update, the softer alert words and
-the alert address fix from `49d5e09`. Anything after it on `v2` is documents only. The live site runs `6d1dd4b` (Nov 4), which is a direct ancestor, so
-nothing on `main` can conflict.
+**Still open, in this order:**
 
-Not done here: nothing was deployed, `main` was not touched, and no real Redis or real phone was used.
+1. **Alerts are off on the live site.** Add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (table below) and deploy again. Until then the "Alert me"
+   button is hidden, but the home page still says "Turn on the alert and it can reach you with the page closed."
+2. **"Sunny Corner Cafe" is not open on the live site.** Its link is in the video and still says "Restaurant not found".
+3. Whether the 3-minute check, the demo reset and the Upstash limit were done is not recorded here.
+
+The rest of this page is the plan the release followed, kept for undo and for the next release.
+
+**Version released:** branch `v2`, app code at commit `500a165af8e98336633c268b4432982afde6019d` (`500a165`). It has the Next.js 16.4.5 update, the softer alert words and
+the alert address fix from `49d5e09`. Anything after it on `v2` is documents only. Before it, the live site ran `6d1dd4b` (Nov 4), a direct ancestor.
+
+Before the release, no real Redis and no real phone was used in testing.
 
 ## Before you start
 
@@ -42,7 +49,7 @@ Not done here: nothing was deployed, `main` was not touched, and no real Redis o
 4. Take the MAIN LOCK. `git merge --no-ff v2` into `main` and push. One merge commit makes undo one step. Vercel deploys `main` by itself.
 5. When it is live, do the 3-minute check below. Then release the lock.
 6. On `/host/demo`, tap **Reset demo** once, so judges start with a fresh line.
-7. Make the GitHub repo public, or share it with the judges. It is private today, so every commit link is a dead page for them.
+7. Make the GitHub repo public. Done Dec 23.
 
 ## 3-minute check on the live site
 
@@ -78,9 +85,8 @@ If 1, 2 or 3 fails, undo.
 - If a database reply is lost after a save, the retry can report "someone else changed this". The save is kept, but that guest's alert may not be sent.
 - Every refresh reads every party a restaurant has had, so a very busy restaurant gets slower over weeks. Fine for judging.
 - Not tested: real Redis, real iPhones or Android phones, heavy traffic on the live site, the Spanish by a Spanish speaker.
-- Six gallery cards and three video shots show older screens. The lists are in `submission/GALLERY.md` and `submission/VIDEO.md`.
 - `npm audit` also lists notices in other packages (one critical, in `cross-spawn`, for Windows only). Not changed or studied further.
 
 ## Right after the release, before the video goes up
 
-Open a line named "Sunny Corner Cafe" on the live site. The video shows its address and a scannable sign, and they should work.
+Open a line named "Sunny Corner Cafe" on the live site. The video shows its address and a scannable sign, and they should work. Not done as of Dec 23, 6:05 AM PT.

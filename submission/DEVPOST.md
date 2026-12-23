@@ -1,6 +1,7 @@
 # Devpost text: checkpoint x lineage, "Unfinished Business"
 
-Paste each part into the matching box. Nothing here has been submitted. Proof for every claim: [CLAIMS.md](CLAIMS.md).
+Paste each part into the matching box. Nothing here has been submitted. Lines marked `[[ALERTS LIVE?]]` are about the alert, which the live site
+hides until two settings are added: keep or cut each one, then delete every mark. Proof for every claim: [CLAIMS.md](CLAIMS.md).
 
 ## Project name
 
@@ -12,12 +13,12 @@ LineLess
 
 ## Built with
 
-next.js, react, typescript, tailwindcss, shadcn-ui, upstash, redis, web-push, service-worker, node.js, vitest, playwright, recharts, vercel
+next.js, react, typescript, tailwindcss, shadcn-ui, upstash, redis, web-push, service-worker, node.js, vitest, playwright, recharts, vercel [[ALERTS LIVE?]]
 
 ## Try it out links
 
 - https://getlineless.vercel.app
-- https://github.com/Vedu-2011/ihs-hackathon/tree/v2
+- https://github.com/Vedu-2011/ihs-hackathon
 - Starting commit: https://github.com/Vedu-2011/ihs-hackathon/commit/6d1dd4ba4e1bc9ed45da0d53ef553db95a53d09b
 
 ## About the project
@@ -61,11 +62,11 @@ It didn't place. My next hackathon started and I left it there.
 | **Who can use it** | One made-up restaurant | Any restaurant: name, tables, short menu, its own PINs and a QR sign to print |
 | **Seating guests** | Take the suggested table, or pick from a list | Drag the party onto a map of the room, or tap, or use the keyboard |
 | **Guest's language** | English | English or Spanish, picked from the phone's settings |
-| **"Your table is ready"** | A chime, if the page is still open | An alert that arrives with the page closed (tested on a Mac, not on a phone yet) |
+| **"Your table is ready"** | A chime, if the page is still open | An alert that arrives with the page closed (tested on a Mac, not on a phone yet) [[ALERTS LIVE?]] |
 | **Trying it out** | Type a name first | One tap on the home page, and a new look on every screen |
 | **Automated tests** | 200 | 431, plus browser tests at phone and laptop size |
 
-Each change has a before, an after and its commit in the [patch notes](https://github.com/Vedu-2011/ihs-hackathon/blob/v2/docs/PATCH-NOTES.md).
+Each change has a before, an after and its commit in the [patch notes](https://github.com/Vedu-2011/ihs-hackathon/blob/main/docs/PATCH-NOTES.md).
 
 ### Execution: does it hold up?
 
@@ -76,9 +77,7 @@ restaurant and found **0 mix-ups**. One more run had the check broken on purpose
 Trying to break it also found real holes in the new code, now fixed. The worst: a staff tablet could sign in again and again
 to get more guesses at the owner's PIN. Signing in again no longer gives new guesses.
 
-For the alert, a script ran one real push: it turned the alert on, closed the page and sent the same Notify request the
-host stand sends. The notification showed up 0.6 seconds later, in Chromium on a Mac.
-In the video, a script tapped the button on the real host screen, and the alert took 1.4 seconds.
+For the alert, a script ran one real push: it turned the alert on, closed the page and sent the same Notify request the host stand sends. The notification showed up 0.6 seconds later, in Chromium on a Mac. In the video, a script tapped the button on the real host screen, and the alert took 1.4 seconds. [[ALERTS LIVE?]]
 
 ### Usefulness: who it helps
 
@@ -93,8 +92,9 @@ Next.js and TypeScript on Vercel, with Upstash Redis for the shared state. The g
 The hard part, in November and again now, was two people acting at the same moment. Every change to a table or a party checks that nobody else changed
 it first. If somebody did, the change is tried again on the new state or refused with a plain message.
 
-PINs are stored only as salted hashes. The alert uses the browser's own notifications, so there is no text message to pay
-for, and the guest's push address is deleted when the alert is sent.
+PINs are stored only as salted hashes.
+
+The alert uses the browser's own notifications, so there is no text message to pay for, and the guest's push address is deleted when the alert is sent. [[ALERTS LIVE?]]
 
 ### What I learned
 
@@ -105,7 +105,7 @@ screens were wrong in ways one restaurant could never show.
 
 - **No real restaurant has used it yet.** Every restaurant and guest in my tests was made up.
 - **38 seconds is an estimate.** It is a script typing 5 keys a second with time added to read each screen and write down the PINs. It is the middle of six runs, which took 38.0 to 39.4 seconds. I have not timed an owner.
-- **On an iPhone, the alert only works after the guest adds the page to the Home Screen.** Apple requires it. The page shows the steps, and it still chimes while it is open. I haven't tested alerts on a real iPhone or Android phone.
+- **On an iPhone, the alert only works after the guest adds the page to the Home Screen.** Apple requires it. The page shows the steps, and it still chimes while it is open. I haven't tested alerts on a real iPhone or Android phone. [[ALERTS LIVE?]]
 - **The Spanish is machine-translated** and no Spanish speaker has checked it. Host, staff and owner screens are in English only.
 - **I haven't tested heavy traffic on the live site.** The 50-restaurant test ran on my own computer with data kept in memory, not on the live database.
 
@@ -113,7 +113,7 @@ screens were wrong in ways one restaurant could never show.
 
 1. Get one real restaurant to try it for one busy evening, and time the owner setting it up.
 2. Have a Spanish speaker fix the guest pages.
-3. Test the alert on real iPhones and Android phones.
+3. Test the alert on real iPhones and Android phones. [[ALERTS LIVE?]]
 
 ### How I used AI
 
