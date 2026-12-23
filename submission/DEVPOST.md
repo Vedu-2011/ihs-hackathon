@@ -53,7 +53,7 @@ It didn't place. My next hackathon started and I left it there.
 | | November 4 | Now |
 | --- | --- | --- |
 | **Who can use it** | One made-up restaurant | Any restaurant: name, tables, short menu, its own PINs and a QR sign to print |
-| **Seating guests** | Pick a table from a list | Drag the party onto a map of the room, or tap, or use the keyboard |
+| **Seating guests** | Take the suggested table, or pick from a list | Drag the party onto a map of the room, or tap, or use the keyboard |
 | **Guest's language** | English | English or Spanish, picked from the phone's settings |
 | **"Your table is ready"** | A chime, if the page is still open | An alert that arrives with the page closed |
 | **Automated tests** | 200 | 399, plus browser tests at phone and laptop size |
@@ -64,25 +64,25 @@ Each change has a before, an after and its commit in the [patch notes](https://g
 
 The first thing that can go wrong with many restaurants is mixing them up. So a script opened 50 made-up restaurants on my
 laptop and sent 400 simulated guests through them at once. It searched all 22,950 answers for anything from another
-restaurant and found **0 mix-ups**. Then I broke the check on purpose, to make sure the test could fail. It did.
+restaurant and found **0 mix-ups**. One more run had the check broken on purpose, to make sure the test could fail. It did.
 
-Trying to break it also found real holes, now fixed. The worst: a staff tablet could sign in again and again to get more
-guesses at the owner's PIN. Now it gets 10 tries, then a 15-minute wait.
+Trying to break it also found real holes in the new code, now fixed. The worst: a staff tablet could sign in again and again
+to get more guesses at the owner's PIN. Signing in again no longer gives new guesses.
 
-For the alert, I ran one real push. I turned it on, closed the page and tapped Notify at the host stand. The notification
-showed up 0.6 seconds later, in Chromium on a MacBook.
+For the alert, a script ran one real push: it turned the alert on, closed the page and sent the same Notify request the
+host stand sends. The notification showed up 0.6 seconds later, in Chromium on a MacBook.
 
 ### Usefulness: who it helps
 
-- **Guests** don't have to stand at the door guessing. The wait comes from how fast tables have really been turning, and it is shown as a range.
-- **Hosts** see the line and the room together. If two hosts pick the same table, only one party gets it.
+- **Guests** don't have to stand at the door guessing. The wait comes from how fast tables have really been turning, and it is shown as a range. Until two parties have been seated, it starts from a 6-minute guess per party.
+- **Hosts** see the line and the room together. A table promised to one party can't be given to another by a late tap.
 - **Owners** see how many parties gave up and an estimate of what that cost. A new restaurant sees "Not enough data yet" until about 10 parties, never made-up numbers.
 
 ### How it works
 
 Next.js and TypeScript on Vercel, with Upstash Redis for the shared state. The guest, host and staff screens refresh every 2 seconds.
 
-The hard part was two people acting at the same moment. Every change to a table or a party checks that nobody else changed
+The hard part, in November and again now, was two people acting at the same moment. Every change to a table or a party checks that nobody else changed
 it first. If somebody did, the change is tried again on the new state or refused with a plain message.
 
 PINs are stored only as salted hashes. The alert uses the phone's own notifications, so there is no text message to pay
@@ -109,7 +109,7 @@ screens were wrong in ways one restaurant could never show.
 
 ### How I used AI
 
-AI wrote the code: Claude Code and Codex in November, Claude Code this week. It also wrote the tests, reviewed the
+AI wrote the code: Claude Code and Codex in November, Claude Code this week. It also wrote and ran the tests, reviewed the
 changes, translated the Spanish, and helped me plan and write this page. I picked this project and made the final call on
 what to build. LineLess itself has no AI in it: the wait time and the lost-revenue number are plain arithmetic you can
 read in the code.
