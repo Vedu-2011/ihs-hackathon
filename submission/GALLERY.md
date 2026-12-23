@@ -16,7 +16,7 @@ and captions in the middle 75% so Devpost's crop can't cut it. Upload them in th
 | `08-sign.jpg` | The printable QR sign. This one is the demo restaurant's, so its code works when scanned. |
 | `09-no-mix-ups.jpg` | 50 made-up restaurants and 400 simulated guests at once: 0 mix-ups. |
 | `10-owner.jpg` | The owner page: the demo with sample data, and a new restaurant with none. |
-| `11-how-it-works.jpg` | How it works: every change is checked before it is saved. |
+| `11-how-it-works.jpg` | How it works: every change to a table or a party is checked before it is saved. |
 | `12-limits-and-next.jpg` | What isn't proven yet, and what comes next. |
 
 ## What is real in them
