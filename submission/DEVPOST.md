@@ -63,7 +63,7 @@ It didn't place. My next hackathon started and I left it there.
 | **Guest's language** | English | English or Spanish, picked from the phone's settings |
 | **"Your table is ready"** | A chime, if the page is still open | An alert that arrives with the page closed |
 | **Trying it out** | Type a name first | One tap on the home page, and a new look on every screen |
-| **Automated tests** | 200 | 418, plus browser tests at phone and laptop size |
+| **Automated tests** | 200 | 427, plus browser tests at phone and laptop size |
 
 Each change has a before, an after and its commit in the [patch notes](https://github.com/Vedu-2011/ihs-hackathon/blob/v2/docs/PATCH-NOTES.md).
 
@@ -81,7 +81,7 @@ host stand sends. The notification showed up 0.6 seconds later, in Chromium on a
 
 ### Usefulness: who it helps
 
-- **Guests** don't have to stand at the door guessing. If a table that fits is free, the page says so. If not, the wait comes from how fast the last few parties were seated, shown as a range. It never assumes meals shorter than 30 minutes. Until two parties have been seated, it starts from a 6-minute guess per party.
+- **Guests** don't have to stand at the door guessing. If a table that fits is free, the page says so. If not, the wait comes from how fast the last few parties were seated, shown as a range, and from how long each table has been taken. It never assumes meals shorter than 30 minutes. Until two parties have been seated, it starts from a 6-minute guess per party.
 - **Hosts** see the line and the room together. A table promised to one party can't be given to another by a late tap.
 - **Owners** see how many parties gave up and an estimate of what that cost. A new restaurant sees "Not enough data yet" until about 10 parties, never made-up numbers.
 

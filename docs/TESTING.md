@@ -68,7 +68,14 @@ Without a PIN, the staff screens' data is only an error message. A new restauran
 
 ## Results of the last full run
 
-@@RUN@@
+Dec 23, 2026, on commit `559664b`. Type check, lint and build passed. Unit and route tests: 427 passed.
+Browser tests, old demo flow included:
+
+- **1440 px:** 27 passed, 1 skipped.
+- **375 px:** 25 passed, 1 failed, 2 skipped. The failure was the second push in `service-worker.spec.ts`: the alert didn't
+  show within 5 seconds while the Mac was very busy. Run again by itself it passed 10 out of 10. I don't know the exact cause.
+
+Skipped on purpose: the person's-pace timing (both sizes) and the 50-restaurant run at 375 px (it ran at 1440).
 
 ## Run it again
 

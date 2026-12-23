@@ -9,7 +9,7 @@ For [DEVPOST.md](DEVPOST.md), the gallery and the video. Names in `code` can be 
 | Other links said "Restaurant not found" | `git show 6d1dd4b:src/app/r/[slug]/join/page.tsx`, and the live old site on Dec 23 |
 | "Do NOT build" list | `git show 6d1dd4b:docs/ARCHITECTURE.md`, section 10 |
 | No commits from Nov 4 to Dec 22 | `git log --all --since="2026-11-05 00:00" --until="2026-12-22 00:00"` shows nothing |
-| 200 tests before, 418 now | `npm test` at 6d1dd4b (run Dec 23) and on v2 |
+| 200 tests before, 427 now | `npm test` at 6d1dd4b (run Dec 23) and on v2 |
 | One tap joins a sample line | `src/lib/sample-line.ts`, `src/components/tabletime/sample-line-button.tsx`, `e2e/one-tap.spec.ts` |
 | Name, tables, menu, PINs, QR sign | `src/app/start`, `src/app/sign`, `src/lib/create-restaurant.ts` |
 | Drag, tap or keyboard seating | `src/components/tabletime/floor-map.tsx`, `src/hooks/use-pointer-drag.ts`, `e2e/table-map.spec.ts` |
@@ -19,7 +19,7 @@ For [DEVPOST.md](DEVPOST.md), the gallery and the video. Names in `code` can be 
 | The test can fail | `docs/TESTING.md`: the restaurant check was broken on purpose once and the test caught it |
 | Owner PIN hole found and fixed | commits b126f70 and 966f79e, `src/lib/break-it.test.ts` |
 | Signing in again gives no new PIN guesses; 10 tries, then 15 minutes | `src/lib/restaurant-access.test.ts`, `src/lib/access.ts`. The public demo has no lock on purpose |
-| Wait: a free table if one fits, else recent seatings, shown as a range | `src/lib/wait.ts` gives free tables out in line order. `src/lib/estimate.ts`: average gap between the last 5 seatings, minus and plus 15%, never faster than 30-minute meals at every table. With fewer than 2 seatings it uses `FALLBACK_TURN_MINUTES`, 6 minutes |
+| Wait: a free table if one fits, else recent seatings, shown as a range | `src/lib/wait.ts` gives free tables out in line order. `src/lib/estimate.ts`: average gap between the last 5 seatings, minus and plus 15%, never faster than 30-minute meals at every table, and never sooner than 30 minutes after a fitting table was taken. With fewer than 2 seatings it uses `FALLBACK_TURN_MINUTES`, 6 minutes |
 | Call yourself in the sample line | `src/components/tabletime/status-view.tsx`, `e2e/one-tap.spec.ts` |
 | November data still loads | `src/lib/november-data.test.ts` |
 | A promised table can't be given away by a late tap | `src/lib/break-it.test.ts` |

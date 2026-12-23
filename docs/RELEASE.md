@@ -1,8 +1,8 @@
 # Release LineLess v2
 
-**Verdict: @@VERDICT@@**
+**Verdict: GO, once the three checks in "Before you start" are done.** They need the Vercel and Upstash accounts, so I could not do them.
 
-**Version to release:** branch `v2`, commit `@@SHA@@`. The live site runs `6d1dd4b` (Nov 4), which is a direct ancestor, so
+**Version to release:** branch `v2`, app code at commit `559664b`; anything after it on `v2` is documents only. The live site runs `6d1dd4b` (Nov 4), which is a direct ancestor, so
 nothing on `main` can conflict.
 
 Not done here: nothing was deployed, `main` was not touched, and no real Redis or real phone was used.
@@ -12,7 +12,7 @@ Not done here: nothing was deployed, `main` was not touched, and no real Redis o
 1. **Decide the Next.js version.** v2 is on 16.4.3, which has 7 moderate security notices. One is about shared page caches on
    addresses like `/r/<name>`, a setup this app uses. I did not check whether it can be exploited here. `next build` on this Mac also sometimes stops
    with `SecurityFatalError`; running it again passes. The smallest fixed version is 16.4.6. I tried it in a throwaway copy:
-   418 tests, the build (no stop) and 11 phone browser tests passed, the old demo flow included. **My pick: yes.** Run
+   the 418 tests of that hour, the build (no stop) and 11 phone browser tests passed, the old demo flow included. **My pick: yes.** Run
    `npm install next@16.4.6 eslint-config-next@16.4.6` as its own commit, then the full gate.
 2. **Settings in Vercel, Production** (project `ihs-hackathon`). Names only; never put the values in the repo.
 
@@ -32,7 +32,7 @@ Not done here: nothing was deployed, `main` was not touched, and no real Redis o
 
 1. Note the current production deployment in Vercel, for undo.
 2. Add the settings above. They only take effect on the next deploy.
-3. In a clean checkout of `v2` at the commit above: `rm -rf .next && npm ci && npm test && npm run build`.
+3. In a clean checkout of the tip of `v2`: `rm -rf .next && npm ci && npm test && npm run build`.
 4. Take the MAIN LOCK. `git merge --no-ff v2` into `main` and push. One merge commit makes undo one step. Vercel deploys `main` by itself.
 5. When it is live, do the 3-minute check below. Then release the lock.
 6. On `/host/demo`, tap **Reset demo** once, so judges start with a fresh line.
@@ -67,6 +67,8 @@ If 1, 2 or 3 fails, undo.
 
 ## Known limits
 
+- A new restaurant's tables all start as free. If it opens its line with guests already eating, the host has to add and seat
+  them first (the sign-up page says so), or the line is told a table is free when it isn't.
 - If a database reply is lost after a save, the retry can report "someone else changed this". The save is kept, but that guest's alert may not be sent.
 - Every refresh reads every party a restaurant has had, so a very busy restaurant gets slower over weeks. Fine for judging.
 - Not tested: real Redis, real iPhones or Android phones, heavy traffic on the live site, the Spanish by a Spanish speaker.

@@ -14,7 +14,7 @@ in between.
 | "Table ready" | A chime, only while the page is open | An alert that arrives with the page closed |
 | Trying it out | Type a name first | One tap on the home page |
 | Staff PINs | One set, for the demo | Three per restaurant, stored scrambled, with a limit on wrong tries |
-| Automated tests | 200 | 418, plus browser tests at phone and laptop size |
+| Automated tests | 200 | 427, plus browser tests at phone and laptop size |
 
 The old demo still works, with the same PINs.
 
@@ -113,12 +113,13 @@ Three AI reviewers used the app as strangers and scored it like judges. These ar
 
 - **Honest waits after a rush.** Before: if six parties sat down in one minute, the next guest was told "about 1 min" in a full
   room. After: the wait never assumes meals shorter than 30 minutes, grows while nobody is being seated, and skips the quiet
-  hours between lunch and dinner. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82)
+  hours between lunch and dinner. It also knows when each table was taken, so a full room with nobody in line no longer
+  says "2 min". [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82) [`a247edf`](https://github.com/Vedu-2011/ihs-hackathon/commit/a247edf) [`559664b`](https://github.com/Vedu-2011/ihs-hackathon/commit/559664b)
 - **A free table is said out loud.** Before: an empty restaurant still said "about 5–6 min". After: "A table is free now", but
   only if it fits the party and nobody ahead needs it. A party bigger than the biggest table is told so. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82)
 - **The sample line has an ending.** Before: you waited, and nothing happened. After: "Now be the host" opens the host stand,
-  shows the sample PIN, and you call yourself. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82) [`0bbff29`](https://github.com/Vedu-2011/ihs-hackathon/commit/0bbff29)
-- **Full room.** Before: only the staff screen could clear a table. After: the host can too, when guests wait and no table is free. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82)
+  shows the sample PIN, and you call yourself. The sample restaurant never runs out of tables to clear. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82) [`0bbff29`](https://github.com/Vedu-2011/ihs-hackathon/commit/0bbff29) [`a247edf`](https://github.com/Vedu-2011/ihs-hackathon/commit/a247edf)
+- **Full room.** Before: only the staff screen could clear a table. After: the host can too, when no free table fits someone waiting. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82) [`a247edf`](https://github.com/Vedu-2011/ihs-hackathon/commit/a247edf)
 - **Dragging on a phone.** Before: a sideways drag scrolled the list. After: every party has a grip that drags in any direction. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82)
 - **Yesterday's line.** Before: a party nobody seated or removed stayed in line forever. After: it leaves the line after 12
   hours and is not counted as a guest who gave up. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82)
