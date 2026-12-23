@@ -38,9 +38,9 @@ together, the owner sees what waits cost. Setup is short and nothing needs an ap
 
 ## Presentation, 15
 
-**Evidence.** 12 designed cards and a thumbnail, true before and after pairs, a number first, limits stated plainly. Every card and video shot shows the app as it is now.
+**Evidence.** 12 designed cards and a thumbnail, true before and after pairs, a number first, limits stated plainly. Every "now" card and video shot matches the released code.
 
-**Gaps.** The video is cut (2:36, captions, no voice) but not uploaded, and it is required.
+**Gaps.** Two things in them can't be tried on the live site yet: the "Alert me" button and the Sunny Corner Cafe link. The video is cut (2:36, captions, no voice) but not uploaded, and it is required.
 
 ## Patch notes, 10
 

@@ -21,7 +21,7 @@ The captions and the voice use the same words.
 | 06 | 0:35.9 to 0:46.6 | The line is open. Big 38 | A script typing at a person's pace did it in 38 seconds. I haven't timed a real owner yet. |
 | 07 | 0:47.4 to 0:53.6 | The printed sign with its QR code | Print the sign and tape it to the door. Guests scan it with the phone's camera. |
 | 08 | 0:54.4 to 1:00.2 | Nov 4 live site on a phone set to Spanish | Later, the room is full. This guest's phone is set to Spanish. In November, she got English. |
-| 09 | 1:00.6 to 1:07.0 | The new join page in Spanish, then #2 | Now the page follows her phone. She sees her place, and a wait of about half an hour. |
+| 09 | 1:00.6 to 1:07.0 | The new join page in Spanish, then #2 | Now the page follows her phone. She sees her place, and a wait of about 30 to 41 minutes. |
 | 10 | 1:07.4 to 1:14.6 | "Aviso activado", then the page closes | She turns on the alert, closes the page and goes for a walk. |
 | 11 | 1:15.3 to 1:19.3 | Nov 4 host screen: "Which table?" | In November, the host took a suggestion or picked from a list. |
 | 12 | 1:19.9 to 1:24.9 | The new host screen: Table 2 is marked clean | Now it's the room itself. A table for two is clean. |
@@ -48,7 +48,7 @@ The captions and the voice use the same words.
 | The alert (15) | Really sent and really received through Google's push service, with every LineLess page closed. Title and text are copied from what arrived. The phone and card around them are drawn, and the video says so |
 | 1.4 seconds | From the script's click on the real host button to the time stamped on the alert. One run, Dec 23, 2026. An earlier run the same day took 0.6 seconds |
 | Turning the alert on (10) | The browser signed up with Google's push service before filming, which took 61 seconds on a very busy Mac (78 in the first filming). The video says so. A first-time guest can wait half a minute or more |
-| Between 10 and 14 | In the first filming, about 20 seconds passed in real life. The wait she was told is about half an hour, so a real evening is slower than this |
+| Between 10 and 14 | In the first filming, about 20 seconds passed in real life. The wait she was told is about 30 to 41 minutes, so a real evening is slower than this |
 | 50 rooms and 400 dots (17) | A drawing of the test, not a recording. The numbers are from `docs/TESTING.md` |
 | Names | Sunny Corner Cafe, White Crab, Alex, Lucia, Marlin and the rest are all made up |
 

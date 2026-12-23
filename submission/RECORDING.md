@@ -29,7 +29,7 @@ Say "LineLess" like two words: line, less. Say the web address as "get line less
 8. **08.m4a** · 0:54.4 · up to 6.0 seconds
    "Later, the room is full. This guest's phone is set to Spanish. In November, she got English."
 9. **09.m4a** · 1:00.6 · up to 6.6 seconds
-   "Now the page follows her phone. She sees her place, and a wait of about half an hour."
+   "Now the page follows her phone. She sees her place, and a wait of about 30 to 41 minutes."
 10. **10.m4a** · 1:07.4 · up to 7.7 seconds
    "She turns on the alert, closes the page and goes for a walk."
 11. **11.m4a** · 1:15.3 · up to 4.4 seconds

@@ -1,7 +1,8 @@
 # Devpost text: checkpoint x lineage, "Unfinished Business"
 
 Paste each part into the matching box. Nothing here has been submitted. Lines marked `[[ALERTS LIVE?]]` are about the alert, which the live site
-hides until two settings are added: keep or cut each one, then delete every mark. Proof for every claim: [CLAIMS.md](CLAIMS.md).
+hides until two settings are added: keep or cut each one, then delete every mark.
+The tagline and the first paragraph stay, but without the alert a guest must keep the page open to be called back, so change "walk away" and "go for a walk". Proof for every claim: [CLAIMS.md](CLAIMS.md).
 
 ## Project name
 
@@ -9,7 +10,7 @@ LineLess
 
 ## Tagline
 
-38 seconds to open a restaurant's waitlist: guests see an honest wait, walk away, and get called back. (Timed with a script typing at a person's pace.)
+38 seconds to open a restaurant's waitlist: guests see an honest wait, walk away, and get called back. (Timed with a script typing at a person's pace.) [[ALERTS LIVE?]]
 
 ## Built with
 
@@ -24,7 +25,7 @@ next.js, react, typescript, tailwindcss, shadcn-ui, upstash, redis, web-push, se
 ## About the project
 
 **LineLess is a waitlist for small sit-down restaurants, and my "Unfinished Business."** Guests scan a code at the door,
-see an honest wait and can go for a walk. The host calls them back when a table is free. There is no app to download.
+see an honest wait and can go for a walk. The host calls them back when a table is free. There is no app to download. [[ALERTS LIVE?]]
 
 On November 4 it worked for exactly one restaurant, and I had made that restaurant up. Now any restaurant can open its
 own line. A script typing at a person's pace did it in **38 seconds**.
@@ -38,11 +39,11 @@ and a wait at a made-up restaurant. No typing. Then tap **Open the host stand**,
 
 1. Open [getlineless.vercel.app/start](https://getlineless.vercel.app/start), type a made-up restaurant name, and open your line. Write down the three PINs.
 2. Open the join link on your phone and get in line. Tap **Español** if you like.
-3. Open the host stand with the host PIN and drag your party onto a free table. Your phone changes within a few seconds.
+3. Open the host stand with the host PIN and drag your party onto a free table, then pick **Tell them it's ready and hold it**. Your phone changes within a few seconds.
 
 The old demo still works too: join at [/r/demo/join](https://getlineless.vercel.app/r/demo/join),
-then seat yourself at [/host/demo](https://getlineless.vercel.app/host/demo) with PIN **713206**. If every table is taken, tap
-"Table 6 is clean" first.
+then seat yourself at [/host/demo](https://getlineless.vercel.app/host/demo) with PIN **713206**. If no free table fits you, tap
+the button that says a table is clean first.
 
 ### Where it was, and why it stopped
 
@@ -81,13 +82,13 @@ For the alert, a script ran one real push: it turned the alert on, closed the pa
 
 ### Usefulness: who it helps
 
-- **Guests** don't have to stand at the door guessing. If a table that fits is free, the page says so. If not, the wait comes from how fast the last few parties were seated, shown as a range, and from how long each table has been taken. It never assumes meals shorter than 30 minutes. Until two parties have been seated, it starts from a 6-minute guess per party.
+- **Guests** don't have to stand at the door guessing. If a table that fits is free and nobody ahead needs it, the page says so. If not, the wait comes from how fast the last few parties were seated, shown as a range, and from how long each table has been taken. It never assumes meals shorter than 30 minutes. Until two parties have been seated, it starts from a 6-minute guess per party.
 - **Hosts** see the line and the room together. A table promised to one party can't be given to another by a late tap.
 - **Owners** see how many parties gave up and an estimate of what that cost. A new restaurant sees "Not enough data yet" until about 10 parties, never made-up numbers.
 
 ### How it works
 
-Next.js and TypeScript on Vercel, with Upstash Redis for the shared state. The guest, host and staff screens refresh every 2 seconds.
+Next.js and TypeScript on Vercel, with Upstash Redis for the shared state. The guest's place in line and the host and staff screens refresh every 2 seconds.
 
 The hard part, in November and again now, was two people acting at the same moment. Every change to a table or a party checks that nobody else changed
 it first. If somebody did, the change is tried again on the new state or refused with a plain message.

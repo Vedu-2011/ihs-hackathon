@@ -24,8 +24,9 @@ and captions in the middle 75% so Devpost's crop can't cut it. Upload them in th
 Yes, checked Dec 23, 2026. Cards 02, 03, 04, 06, 07 and 12 were made again that morning from the code that is live now (app code `500a165`), run
 locally. 01, 05, 08, 10, 11 and the thumbnail already matched. Card 09 only changed one word: "my laptop" is now "my own Mac".
 
-**Cards 06 and 07 show the alert.** The live site hides the "Alert me" button until its two alert settings are added (`docs/RELEASE.md`).
-If they are not added before submitting, leave out 07, and expect a judge not to find the button shown on 06.
+**Cards 06, 07 and 11 mention the alert.** The live site hides the "Alert me" button until its two alert settings are added (`docs/RELEASE.md`).
+If they are not added before submitting, leave out 07, cut
+the last sentence of 11 ("The alert goes out as a web push"), and expect a judge not to find the button shown on 06.
 
 ## What is real in them
 
