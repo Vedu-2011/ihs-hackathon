@@ -2,7 +2,7 @@
 
 **Verdict: GO, once the three checks in "Before you start" are done.** They need the Vercel and Upstash accounts, so I could not do them.
 
-**Version to release:** branch `v2`, app code at commit `559664b`; anything after it on `v2` is documents only. The live site runs `6d1dd4b` (Nov 4), which is a direct ancestor, so
+**Version to release:** branch `v2`, app code at commit `49d5e09` (it adds the alert address fix; without it some guests cannot turn alerts on); anything after it on `v2` is documents only. The live site runs `6d1dd4b` (Nov 4), which is a direct ancestor, so
 nothing on `main` can conflict.
 
 Not done here: nothing was deployed, `main` was not touched, and no real Redis or real phone was used.
@@ -73,3 +73,7 @@ If 1, 2 or 3 fails, undo.
 - Every refresh reads every party a restaurant has had, so a very busy restaurant gets slower over weeks. Fine for judging.
 - Not tested: real Redis, real iPhones or Android phones, heavy traffic on the live site, the Spanish by a Spanish speaker.
 - Gallery cards showing the home, join, sample and host screens are from before the last fixes.
+
+## Right after the release, before the video goes up
+
+Open a line named "Sunny Corner Cafe" on the live site. The video shows its address and a scannable sign, and they should work.
