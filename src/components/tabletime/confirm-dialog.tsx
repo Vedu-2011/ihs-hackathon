@@ -11,6 +11,7 @@ export function ConfirmDialog({
   message,
   confirmLabel,
   cancelLabel = "Cancel",
+  busyLabel = "Working…",
   busy = false,
   onConfirm,
   onCancel,
@@ -20,6 +21,7 @@ export function ConfirmDialog({
   message: string;
   confirmLabel: string;
   cancelLabel?: string;
+  busyLabel?: string;
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -57,7 +59,7 @@ export function ConfirmDialog({
             {cancelLabel}
           </Button>
           <Button variant="destructive" className="h-12 text-base sm:h-10" disabled={busy} onClick={onConfirm}>
-            {busy ? "Working…" : confirmLabel}
+            {busy ? busyLabel : confirmLabel}
           </Button>
         </div>
       </div>

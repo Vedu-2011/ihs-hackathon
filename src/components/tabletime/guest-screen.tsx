@@ -7,20 +7,27 @@ import { cn } from "@/lib/utils";
 // restaurant's name, then the page on sand.
 export function GuestScreen({
   restaurantName,
+  headerAction,
   children,
 }: {
   restaurantName?: string;
+  // Sits at the right end of the band (the guest pages put the language switch here).
+  headerAction?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <main className="flex w-full flex-1 flex-col">
+    <main className="group/screen flex w-full flex-1 flex-col">
       {restaurantName && (
         <div className="bg-navy">
-          <div className="mx-auto flex max-w-md items-center justify-center gap-2.5 px-4 py-4">
-            <span className="flex size-8 items-center justify-center rounded-full bg-coral text-navy">
+          <div className={cn("mx-auto flex max-w-md items-center gap-2.5 px-4", headerAction ? "py-2.5" : "justify-center py-4")}>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-coral text-navy">
               <Shell className="size-4.5" aria-hidden />
             </span>
-            <p className="font-display text-xl font-bold tracking-tight text-surface">{restaurantName}</p>
+            <p className="min-w-0 font-display text-xl font-bold tracking-tight text-surface">{restaurantName}</p>
+            {/* The "table ready" screen covers this band and has its own switch. */}
+            {headerAction && (
+              <div className="ml-auto group-has-data-table-ready/screen:invisible">{headerAction}</div>
+            )}
           </div>
         </div>
       )}

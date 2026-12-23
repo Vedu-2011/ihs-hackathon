@@ -1,15 +1,22 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { FriendlyMessage, GuestScreen, LoadingBlocks } from "@/components/tabletime/guest-screen";
+import { GuestLanguageProvider, LanguageSwitch, RestaurantNotFound } from "@/components/tabletime/guest-language";
+import { GuestScreen, LoadingBlocks } from "@/components/tabletime/guest-screen";
 import { StatusView } from "@/components/tabletime/status-view";
+import { APP_NAME } from "@/lib/brand";
+import { GUEST_TEXT } from "@/lib/i18n/guest-text";
+import { guestLanguage } from "@/lib/i18n/server-language";
 import { getRestaurant } from "@/lib/restaurant-store";
 
-export const metadata: Metadata = { title: "Your spot in line" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: GUEST_TEXT[await guestLanguage()].pageTitle.status };
+}
 
-// params are only known at request time, so read them inside Suspense (Cache Components).
+// params and the language are only known at request time, so read them inside Suspense (Cache
+// Components). The fallback is built before we know the language, so its label says both.
 export default function StatusPage({ params }: PageProps<"/r/[slug]/status/[partyId]">) {
   return (
-    <Suspense fallback={<GuestScreen><LoadingBlocks label="Finding your spot in line…" /></GuestScreen>}>
+    <Suspense fallback={<GuestScreen><LoadingBlocks label="Loading… / Cargando…" /></GuestScreen>}>
       {params.then(({ slug, partyId }) => (
         <StatusContent slug={slug} partyId={partyId} />
       ))}
@@ -18,20 +25,12 @@ export default function StatusPage({ params }: PageProps<"/r/[slug]/status/[part
 }
 
 async function StatusContent({ slug, partyId }: { slug: string; partyId: string }) {
-  const restaurant = await getRestaurant(slug);
-  if (!restaurant) {
-    return (
-      <GuestScreen>
-        <FriendlyMessage
-          title="Restaurant not found"
-          message="We couldn't find a waitlist at this link. Check the QR code or ask the host."
-        />
-      </GuestScreen>
-    );
-  }
+  const [restaurant, language] = await Promise.all([getRestaurant(slug), guestLanguage()]);
   return (
-    <GuestScreen restaurantName={restaurant.name}>
-      <StatusView slug={slug} partyId={partyId} menu={restaurant.menu} />
-    </GuestScreen>
+    <GuestLanguageProvider initial={language} page="status">
+      <GuestScreen restaurantName={restaurant?.name ?? APP_NAME} headerAction={<LanguageSwitch />}>
+        {restaurant ? <StatusView slug={slug} partyId={partyId} menu={restaurant.menu} /> : <RestaurantNotFound />}
+      </GuestScreen>
+    </GuestLanguageProvider>
   );
 }

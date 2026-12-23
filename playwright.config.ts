@@ -1,8 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
-// Runs against a production build on port 3140 with the in-memory store: Redis env is
+// Runs against a production build on port 3140 (or E2E_PORT, for a second worktree) with the in-memory store: Redis env is
 // blanked and the key prefix is set, so these tests can never touch live data.
-const PORT = 3140;
+const PORT = Number(process.env.E2E_PORT ?? 3140);
 
 export default defineConfig({
   testDir: "./e2e",
