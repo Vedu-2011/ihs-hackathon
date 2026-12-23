@@ -1,6 +1,6 @@
 # Record your voice, about 5 minutes
 
-The video already works without this. Your voice makes it better.
+**Done Dec 23, 2026:** all 22 lines are recorded and in the video. See "The versions with my voice" in [VIDEO.md](VIDEO.md). This page is only needed to record a line again.
 
 1. Open Voice Memos in a quiet room. Hold the phone a hand away from your mouth.
 2. Read one line, stop, save. One recording per line. Talk like you're showing a friend.

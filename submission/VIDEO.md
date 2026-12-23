@@ -3,7 +3,7 @@
 For checkpoint x lineage, "Unfinished Business". The video is required and scored. **Not uploaded yet.**
 
 - **File:** `lineless-v2-captions.mp4`, in `~/Hackathons/_data/lineless/video/out/` on the Mac mini (not in git). 1920 x 1080, 30 fps.
-- **Sound:** quiet music only. No voice yet, and never an AI voice. To add my own voice, see [RECORDING.md](RECORDING.md).
+- **Sound:** quiet music only. The versions with my own voice are in "The versions with my voice" below. Never an AI voice.
 - **The story:** a made-up cafe opens its line, prints its sign, a guest joins in Spanish, the host drags the party to a
   table, and the alert arrives. The dead end from November is on screen at 0:01, and the same link working is on screen by 0:09.
 
@@ -60,6 +60,31 @@ appears. The guest's page stayed open and changed by itself 1.8 seconds after th
 differences: the home page and the door sign already have the new words from [IF-ALERTS-OFF.md](IF-ALERTS-OFF.md). **Put those words on the live site before
 uploading this version**, or those two shots won't match. Everything in the table below about the November pages, the web address, 38 seconds,
 the 50 rooms and the names is true here too.
+
+## The versions with my voice
+
+Made Dec 23, 2026 from one recording of mine (`video/voice/take.m4a`). No AI voice, and my speed was not changed. Same folder as the others:
+
+- `lineless-v2-voice.mp4`, 2:38 (157.8 seconds), with the alert scenes
+- `lineless-v2-voice-alerts-off.mp4`, 2:14 (134.1 seconds), without them
+
+The captions-only videos are kept as a backup. What is different from the script tables on this page:
+
+- Caption 06 ends "I haven't timed a real owner yet", as I said it.
+- The picture holds for 1.8 seconds in shot 08, because the line is longer than its slot. Everything after it moves later.
+- Without alerts, the four reworded lines (03b, 16b, 19b, 21b) were not recorded. The video uses whole phrases from my lines 03, 16, 19 and 21, and the captions say the same:
+  "LineLess is a waitlist for small restaurants." · "And her whole screen says her table is ready." · "And 200 tests became 431." · "Then a Spanish speaker to check the words."
+  The home page shot is 2.5 seconds shorter.
+
+Exact times: `scripts/timeline-voice.js` and `scripts/timeline-voice-off.js`, both written by `scripts/voice.py`. To make them again, from a folder with Playwright installed, with `V=~/Hackathons/_data/lineless/video`:
+
+```
+python3 $V/scripts/voice.py    # cuts and levels the lines, writes the two timelines and voice tracks
+STAGE=stage-voice.html node $V/scripts/cut.mjs video $V/out/picture-voice.mp4
+bash $V/scripts/mix.sh $V/out/picture-voice.mp4 $V/voice/track-timeline-voice.wav $V/out/lineless-v2-voice.mp4
+STAGE=stage-voice-off.html node $V/scripts/cut.mjs video $V/out/picture-voice-off.mp4
+bash $V/scripts/mix.sh $V/out/picture-voice-off.mp4 $V/voice/track-timeline-voice-off.wav $V/out/lineless-v2-voice-alerts-off.mp4
+```
 
 ## What is real, and what is not
 
