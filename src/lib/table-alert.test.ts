@@ -70,6 +70,7 @@ afterEach(() => {
 describe("which addresses the server will call", () => {
   it.each([
     "https://fcm.googleapis.com/fcm/send/abc",
+    "https://jmt17.google.com/fcm/send/abc",
     "https://updates.push.services.mozilla.com/wpush/v2/abc",
     "https://web.push.apple.com/abc",
     "https://wns2-by3p.notify.windows.com/w/?token=abc",
@@ -85,6 +86,9 @@ describe("which addresses the server will call", () => {
     "https://169.254.169.254/latest/meta-data",
     "https://fcm.googleapis.com.example.com/x",
     "https://evilfcm.googleapis.com/x",
+    "https://google.com/x",
+    "https://eviljmt17.google.com/x",
+    "https://jmt17.google.com.example.com/x",
     "https://evilpush.apple.com/x",
     "https://fcm.googleapis.com@example.com/x",
     "https://user:pass@fcm.googleapis.com/x",

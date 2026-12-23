@@ -36,6 +36,7 @@ const contact = () => process.env.VAPID_SUBJECT?.trim() || "https://getlineless.
 // Otherwise anyone could make this server call any address they like.
 const PUSH_HOSTS = [
   "fcm.googleapis.com", // Chrome, Edge on Android, Samsung Internet
+  "jmt17.google.com", // Also Google's: Chrome has this address built in and gives it to some browsers
   ".push.services.mozilla.com", // Firefox
   ".push.apple.com", // Safari, iPhone and iPad
   ".notify.windows.com", // Edge on Windows
