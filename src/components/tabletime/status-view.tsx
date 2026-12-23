@@ -12,6 +12,7 @@ import type { PreorderSummary } from "@/lib/preorder";
 import { alertTableReady, listenForFirstInteraction } from "@/lib/ready-alert";
 import type { MenuItem } from "@/lib/restaurants";
 import { clearSavedPartyId, loadSavedPartyId } from "@/lib/saved-party";
+import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
 import { LanguageSwitch, useGuestLanguage } from "./guest-language";
 import { FriendlyMessage, LoadingBlocks } from "./guest-screen";
@@ -34,6 +35,8 @@ type StatusData = {
 const POLL_MS = 2000;
 // After seating, polling stops; keep the food countdown moving with a local clock.
 const FOOD_TICK_MS = 15_000;
+// Past this many places the seats in the progress row get too thin to see.
+const MAX_SEATS = 24;
 
 export function StatusView({
   slug,
@@ -158,7 +161,7 @@ export function StatusView({
             />
           </WaitingState>
           {leaveError && (
-            <p role="alert" className="mt-4 rounded-xl bg-alert-tint px-3 py-2 text-center text-sm text-alert">
+            <p role="alert" className="mt-4 rounded-lg bg-alert-tint px-3 py-2 text-base text-alert">
               {guestError(leaveError, language)}
             </p>
           )}
@@ -189,7 +192,7 @@ export function StatusView({
         <>
           <FriendlyMessage title={t.seated.title} message={t.seated.thanks(party.name)} />
           {order.lines.length > 0 && (
-            <section className="mt-8 rounded-3xl bg-surface p-5 shadow-soft">
+            <section className="mt-10 rounded-2xl bg-surface p-5">
               <h2 className="text-xl font-bold">{t.seated.yourOrder}</h2>
               {data.food.readyAt && <FoodLine readyAt={data.food.readyAt} now={now} className="mt-1 text-sea-deep" />}
               <OrderLines order={order} className="mt-3" />
@@ -228,42 +231,52 @@ function WaitingState({
   const progress =
     position === null ? 0 : startPosition <= 1 ? 1 : (startPosition - position) / (startPosition - 1);
   const percent = Math.round(Math.min(1, Math.max(0, progress)) * 100);
+  const seats = Math.min(startPosition, MAX_SEATS);
 
   return (
-    <div className="flex flex-col items-center gap-7 text-center">
-      <div aria-live="polite" className="flex flex-col items-center">
-        <p className="text-lg font-medium text-muted-foreground">{t.status.beforePosition}</p>
-        {/* coral-deep on coral-tint: the bright coral fails contrast as text. */}
-        <p className="mt-2 flex size-44 items-center justify-center rounded-full bg-coral-tint font-display text-8xl leading-none font-extrabold tracking-tighter text-coral-deep tabular-nums">
-          #{position ?? "–"}
+    <div className="flex flex-col gap-7">
+      <div>
+        <p className="text-lg text-navy">
+          {party.name}, {t.partyOfInline(party.size)}
         </p>
-        <p className="mt-4 flex flex-wrap items-center justify-center gap-2 text-lg">
-          <span className="text-muted-foreground">{t.status.afterPosition}</span>
+        <div aria-live="polite" className="mt-5">
+          <p className="text-xl font-semibold text-navy">{t.status.beforePosition}</p>
+          <p className="-ml-1 font-display text-[9.5rem] leading-[0.86] font-extrabold tracking-[-0.06em] text-coral-deep tabular-nums">
+            #{position ?? "–"}
+          </p>
+          <p className="mt-2 text-xl font-semibold text-navy">{t.status.afterPosition}</p>
           {estimate && (
-            <span className="rounded-full bg-surface px-4 py-1.5 font-display text-xl font-bold text-navy shadow-soft">
-              {t.waitRange(estimate)}
-            </span>
+            <p className="mt-3 font-display text-3xl leading-tight font-extrabold text-navy">{t.waitRange(estimate)}</p>
           )}
-        </p>
+        </div>
       </div>
 
-      <div className="w-full">
+      <div>
+        {/* One seat per place, from where they joined (left) to the front (right). Theirs is coral. */}
         <div
           role="progressbar"
           aria-label={t.status.progressLabel}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
-          className="h-3.5 w-full overflow-hidden rounded-full bg-sea-tint"
+          className="flex h-5 gap-1"
         >
-          <div
-            className="h-full rounded-full bg-coral transition-[width] duration-700 ease-out"
-            style={{ width: `${Math.max(percent, 4)}%` }}
-          />
+          {Array.from({ length: seats }, (_, i) => {
+            const place = seats - i;
+            return (
+              <span
+                key={place}
+                className={cn(
+                  "min-w-0 flex-1 rounded-md transition-colors duration-300",
+                  place === Math.min(position ?? 0, seats) ? "bg-coral" : place < (position ?? 0) ? "bg-navy" : "bg-sand-deep",
+                )}
+              />
+            );
+          })}
         </div>
-        <div className="mt-2 flex justify-between text-sm text-muted-foreground">
+        <div className="mt-2 flex justify-between">
           <span>{t.status.joinedAt(startPosition)}</span>
-          <span>{position === 1 ? t.status.next : t.status.frontOfLine}</span>
+          <span className={cn(position === 1 && "font-bold text-navy")}>{position === 1 ? t.status.next : t.status.frontOfLine}</span>
         </div>
       </div>
 
@@ -271,13 +284,8 @@ function WaitingState({
 
       {children}
 
-      <div className="w-full rounded-2xl bg-surface px-4 py-3 shadow-soft">
-        <p className="font-semibold text-navy">{party.name}</p>
-        <p className="text-sm text-muted-foreground">{t.partyOf(party.size)}</p>
-      </div>
-
       {/* With the alert on, they don't have to. */}
-      {alert.state !== "on" && <p className="text-sm text-muted-foreground">{t.status.keepOpen}</p>}
+      {alert.state !== "on" && <p className="text-muted-foreground">{t.status.keepOpen}</p>}
     </div>
   );
 }
@@ -302,7 +310,7 @@ function ReadyScreen({
     <div
       data-table-ready
       // Deep sea-foam (not the bright #2BB39A) so the white text passes AA.
-      className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-linear-to-b from-sea-deep to-sea-darker px-6 pt-2.5 pb-8 text-center text-surface"
+      className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-sea-deep px-6 pt-2.5 pb-8 text-center text-surface"
     >
       <div className="mx-auto flex w-full max-w-md shrink-0 justify-end">
         <LanguageSwitch />
@@ -313,7 +321,7 @@ function ReadyScreen({
         aria-atomic="true"
         className="flex flex-1 flex-col items-center justify-center-safe gap-5"
       >
-        <p className="text-base font-semibold tracking-wide uppercase">{party.name} · {t.partyOfInline(party.size)}</p>
+        <p className="text-xl font-semibold">{party.name}, {t.partyOfInline(party.size)}</p>
         <div className="relative flex items-center justify-center py-6">
           {/* A ring that gently breathes out behind the message. */}
           <span
@@ -325,16 +333,16 @@ function ReadyScreen({
           </h1>
         </div>
         {table && (
-          <p className="rounded-full bg-surface px-6 py-2 font-display text-3xl font-extrabold text-sea-darker shadow-lift">
+          <p className="rounded-xl bg-surface px-7 py-3 font-display text-5xl font-extrabold text-sea-darker">
             {t.ready.table(table.number)}
           </p>
         )}
         <p className="text-2xl font-medium">{t.ready.goToHost}</p>
-        <p className="mt-2 rounded-full bg-sea-darker px-4 py-1.5 text-base tabular-nums">
+        <p className="text-lg tabular-nums">
           {t.ready.notified(party.notifiedAt, now)}
         </p>
         {order.lines.length > 0 && (
-          <section className="mt-2 w-full max-w-sm rounded-3xl bg-surface/12 p-5 text-left">
+          <section className="mt-2 w-full max-w-sm rounded-2xl bg-sea-darker p-5 text-left">
             <h2 className="text-lg font-bold text-surface">
               {foodReadyAt ? <FoodLine readyAt={foodReadyAt} now={now} /> : t.ready.orderInKitchen}
             </h2>

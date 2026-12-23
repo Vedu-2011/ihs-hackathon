@@ -98,14 +98,14 @@ export function JoinForm({ slug }: { slug: string }) {
 
   if (savedParty) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-        <h1 className="text-3xl font-bold">{t.join.alreadyInLine}</h1>
-        <p className="text-muted-foreground">
-          {savedParty.name} · {t.partyOfInline(savedParty.size)}
+      <div className="flex flex-1 flex-col items-start gap-4 pt-[12vh]">
+        <h1 className="text-5xl leading-none font-extrabold text-balance">{t.join.alreadyInLine}</h1>
+        <p className="text-lg">
+          {savedParty.name}, {t.partyOfInline(savedParty.size)}
         </p>
         <Link
           href={`/r/${slug}/status/${savedParty.id}`}
-          className={cn(buttonVariants(), "mt-4 h-12 w-full text-base")}
+          className={cn(buttonVariants(), "mt-3 h-13 w-full text-lg")}
         >
           {t.join.viewSpot}
         </Link>
@@ -125,9 +125,19 @@ export function JoinForm({ slug }: { slug: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-8" noValidate>
-      <div className="text-center">
-        <h1 className="text-4xl font-extrabold">{t.joinLine}</h1>
-        <p className="mt-2 text-muted-foreground">{t.join.intro}</p>
+      <div>
+        <h1 className="text-5xl leading-none font-extrabold">{t.joinLine}</h1>
+        {/* What a guest decides on comes first: how long, and how many are ahead. */}
+        <div className="mt-4 min-h-14" aria-live="polite">
+          {preview && waitInfo ? (
+            <>
+              <p className="font-display text-2xl font-bold text-coral-deep">{t.join.currentWait(preview)}</p>
+              <p>{t.join.partiesAhead(waitInfo.partiesInLine)}</p>
+            </>
+          ) : (
+            <p className="text-muted-foreground">{t.join.checkingWait}</p>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -141,13 +151,13 @@ export function JoinForm({ slug }: { slug: string }) {
           maxLength={NAME_MAX_LENGTH}
           autoComplete="given-name"
           placeholder={t.join.namePlaceholder}
-          className="h-13 rounded-2xl bg-foam px-4 text-base text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
+          className="h-13 rounded-lg bg-foam px-4 text-lg text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
         />
       </div>
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-3 font-semibold text-navy">{t.join.sizeLabel}</legend>
-        <div className="grid grid-cols-4 justify-items-center gap-3">
+        <div className="grid grid-cols-4 gap-2">
           {SIZES.map((n) => (
             <button
               key={n}
@@ -156,10 +166,10 @@ export function JoinForm({ slug }: { slug: string }) {
               aria-pressed={size === n}
               onClick={() => setSize(n)}
               className={cn(
-                "flex size-15 items-center justify-center rounded-full font-display text-2xl font-bold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-95",
+                "flex h-14 items-center justify-center rounded-lg font-display text-2xl font-bold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97]",
                 size === n
-                  ? "bg-coral text-navy shadow-soft"
-                  : "bg-foam text-navy hover:bg-sea-tint",
+                  ? "bg-coral text-navy"
+                  : "bg-foam text-navy hover:bg-sand-deep",
               )}
             >
               {n}
@@ -167,33 +177,23 @@ export function JoinForm({ slug }: { slug: string }) {
           ))}
         </div>
         {/* The chosen size, spelled out, so nobody joins as the wrong size by accident. */}
-        <p className="mt-3 text-center text-lg text-navy" aria-live="polite">
+        <p className="mt-3 text-lg text-navy" aria-live="polite">
           {t.join.joiningAs} <span className="font-display font-extrabold">{t.partyOfInline(size)}</span>
         </p>
       </fieldset>
 
-      <div className="rounded-2xl bg-surface px-4 py-4 text-center shadow-soft" aria-live="polite">
-        {preview && waitInfo ? (
-          <>
-            <p className="font-display text-xl font-bold text-navy">{t.join.currentWait(preview)}</p>
-            <p className="text-sm text-muted-foreground">
-              {t.join.partiesAhead(waitInfo.partiesInLine)}
-            </p>
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t.join.checkingWait}</p>
-        )}
-      </div>
-
       {error && (
-        <p role="alert" className="rounded-xl bg-alert-tint px-3 py-2 text-sm text-alert">
+        <p role="alert" className="rounded-lg bg-alert-tint px-3 py-2 text-sm text-alert">
           {guestError(error, language)}
         </p>
       )}
 
-      <Button type="submit" disabled={submitting} className="h-13 text-lg">
-        {submitting ? t.join.joining : t.joinLine}
-      </Button>
+      <div className="flex flex-col gap-3">
+        <Button type="submit" disabled={submitting} className="h-14 text-lg">
+          {submitting ? t.join.joining : t.joinLine}
+        </Button>
+        <p className="text-muted-foreground">{t.join.intro}</p>
+      </div>
     </form>
   );
 }

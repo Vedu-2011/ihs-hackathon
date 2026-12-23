@@ -34,6 +34,8 @@ export type Party = {
   foodReadyAt?: string | null;
   // Added by the host at the stand (no phone, so no status page). Missing = joined by phone.
   walkIn?: boolean;
+  // Made by the one-tap sample line on the home page (demo only), so it can be tidied away later.
+  sample?: boolean;
 };
 
 export const NAME_MAX_LENGTH = 30;

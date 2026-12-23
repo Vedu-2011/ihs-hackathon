@@ -85,13 +85,18 @@ export function LanguageSwitch({ className }: { className?: string }) {
       lang={other}
       onClick={() => chooseLanguage(other)}
       className={cn(
-        "h-11 shrink-0 rounded-xl bg-surface/15 px-3.5 text-base font-semibold text-surface outline-none transition-[background-color,transform] duration-150 ease-out hover:bg-surface/25 focus-visible:ring-3 focus-visible:ring-surface active:scale-[0.97]",
+        "h-11 shrink-0 rounded-lg bg-surface/15 px-3.5 text-base font-semibold text-surface outline-none transition-[background-color,transform] duration-150 ease-out hover:bg-surface/25 focus-visible:ring-3 focus-visible:ring-surface active:scale-[0.97]",
         className,
       )}
     >
       {other === "es" ? "Español" : "English"}
     </button>
   );
+}
+
+// Says so wherever a guest page belongs to the demo restaurant.
+export function SampleNote() {
+  return useGuestLanguage().t.sampleNote;
 }
 
 export function RestaurantNotFound() {

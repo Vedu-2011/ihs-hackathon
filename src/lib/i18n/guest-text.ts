@@ -14,8 +14,9 @@ const en = {
   pageTitle: { join: "Join the line", status: "Your spot in line" },
   joinLine: "Join the line",
   tryAgain: "Try again",
+  sampleNote: "Sample line at a made-up restaurant.",
   partyOf: (n: number) => `Party of ${n}`,
-  // The same words in the middle of a line: "Alex · party of 4".
+  // The same words in the middle of a line: "Alex, party of 4".
   partyOfInline: (n: number) => `party of ${n}`,
   waitRange: (range: Range) => formatRange(range),
 
@@ -181,6 +182,7 @@ const es: GuestText = {
   pageTitle: { join: "Únete a la fila", status: "Tu lugar en la fila" },
   joinLine: "Unirme a la fila",
   tryAgain: "Intentar de nuevo",
+  sampleNote: "Fila de muestra en un restaurante inventado.",
   partyOf: people,
   partyOfInline: people,
   waitRange: waitRangeEs,

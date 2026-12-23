@@ -63,7 +63,7 @@ export function TableAlert({ alert }: { alert: ReturnType<typeof useTableAlert> 
 
   if (state === "denied" || state === "unsupported") {
     return (
-      <p role="status" className="w-full rounded-2xl bg-foam px-4 py-3 text-left text-base text-navy">
+      <p role="status" className="w-full rounded-xl bg-foam px-4 py-3 text-base text-navy">
         {t.alert[state]}
       </p>
     );
@@ -72,14 +72,12 @@ export function TableAlert({ alert }: { alert: ReturnType<typeof useTableAlert> 
   const on = state === "on";
   const Icon = on ? Check : BellRing;
   return (
-    <section className="w-full rounded-3xl bg-surface p-5 text-left shadow-soft">
+    <section className="w-full rounded-2xl bg-surface p-5">
       <div className="flex items-start gap-3" role="status">
-        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-sea-deep text-surface">
-          <Icon className="size-5" aria-hidden />
-        </span>
+        <Icon className="mt-0.5 size-6 shrink-0 text-sea-deep" aria-hidden />
         <div>
-          <h2 className="text-lg leading-snug font-bold">{on ? t.alert.onTitle : t.alert.title}</h2>
-          <p className="text-sm text-muted-foreground">{on ? t.alert.onBody : t.alert.body}</p>
+          <h2 className="text-xl leading-snug font-bold">{on ? t.alert.onTitle : t.alert.title}</h2>
+          <p className="text-ink">{on ? t.alert.onBody : t.alert.body}</p>
         </div>
       </div>
       {state === "home-steps" && (
@@ -94,12 +92,12 @@ export function TableAlert({ alert }: { alert: ReturnType<typeof useTableAlert> 
         </div>
       )}
       {state === "failed" && (
-        <p role="alert" className="mt-4 rounded-xl bg-alert-tint px-3 py-2 text-sm text-alert">
+        <p role="alert" className="mt-4 rounded-lg bg-alert-tint px-3 py-2 text-base text-alert">
           {t.alert.failed}
         </p>
       )}
       {!on && state !== "home-steps" && (
-        <Button variant="sea" className="mt-4 h-12 w-full text-base" disabled={state === "working"} onClick={turnOn}>
+        <Button variant="navy" className="mt-4 h-12 w-full text-base" disabled={state === "working"} onClick={turnOn}>
           {state === "working" ? t.alert.turningOn : t.alert.button}
         </Button>
       )}
