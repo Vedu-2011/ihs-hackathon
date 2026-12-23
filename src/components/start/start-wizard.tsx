@@ -142,7 +142,7 @@ export function StartWizard() {
         <section className="flex flex-col gap-5">
           <div>
             <h1 className="text-5xl leading-none text-balance font-extrabold text-navy">A few drinks or starters</h1>
-            <p className="mt-2 text-muted-foreground">Optional. Guests can order these while they wait, so food is ready when they sit.</p>
+            <p className="mt-2 text-muted-foreground">Guests can order these while they wait, so food is ready when they sit. No menu yet? Leave this empty and open your line.</p>
           </div>
           <MenuEditor rows={menu} onChange={setMenu} />
         </section>

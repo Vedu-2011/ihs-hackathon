@@ -51,7 +51,7 @@ export function FriendlyMessage({
   action?: { href: string; label: string };
 }) {
   return (
-    <div className="flex flex-1 flex-col items-start gap-4 pt-[12vh]">
+    <div className="flex flex-col items-start gap-4 pt-[12vh]">
       <h1 className="text-5xl leading-none font-extrabold text-balance">{title}</h1>
       <p className="max-w-sm text-lg text-ink">{message}</p>
       {action && (

@@ -82,12 +82,8 @@ function Board({
     setConfirming(null);
   }
 
-  const counts = tables
-    ? {
-        available: tables.filter((t) => t.status === "available").length,
-        cleaning: tables.filter((t) => t.status === "cleaning").length,
-      }
-    : null;
+  // Named at the top, because on a phone the tile itself can be below the first view.
+  const toClean = tables?.filter((t) => t.status === "cleaning").map((t) => t.number) ?? [];
 
   return (
     <main className="flex w-full flex-1 flex-col">
@@ -95,9 +91,9 @@ function Board({
         <div className="mx-auto flex w-full max-w-3xl items-end justify-between gap-4 px-4 pt-5 pb-6 sm:px-6">
           <div>
             <h1 className="text-3xl leading-tight font-extrabold text-surface">{restaurantName}</h1>
-            {counts && (
-              <p className="mt-1 text-sky">
-                {counts.available} ready, {counts.cleaning} to clean
+            {tables && (
+              <p className="mt-1 text-lg font-semibold text-surface">
+                {toClean.length === 0 ? "Nothing to clean" : `Clean ${toClean.length === 1 ? "table" : "tables"} ${toClean.join(", ")}`}
               </p>
             )}
             <SignedInAs role={role} onSwitch={() => onLock(null)} />
