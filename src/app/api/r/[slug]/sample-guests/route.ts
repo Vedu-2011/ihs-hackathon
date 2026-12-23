@@ -3,6 +3,7 @@ import { estimateWait } from "@/lib/estimate";
 import { activeInOrder, currentTurnInterval } from "@/lib/line";
 import { validatePreorder } from "@/lib/preorder";
 import { ACCESS } from "@/lib/roles";
+import { DEMO_ONLY, DEMO_SLUG } from "@/lib/restaurants";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { SAMPLE_GUESTS } from "@/lib/sample-guests";
 import { createParty, listParties, setPreorder } from "@/lib/store";
@@ -16,6 +17,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/sa
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
     const denied = await requireRole(request, slug, ACCESS.owner);
     if (denied) return denied;
+    // Sample tools are for the demo only: a real restaurant's line is never wiped or faked.
+    if (slug !== DEMO_SLUG) return jsonError(DEMO_ONLY, 403);
 
     const now = Date.now();
     let added = 0;

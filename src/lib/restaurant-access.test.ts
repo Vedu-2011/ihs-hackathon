@@ -128,6 +128,30 @@ describe("a PIN only opens its own restaurant", () => {
   });
 });
 
+describe("sample tools and sample data are demo-only", () => {
+  it("Reset demo and Add sample guests are refused for a real restaurant, even with its owner PIN", async () => {
+    for (const route of ["reset", "sample guests"]) {
+      const response = await call(route, a.slug, a.pins.owner);
+      expect(response.status).toBe(403);
+      expect((await response.json()).error).toBe("Sample tools only work on the demo restaurant.");
+    }
+    expect(await store.listParties(a.slug)).toEqual(expect.any(Array));
+  });
+
+  it("insights for a real restaurant never include the sample week", async () => {
+    const response = await call("insights", b.slug, b.pins.owner);
+    const body = await response.json();
+    expect(body.sampleAllowed).toBe(false);
+    expect(body.includeSample).toBe(false);
+  });
+
+  it("the demo still gets its sample week by default", async () => {
+    const body = await (await call("insights", "demo", DEMO_PINS.owner)).json();
+    expect(body).toMatchObject({ sampleAllowed: true, includeSample: true });
+    expect(body.insights.parties).toBeGreaterThan(10);
+  });
+});
+
 describe("wrong-PIN limit", () => {
   it("locks an IP out of one restaurant after 10 wrong tries, even for the right PIN", async () => {
     const ip = freshIp();

@@ -39,11 +39,12 @@ const subscribeNever = () => () => {};
 const useOrigin = () =>
   useSyncExternalStore(subscribeNever, () => window.location.origin, () => null);
 
-export function HostDashboard({ slug, restaurantName }: { slug: string; restaurantName: string }) {
+// `isDemo`: "Add sample guests" and "Reset demo" exist only on the demo restaurant.
+export function HostDashboard({ slug, restaurantName, isDemo }: { slug: string; restaurantName: string; isDemo: boolean }) {
   return (
     <HostGate slug={slug} restaurantName={restaurantName} area="Host stand" access={ACCESS.host}>
       {(pin, role, signOut) => (
-        <Dashboard slug={slug} restaurantName={restaurantName} pin={pin} role={role} onLock={signOut} />
+        <Dashboard slug={slug} restaurantName={restaurantName} isDemo={isDemo} pin={pin} role={role} onLock={signOut} />
       )}
     </HostGate>
   );
@@ -52,12 +53,14 @@ export function HostDashboard({ slug, restaurantName }: { slug: string; restaura
 function Dashboard({
   slug,
   restaurantName,
+  isDemo,
   pin,
   role,
   onLock,
 }: {
   slug: string;
   restaurantName: string;
+  isDemo: boolean;
   pin: string;
   role: Role;
   onLock: (message: string | null) => void;
@@ -380,8 +383,8 @@ function Dashboard({
               </div>
               <p className="rounded-full bg-foam px-3 py-1 text-sm break-all text-navy">{joinUrl ?? " "}</p>
             </div>
-            {/* Owner-only: the server refuses these for host PINs too. */}
-            {isOwner && (
+            {/* Demo + owner only: the server refuses these for host PINs and other restaurants too. */}
+            {isOwner && isDemo && (
               <>
                 <Button variant="outline" className="h-11 bg-surface shadow-soft hover:bg-foam" onClick={() => setConfirmSample(true)}>
                   Add sample guests
@@ -390,6 +393,16 @@ function Dashboard({
                   Reset demo
                 </Button>
               </>
+            )}
+            {!isDemo && (
+              <Link href={`/sign/${slug}`} className={cn(buttonVariants({ variant: "outline" }), "h-11 bg-surface shadow-soft hover:bg-foam")}>
+                Print the QR sign
+              </Link>
+            )}
+            {!isDemo && isOwner && (
+              <Link href={`/settings/${slug}`} className={cn(buttonVariants({ variant: "secondary" }), "h-11")}>
+                Name, tables and menu
+              </Link>
             )}
           </aside>
         </div>

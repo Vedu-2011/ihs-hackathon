@@ -1,5 +1,6 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { ACCESS } from "@/lib/roles";
+import { DEMO_ONLY, DEMO_SLUG } from "@/lib/restaurants";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { resetRestaurant, resetTables } from "@/lib/store";
 
@@ -12,6 +13,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/re
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
     const denied = await requireRole(request, slug, ACCESS.owner);
     if (denied) return denied;
+    // Sample tools are for the demo only: a real restaurant's line is never wiped or faked.
+    if (slug !== DEMO_SLUG) return jsonError(DEMO_ONLY, 403);
 
     const deleted = await resetRestaurant(slug);
     if (!(await resetTables(restaurant))) {

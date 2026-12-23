@@ -1,13 +1,14 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { computeInsights } from "@/lib/insights";
 import { ACCESS } from "@/lib/roles";
+import { DEMO_SLUG } from "@/lib/restaurants";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { sampleWeek } from "@/lib/sample-week";
 import { listParties } from "@/lib/store";
 
-// Owner Insights (owner PIN only). ?sample=1 (default) adds the generated sample week to the
-// live parties from Redis; ?sample=0 is live data only. The sample week is computed here in
-// memory and never stored.
+// Owner Insights (owner PIN only). On the demo, ?sample=1 (default) adds the generated sample
+// week to the live parties from Redis; ?sample=0 is live data only. The sample week is computed
+// here in memory and never stored. Every other restaurant only ever sees its own live data.
 export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/insights">) {
   return safely(async () => {
     const { slug } = await ctx.params;
@@ -16,7 +17,8 @@ export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/ins
     const denied = await requireRole(request, slug, ACCESS.owner);
     if (denied) return denied;
 
-    const includeSample = new URL(request.url).searchParams.get("sample") !== "0";
+    const sampleAllowed = slug === DEMO_SLUG;
+    const includeSample = sampleAllowed && new URL(request.url).searchParams.get("sample") !== "0";
     const now = Date.now();
     const live = await listParties(slug);
     const sample = includeSample ? sampleWeek(restaurant, now) : [];
@@ -27,6 +29,6 @@ export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/ins
       menu: restaurant.menu,
       timeZone: restaurant.timeZone,
     });
-    return json({ includeSample, insights });
+    return json({ includeSample, sampleAllowed, insights });
   });
 }

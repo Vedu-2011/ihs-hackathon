@@ -33,6 +33,7 @@ export type Restaurant = {
 // env PINs, so the demo works exactly as it did before v2.
 export const DEMO_SLUG = "demo";
 export const DEMO_RESTAURANT_NAME = "White Crab";
+export const DEMO_ONLY = "Sample tools only work on the demo restaurant.";
 
 const DEMO_MENU: MenuItem[] = [
   { id: "lemonade", name: "House Lemonade", description: "Fresh-squeezed, lightly sweet", price: 4.5, group: "Drinks", prepMinutes: 2 },

@@ -12,7 +12,10 @@ import { HostGate, pinHeaders, SignedInAs } from "./host-gate";
 import { BusyHeatmap, WaitByHourChart } from "./insights-charts";
 import { ReconnectingPill } from "./reconnecting-pill";
 
-type InsightsResponse = { includeSample: boolean; insights: Insights };
+type InsightsResponse = { includeSample: boolean; sampleAllowed: boolean; insights: Insights };
+
+// Below this many parties in 7 days a new restaurant's numbers would mislead, so we say so.
+export const ENOUGH_PARTIES = 10;
 
 // Live parties keep arriving during the demo, so refresh now and then.
 const REFRESH_MS = 10_000;
@@ -20,11 +23,12 @@ const REFRESH_MS = 10_000;
 const wholeDollars = (n: number) => formatPrice(n).replace(/\.00$/, "");
 const percent = (rate: number | null) => (rate === null ? "–" : `${Math.round(rate * 100)}%`);
 
-export function InsightsView({ slug, restaurantName }: { slug: string; restaurantName: string }) {
+// `isDemo`: only the demo has the sample week (and its toggle).
+export function InsightsView({ slug, restaurantName, isDemo }: { slug: string; restaurantName: string; isDemo: boolean }) {
   return (
     <HostGate slug={slug} restaurantName={restaurantName} area="Owner insights" access={ACCESS.owner}>
       {(pin, role, signOut) => (
-        <InsightsDashboard slug={slug} restaurantName={restaurantName} pin={pin} role={role} onLock={signOut} />
+        <InsightsDashboard slug={slug} restaurantName={restaurantName} isDemo={isDemo} pin={pin} role={role} onLock={signOut} />
       )}
     </HostGate>
   );
@@ -33,23 +37,25 @@ export function InsightsView({ slug, restaurantName }: { slug: string; restauran
 function InsightsDashboard({
   slug,
   restaurantName,
+  isDemo,
   pin,
   role,
   onLock,
 }: {
   slug: string;
   restaurantName: string;
+  isDemo: boolean;
   pin: string;
   role: Role;
   onLock: (message: string | null) => void;
 }) {
-  const [includeSample, setIncludeSample] = useState(true);
+  const [includeSample, setIncludeSample] = useState(isDemo);
   const [data, setData] = useState<InsightsResponse | null>(null);
   // A real (non-connection) error; connection blips show the pill instead.
   const [error, setError] = useState<string | null>(null);
   const { reconnecting, report } = useReconnecting();
   // The toggle can change while a request is in flight; only the latest choice may win.
-  const wantSample = useRef(true);
+  const wantSample = useRef(isDemo);
 
   async function load() {
     const sample = wantSample.current;
@@ -92,7 +98,7 @@ function InsightsDashboard({
             <p className="text-sky 2xl:text-lg">{restaurantName} · last 7 days</p>
             <SignedInAs role={role} onSwitch={() => onLock(null)} />
           </div>
-          <SampleToggle on={includeSample} onToggle={toggleSample} />
+          {isDemo && <SampleToggle on={includeSample} onToggle={toggleSample} />}
         </div>
       </header>
 
@@ -107,7 +113,7 @@ function InsightsDashboard({
           <InsightsSkeleton />
         ) : (
           <div className={cn("flex flex-col gap-6 transition-opacity duration-200", updating && "opacity-60")} aria-busy={updating}>
-            <Headline insights={insights} />
+            {!isDemo && insights.parties < ENOUGH_PARTIES ? <NotEnoughYet parties={insights.parties} /> : <Headline insights={insights} />}
 
             <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4 2xl:gap-5">
               <StatCard
@@ -194,6 +200,20 @@ function SampleToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
         {on ? "Sample data + live data" : "Live data only"}
       </span>
     </div>
+  );
+}
+
+// A new restaurant with only a few parties: say so plainly instead of showing shaky numbers.
+function NotEnoughYet({ parties }: { parties: number }) {
+  return (
+    <section className="rounded-3xl bg-sea-tint p-6 shadow-soft sm:p-8">
+      <p className="font-display text-3xl font-extrabold text-navy sm:text-4xl">Not enough data yet</p>
+      <p className="mt-2 max-w-2xl text-ink">
+        {parties === 0 ? "No parties in the last 7 days yet." : `${parties} ${parties === 1 ? "party" : "parties"} in the last 7 days so far.`}{" "}
+        Your wait times, walkaways and lost revenue fill in here after about {ENOUGH_PARTIES} parties. Everything you see is your own
+        real line, never sample data.
+      </p>
+    </section>
   );
 }
 

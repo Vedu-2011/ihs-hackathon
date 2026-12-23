@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { FriendlyMessage, GuestScreen, LoadingBlocks } from "@/components/tabletime/guest-screen";
 import { InsightsView } from "@/components/tabletime/insights-dashboard";
 import { getRestaurant } from "@/lib/restaurant-store";
+import { DEMO_SLUG } from "@/lib/restaurants";
 
 export const metadata: Metadata = { title: "Owner insights" };
 
@@ -24,5 +25,5 @@ async function InsightsContent({ slug }: { slug: string }) {
       </GuestScreen>
     );
   }
-  return <InsightsView slug={slug} restaurantName={restaurant.name} />;
+  return <InsightsView slug={slug} restaurantName={restaurant.name} isDemo={slug === DEMO_SLUG} />;
 }

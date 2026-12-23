@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { FriendlyMessage, GuestScreen, LoadingBlocks } from "@/components/tabletime/guest-screen";
 import { HostDashboard } from "@/components/tabletime/host-dashboard";
 import { getRestaurant } from "@/lib/restaurant-store";
+import { DEMO_SLUG } from "@/lib/restaurants";
 
 export const metadata: Metadata = { title: "Host stand" };
 
@@ -24,5 +25,5 @@ async function HostContent({ slug }: { slug: string }) {
       </GuestScreen>
     );
   }
-  return <HostDashboard slug={slug} restaurantName={restaurant.name} />;
+  return <HostDashboard slug={slug} restaurantName={restaurant.name} isDemo={slug === DEMO_SLUG} />;
 }
