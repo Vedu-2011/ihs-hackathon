@@ -306,13 +306,13 @@ function Dashboard({
       {/* Navy top bar: who/where plus tonight's numbers, readable from the back of a room. */}
       <header className="bg-linear-to-br from-navy to-navy-deep">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pt-6 pb-7 sm:px-6 2xl:max-w-[1600px] 2xl:pt-8 2xl:pb-9">
-          <div className="flex items-end justify-between gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-sm font-semibold tracking-wide text-coral uppercase 2xl:text-base">Host stand</p>
               <h1 className="text-3xl font-extrabold text-surface sm:text-4xl 2xl:text-5xl">{restaurantName}</h1>
               <SignedInAs role={role} onSwitch={() => onLock(null)} />
             </div>
-            <div className="flex shrink-0 flex-wrap justify-end gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
                 className="h-11 px-4 text-base"

@@ -71,7 +71,7 @@ export function TableFace({ table, plain = false, className }: { table: TableVie
       <Chairs count={Math.ceil(shown / 2)} className={chair} />
       <span
         className={cn(
-          "flex min-h-0 flex-1 flex-col items-center justify-center rounded-xl px-0.5 text-center transition-[background-color,box-shadow] duration-200",
+          "flex min-h-0 flex-1 flex-col items-center justify-center rounded-xl px-0.5 text-center transition-[background-color,color,box-shadow] duration-200",
           body,
           className,
         )}

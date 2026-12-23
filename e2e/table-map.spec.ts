@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { DEMO_PINS, enterPin, joinLine, openNewRestaurant } from "./helpers";
 
 const center = async (target: Locator) => {
@@ -13,6 +13,13 @@ async function drag(page: Page, from: Locator, to: { x: number; y: number }, dro
   await page.mouse.move((start.x + to.x) / 2, (start.y + to.y) / 2, { steps: 5 });
   await page.mouse.move(to.x, to.y, { steps: 5 });
   if (drop) await page.mouse.up();
+}
+
+// The join page sends a phone that is already in line back to its own spot, so every guest gets a fresh one.
+async function joinFromOwnPhone(browser: Browser, slug: string, name: string, size: number) {
+  const phone = await browser.newPage();
+  await joinLine(phone, slug, name, size);
+  await phone.close();
 }
 
 const partyChip = (page: Page, name: string) => page.getByLabel("Parties to seat").getByRole("button", { name });
@@ -31,8 +38,7 @@ test("a host seats guests by drag, by tap and by keyboard, and shapes the room",
   await expect(liveTable(host, 1)).toContainText("Free", { timeout: 10_000 });
   await noSidewaysScroll(host);
 
-  const guest = await browser.newPage();
-  for (const name of ["Dana", "Theo", "Rosa", "Lena"]) await joinLine(guest, spot.slug, name, 2);
+  for (const name of ["Dana", "Theo", "Rosa", "Lena"]) await joinFromOwnPhone(browser, spot.slug, name, 2);
   await expect(partyChip(host, "Lena")).toBeVisible({ timeout: 10_000 });
 
   // Drag.
@@ -139,9 +145,8 @@ test("demo: a finger drag from the list to the table that was just cleaned", asy
   await host.getByRole("button", { name: "Yes, reset" }).click();
   await expect(liveTable(host, 6)).toContainText("Cleaning");
 
-  const guest = await browser.newPage();
-  await joinLine(guest, "demo", "Priya", 3);
-  await joinLine(guest, "demo", "Marco", 7);
+  await joinFromOwnPhone(browser, "demo", "Priya", 3);
+  await joinFromOwnPhone(browser, "demo", "Marco", 7);
   const staff = await browser.newPage();
   await staff.goto("/staff/demo");
   await enterPin(staff, DEMO_PINS.staff);

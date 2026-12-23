@@ -159,7 +159,7 @@ export function FloorMap({
           }}
         />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-[15rem_1fr] lg:items-start lg:gap-5">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-5">
           <div className="flex min-w-0 flex-col gap-2">
             <div className="flex min-h-11 items-center justify-between gap-2">
               <p role="status" className="text-base text-ink 2xl:text-lg">
@@ -174,7 +174,7 @@ export function FloorMap({
             {/* Phone: a row you swipe sideways and drag down from. Desktop: a column you drag sideways from. */}
             <ul
               aria-label="Parties to seat"
-              className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-1 sm:px-1 lg:max-h-[26rem] lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto"
+              className="-mx-4 -my-2 flex gap-2 overflow-x-auto px-4 pt-3 pb-5 lg:max-h-[27rem] lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto"
             >
               {parties.map((p) => (
                 <li key={p.id} className="shrink-0">
@@ -186,7 +186,7 @@ export function FloorMap({
                     onPointerDown={(e) => begin(e, p.id)}
                     onClick={(e) => !justDragged() && pick(p, e.detail === 0)}
                     className={cn(
-                      "flex min-h-13 w-full cursor-grab touch-pan-x flex-col items-start justify-center rounded-xl bg-surface px-4 py-1.5 text-left text-navy shadow-soft transition-[background-color,color,opacity] duration-150 select-none [-webkit-touch-callout:none] disabled:opacity-50 lg:touch-pan-y",
+                      "flex min-h-13 w-full cursor-grab [touch-action:pan-x] flex-col items-start justify-center rounded-xl bg-surface px-4 py-1.5 text-left text-navy shadow-soft transition-[background-color,color,opacity] duration-150 select-none [-webkit-touch-callout:none] disabled:opacity-50 lg:[touch-action:pan-y]",
                       pickedId === p.id && "bg-coral",
                       drag?.partyId === p.id && "opacity-40",
                     )}

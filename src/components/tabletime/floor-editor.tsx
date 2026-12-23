@@ -145,7 +145,7 @@ export function FloorEditor({
   }
 
   return (
-    <div className="grid gap-3 lg:grid-cols-[15rem_1fr] lg:items-start lg:gap-5">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-5">
       <div className="flex flex-col gap-3">
         <p className="text-base text-ink 2xl:text-lg">Drag tables to match your room. Or tap one, then tap an empty spot or use the arrows.</p>
         <div className="flex items-center gap-2" role="group" aria-label={chosen ? `Move Table ${chosen.number}` : "Move a table"}>
