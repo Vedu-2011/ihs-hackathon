@@ -408,7 +408,12 @@ export async function savePushTarget(slug: string, id: string, target: PushTarge
   };
   const before = await problem();
   if (before) return before;
-  await getBackend().setJson(pushKey(id), target, PUSH_TARGET_TTL_SECONDS);
+  try {
+    await getBackend().setJson(pushKey(id), target, PUSH_TARGET_TTL_SECONDS);
+  } catch {
+    // A new error on purpose: Upstash's own message repeats the command, address included, into the logs.
+    throw new Error("Couldn't save a push address.");
+  }
   const after = await problem();
   if (after) await dropPushTargets([id]);
   return after ?? "saved";

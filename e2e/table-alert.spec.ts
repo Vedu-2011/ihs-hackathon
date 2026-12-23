@@ -14,11 +14,13 @@ async function fakePush(page: Page, permission: "granted" | "denied" | "default"
     if (sessionStorage.getItem("granted")) current = "granted";
     if (answer === "granted") sessionStorage.setItem("granted", "1");
     PushManager.prototype.getSubscription = async () => null;
-    PushManager.prototype.subscribe = async () =>
-      ({
+    PushManager.prototype.subscribe = async () => {
+      await new Promise((done) => setTimeout(done, 500));
+      return {
         endpoint: "https://fcm.googleapis.com/fcm/send/fake",
         keys: { p256dh: "B" + "A".repeat(86), auth: "A".repeat(22) },
-      }) as unknown as PushSubscription;
+      } as unknown as PushSubscription;
+    };
   }, permission);
 }
 
@@ -39,6 +41,19 @@ test("the guest turns the alert on with one tap, and it stays on after a reload"
   await expect(page.getByRole("heading", { name: "Alert is on" })).toBeVisible({ timeout: 10_000 });
   await page.getByRole("button", { name: "Español" }).click();
   await expect(page.getByRole("heading", { name: "Aviso activado" })).toBeVisible();
+});
+
+test("switching language while it's turning on still saves the new language", async ({ page }) => {
+  await fakePush(page, "granted");
+  const saved: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/alert")) saved.push(request.postDataJSON().language);
+  });
+  await joinLine(page, "demo", "Fay", 2);
+  await button(page).click();
+  await page.getByRole("button", { name: "Español" }).click();
+  await expect(page.getByRole("heading", { name: "Aviso activado" })).toBeVisible();
+  expect(saved.at(-1)).toBe("es");
 });
 
 test("a blocked alert says the page still chimes", async ({ page }) => {
@@ -78,6 +93,10 @@ test("iPhone in Safari gets the Home Screen steps, in both languages", async ({ 
   // The icon opens this guest's own page, not the home page.
   const href = await page.locator("link[rel=manifest]").getAttribute("href");
   const manifest = await (await page.request.get(href!)).json();
-  expect(manifest.start_url).toBe(new URL(page.url()).pathname);
+  expect(manifest.start_url).toBe(`${new URL(page.url()).pathname}?lang=es`);
+  // The icon has none of Safari's cookies, so the language comes from its link.
+  const icon = await (await browser.newContext({ viewport: info.project.use.viewport })).newPage();
+  await icon.goto(manifest.start_url);
+  await expect(icon.getByRole("button", { name: "Ya no puedo esperar" })).toBeVisible({ timeout: 10_000 });
   expect((await page.request.get(manifest.icons[0].src)).headers()["content-type"]).toBe("image/png");
 });

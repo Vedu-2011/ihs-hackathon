@@ -5,6 +5,7 @@ import { createECDH } from "node:crypto";
 import { after } from "next/server";
 import { sendNotification } from "web-push";
 import { GUEST_TEXT } from "./i18n/guest-text";
+import { statusUrl } from "./status-links";
 import { takePushTarget, type PushTarget } from "./store";
 
 const base64url = (text: string) => (/^[\w-]+$/.test(text) ? Buffer.from(text, "base64url") : null);
@@ -92,7 +93,7 @@ export async function sendTableReady(ready: Ready): Promise<"sent" | "none" | "g
       title: t.ready.title,
       body: t.alert.push(ready.restaurantName, ready.tableNumber),
       lang: target.language,
-      url: `/r/${ready.slug}/status/${ready.partyId}`,
+      url: statusUrl(ready.slug, ready.partyId, target.language),
     });
     for (let attempt = 1; ; attempt++) {
       try {

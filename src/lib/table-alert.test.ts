@@ -49,7 +49,9 @@ async function freeTable() {
 const newParty = () => store.createParty(SLUG, "Test", 2, 6);
 const turnOn = (id: string, language = "en", sub: unknown = subscription) =>
   call(alertRoute, id, { subscription: sub, language });
-const failure = (statusCode?: number) => Object.assign(new Error("push failed"), { statusCode });
+const failure = (statusCode?: number) => 
+  // The real error carries the address too.
+  Object.assign(new Error("push failed"), { statusCode, endpoint: subscription.endpoint });
 
 beforeEach(async () => {
   vi.stubEnv("HOST_PIN", "713206");
@@ -158,7 +160,7 @@ describe("turning the alert on", () => {
   it("gives the Home Screen icon this guest's own page", async () => {
     const answer = await call(manifestRoute, "abc");
     expect(answer.headers.get("content-type")).toContain("application/manifest+json");
-    expect(await answer.json()).toMatchObject({ start_url: "/r/demo/status/abc", display: "standalone" });
+    expect(await answer.json()).toMatchObject({ start_url: "/r/demo/status/abc?lang=en", display: "standalone" });
   });
 });
 
@@ -194,7 +196,7 @@ describe("sending on notify", () => {
     expect(JSON.parse(payload)).toMatchObject({
       title: "¡Tu mesa está lista!",
       body: expect.stringMatching(/Mesa \d+/),
-      url: `/r/demo/status/${party.id}`,
+      url: `/r/demo/status/${party.id}?lang=es`,
     });
     expect(payload).not.toContain("Zelda");
     expect(options).toMatchObject({ urgency: "high", timeout: 5000 });
@@ -239,4 +241,31 @@ describe("sending on notify", () => {
     expect(await sendTableReady(ready)).toBe("none");
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(SECRET);
   });
+});
+
+// Upstash puts the whole failed command into its error, and safely() logs errors.
+it("never logs the address when Redis refuses to save it", async () => {
+  vi.resetModules();
+  vi.stubEnv("KV_REST_API_URL", "https://redis.invalid");
+  vi.stubEnv("KV_REST_API_TOKEN", "test");
+  const party = { id: "abc", restaurantSlug: SLUG, status: "waiting" };
+  const seen: string[] = [];
+  vi.stubGlobal("fetch", async (url: string | URL, init: { body: string }) => {
+    seen.push(init.body);
+    if (init.body.includes(SECRET)) return Response.json({ error: "ERR storage limit" }, { status: 400 });
+    const answer = { result: JSON.stringify(party) };
+    return Response.json(String(url).endsWith("/pipeline") ? JSON.parse(init.body).map(() => answer) : answer);
+  });
+  try {
+    const { POST } = await import("@/app/api/r/[slug]/parties/[id]/alert/route");
+    const answer = await call(POST, party.id, { subscription, language: "en" });
+    expect(answer.status).toBe(500);
+    expect(seen.some((body) => body.includes(SECRET))).toBe(true);
+    const logged = vi.mocked(console.error).mock.calls.flat().map((x) => (x instanceof Error ? `${x.message} ${x.stack}` : String(x)));
+    expect(logged.length).toBeGreaterThan(0);
+    expect(logged.join("\n")).not.toContain(SECRET);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  }
 });

@@ -1,9 +1,10 @@
 "use client";
 
 import { BellRing, Check } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { alertSupport, alertWasOn, turnOnAlert } from "@/lib/table-alert";
+import { manifestUrl } from "@/lib/status-links";
 import { useGuestLanguage } from "./guest-language";
 
 // "hidden" = alerts aren't set up on this server, or we don't know yet what this phone can do.
@@ -13,27 +14,43 @@ export function useTableAlert(slug: string, partyId: string, pushKey: string | n
   const { language } = useGuestLanguage();
   const [state, setState] = useState<State>("hidden");
 
+  const wanted = useRef(language);
+  const busy = useRef(false);
+
+  // One at a time, and again if the guest switched language meanwhile, so the last choice is the
+  // one the server keeps.
+  const send = useCallback(async () => {
+    if (!pushKey || busy.current) return;
+    busy.current = true;
+    let sent = wanted.current;
+    let result = await turnOnAlert(slug, partyId, pushKey, sent);
+    while (result === "on" && wanted.current !== sent) {
+      sent = wanted.current;
+      result = await turnOnAlert(slug, partyId, pushKey, sent);
+    }
+    busy.current = false;
+    setState(result);
+  }, [slug, partyId, pushKey]);
+
   // After a reload or a language switch, send the subscription again: the alert then speaks the
   // guest's language, and "Alert is on" is only shown when the server really has it.
   useEffect(() => {
     if (!pushKey) return;
-    let stale = false;
-    async function check(key: string) {
-      const next = alertWasOn(partyId) ? await turnOnAlert(slug, partyId, key, language) : alertSupport();
+    wanted.current = language;
+    document.querySelector("link[rel=manifest]")?.setAttribute("href", manifestUrl(slug, partyId, language));
+    async function check() {
+      if (alertWasOn(partyId)) return send();
+      const support = alertSupport();
       // A plain language switch must not fold the iPhone steps or clear an error.
-      if (!stale) setState((now) => (next === "on" || next === "failed" || now === "hidden" ? next : now));
+      setState((now) => (now === "hidden" ? support : now));
     }
-    void check(pushKey);
-    return () => {
-      stale = true;
-    };
-  }, [slug, partyId, pushKey, language]);
+    void check();
+  }, [slug, partyId, pushKey, language, send]);
 
-  async function turnOn() {
-    if (!pushKey) return;
+  function turnOn() {
     if (state === "add-to-home") return setState("home-steps");
     setState("working");
-    setState(await turnOnAlert(slug, partyId, pushKey, language));
+    void send();
   }
 
   return { state, turnOn };

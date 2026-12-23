@@ -27,11 +27,11 @@ self.addEventListener("push", (event) => {
 // Tap: back to the guest's own page, reusing its tab if it's still open.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data.url, self.location.origin).href;
+  const url = new URL(event.notification.data.url, self.location.origin);
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((pages) => {
-      const open = pages.find((page) => page.url === url);
-      return open ? open.focus() : self.clients.openWindow(url);
+      const open = pages.find((page) => new URL(page.url).pathname === url.pathname);
+      return open ? open.focus() : self.clients.openWindow(url.href);
     }),
   );
 });

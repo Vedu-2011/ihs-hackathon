@@ -51,7 +51,8 @@ Measured Dec 22, 2026, production build, in-memory store, on a MacBook Pro.
 - **After:** one tap on "Alert me when my table is ready" and the alert arrives with the page closed. The
   browser's permission question only comes after that tap. English and Spanish.
 - **iPhone and iPad:** Apple only allows this from the Home Screen, so Safari guests see three short steps first,
-  and the page says why. The icon opens that guest's own spot in line.
+  and the page says why. The icon opens that guest's own spot in line,
+  in the language they picked.
 - **Alerts blocked or not supported:** the page says so, and that it still chimes while it's open.
 - **Privacy:** the phone's push address is saved under its own key, never on the party, and no API answer contains
   it. It is deleted when the alert is sent and when the party is seated, leaves, is removed or the demo is reset.
