@@ -30,7 +30,7 @@ You need [Node.js](https://nodejs.org) 22.13 or newer in version 22, or version 
 ```bash
 git clone https://github.com/Vedu-2011/ihs-hackathon.git
 cd ihs-hackathon
-npm install
+npm ci
 npm run dev
 ```
 
