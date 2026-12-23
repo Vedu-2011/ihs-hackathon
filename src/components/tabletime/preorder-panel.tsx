@@ -196,7 +196,7 @@ export function PreorderPanel({
         </span>
       </button>
 
-      {MENU_GROUPS.map((group) => (
+      {MENU_GROUPS.filter((group) => menu.some((m) => m.group === group)).map((group) => (
         <div key={group} className="flex flex-col gap-2">
           <h3 className="text-sm font-bold tracking-wide text-coral-deep uppercase">{t.order.groups[group]}</h3>
           <ul className="flex flex-col gap-2">

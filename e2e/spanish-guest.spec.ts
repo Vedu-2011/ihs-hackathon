@@ -23,7 +23,7 @@ test("a guest joins, orders, is called and is seated in Spanish; another leaves"
   const phone = await browser.newContext({ locale: "es-US", viewport: info.project.use.viewport });
   const guest = await phone.newPage();
   await guest.goto(`/r/${spot.slug}/join`);
-  await expect(guest.getByText(/^Espera actual:/)).toBeVisible({ timeout: 10_000 });
+  await expect(guest.getByText(/^Espera: /)).toBeVisible({ timeout: 10_000 });
   await expect(guest).toHaveTitle(/Únete a la fila|Unirse a la fila/);
   await expectSpanish(guest, own);
   await shot(guest, "1-join");
@@ -103,8 +103,20 @@ test("the switch changes the page, its lang and its title, and stays for the vis
   await expect(page.getByRole("heading", { name: "No encontramos el restaurante" })).toBeVisible();
   await page.getByRole("button", { name: "English" }).click();
   await expect(page.getByRole("heading", { name: "Restaurant not found" })).toBeVisible();
+});
 
-  // The host stand stays English.
+test("pages that are English only stay marked English after a guest picks Spanish", async ({ page }) => {
+  await page.goto("/");
+  const homeTitle = await page.title();
+  await page.getByRole("link", { name: "Try the demo" }).click();
+  await page.getByRole("button", { name: "Español" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  // Back inside the app (no reload): the page's language and title must be put back.
+  await page.goBack();
+  await expect(page.getByRole("link", { name: "Try the demo" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page).toHaveTitle(homeTitle);
+
   await page.goto("/host/demo");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await enterPin(page, "713206");

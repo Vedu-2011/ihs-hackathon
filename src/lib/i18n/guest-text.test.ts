@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest";
-import { PARTY_NOT_FOUND, RESTAURANT_NOT_FOUND, updateFailure } from "@/lib/api";
+import { describe, expect, it, vi } from "vitest";
+import { POST as preorderRoute } from "@/app/api/r/[slug]/parties/[id]/preorder/route";
+import { POST as joinRoute } from "@/app/api/r/[slug]/parties/route";
+import { PARTY_NOT_FOUND, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
+import { apiRequest } from "@/lib/client-api";
 import { MAX_PARTY_SIZE, NAME_MAX_LENGTH, validateJoin } from "@/lib/party";
 import { MAX_ITEM_QTY, MAX_LINE_ITEMS, validatePreorder } from "@/lib/preorder";
 import { MENU_GROUPS, type MenuItem } from "@/lib/restaurants";
+import { createParty, updatePartyStatus } from "@/lib/store";
 import { GUEST_TEXT, guestError } from "./guest-text";
 import { LANGUAGES, languageFromHeader, pickLanguage } from "./language";
 
@@ -100,6 +104,30 @@ describe("guestError", () => {
       expect(guestError(message!, "es"), message!).not.toBe(unknown);
       expect(guestError(message!, "en")).toBe(message);
     }
+  });
+
+  it("matches what the real routes and the connection wrapper answer", async () => {
+    const post = (body: string) => new Request("http://localhost/", { method: "POST", body });
+    const errorOf = async (response: Response) => ((await response.json()) as { error: string }).error;
+    const { errors } = GUEST_TEXT.en;
+
+    const badJoin = await joinRoute(post("not json"), { params: Promise.resolve({ slug: "demo" }) });
+    expect(await errorOf(badJoin)).toBe(errors.badJoin);
+
+    const party = await createParty("demo", "Alex", 2, 5);
+    await updatePartyStatus("demo", party.id, { status: "notified" }, "waiting");
+    const locked = await preorderRoute(post('{"items":[]}'), { params: Promise.resolve({ slug: "demo", id: party.id }) });
+    expect(await errorOf(locked)).toBe(errors.orderLocked);
+
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await errorOf(await safely(() => Promise.reject(new Error("boom"))))).toBe(errors.server);
+    quiet.mockRestore();
+
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("offline")));
+    expect(await apiRequest("/x")).toMatchObject({ error: errors.offline });
+    vi.stubGlobal("fetch", async () => new Response("oops", { status: 502 }));
+    expect(await apiRequest("/x")).toMatchObject({ error: errors.unknown });
+    vi.unstubAllGlobals();
   });
 
   it("never shows an unlisted English message on a Spanish page", () => {

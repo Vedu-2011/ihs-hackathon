@@ -27,3 +27,20 @@
 down the PINs, a 19-letter name, 3 table taps and 2 menu items. It is an estimate, not a stopwatch on a
 real owner. Rerun with `npm run build && HUMAN_PACE=1 npx playwright test human-pace`.
 Measured Dec 22, 2026, production build, in-memory store, on a MacBook Pro.
+
+## v2 C1 — guest pages in Spanish (Dec 23, 2026, branch v2-guest)
+
+- **Before:** every guest screen was English only, even on a phone set to Spanish.
+- **After:** joining, waiting, ordering, "table ready", seated, leaving and every error a guest can hit are in
+  English or Spanish. The first language comes from the phone's settings.
+- **A switch on every guest screen** ("Español" / "English"). The choice is a session cookie, so it stays for the
+  visit. The page's `lang` and title change with it. Host, staff and owner screens are still English only.
+- The restaurant's own name and menu show exactly as the restaurant wrote them.
+- **The Spanish is machine-translated.** A second AI pass edited it (9 of 91 strings changed). No Spanish
+  speaker has checked it yet.
+- All the words live in one typed file (`src/lib/i18n/guest-text.ts`): a missing Spanish line fails the type
+  check and the tests.
+- `e2e/spanish-guest.spec.ts` joins, orders, gets called, is seated and leaves in Spanish at 375 and 1440 px,
+  and fails if common English words show up.
+- If a guest page crashes, the guest gets a short message in both languages with a retry button (before: the
+  framework's default English error page). A menu group with no items no longer shows an empty heading.

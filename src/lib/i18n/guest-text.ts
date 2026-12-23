@@ -13,6 +13,7 @@ type Range = Pick<WaitRange, "low" | "high">;
 const en = {
   pageTitle: { join: "Join the line", status: "Your spot in line" },
   joinLine: "Join the line",
+  tryAgain: "Try again",
   partyOf: (n: number) => `Party of ${n}`,
   // The same words in the middle of a line: "Alex · party of 4".
   partyOfInline: (n: number) => `party of ${n}`,
@@ -157,29 +158,30 @@ function agoEs(sinceIso: string, now: number): string {
 const es: GuestText = {
   pageTitle: { join: "Únete a la fila", status: "Tu lugar en la fila" },
   joinLine: "Unirme a la fila",
-  partyOf: (n) => `Mesa para ${people(n)}`,
-  partyOfInline: (n) => `mesa para ${people(n)}`,
+  tryAgain: "Intentar de nuevo",
+  partyOf: people,
+  partyOfInline: people,
   waitRange: waitRangeEs,
 
   notFound: {
     title: "No encontramos el restaurante",
-    message: "No hay ninguna lista de espera en este enlace. Revisa el código QR o pregunta en la entrada.",
+    message: "No hay ninguna lista de espera en este enlace. Revisa el código QR o pregunta en la recepción.",
   },
 
   join: {
     intro: "Esta página te avisará cuando tu mesa esté lista.",
     nameLabel: "Tu nombre",
     namePlaceholder: "p. ej., Alex",
-    sizeLabel: "¿Cuántos son?",
-    joiningAs: "Vas a pedir",
-    currentWait: (range) => `Espera actual: ${waitRangeEs(range)}`,
+    sizeLabel: "¿Cuántas personas son?",
+    joiningAs: "Tu grupo:",
+    currentWait: (range) => `Espera: ${waitRangeEs(range)}`,
     partiesAhead: (n) =>
       n === 0 ? "No hay nadie antes que tú." : `Hay ${n} ${n === 1 ? "grupo" : "grupos"} antes que tú.`,
     checkingWait: "Consultando la espera actual…",
     joining: "Uniéndote…",
     alreadyInLine: "Ya estás en la fila",
     viewSpot: "Ver mi lugar",
-    joinAsOther: "Unirme con otro grupo",
+    joinAsOther: "Anotar a otro grupo",
   },
 
   status: {
@@ -213,7 +215,7 @@ const es: GuestText = {
   ready: {
     title: "¡Tu mesa está lista!",
     table: (n) => `Mesa ${n}`,
-    goToHost: "Pasa a la entrada, por favor",
+    goToHost: "Acércate a la recepción, por favor",
     notified: (sinceIso, now) => `Te avisamos ${sinceIso && now ? agoEs(sinceIso, now) : "hace un momento"}`,
     orderInKitchen: "Estamos preparando tu pedido",
   },
@@ -242,7 +244,7 @@ const es: GuestText = {
     removeOrder: "Quitar mi pedido",
     keepCurrent: "Dejar mi pedido como está",
     savedTitle: "Empezaremos a preparar tu pedido cuando tu mesa esté lista",
-    cookTime: (minutes) => `Tarda unos ${minutes} min desde que la cocina empieza.`,
+    cookTime: (minutes) => `Tarda ${minutes} min aprox. desde que la cocina empieza.`,
     canChange: "Puedes cambiarlo hasta entonces.",
     edit: "Cambiar pedido",
     cancel: "Cancelar pedido",
