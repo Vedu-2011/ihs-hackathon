@@ -1,0 +1,48 @@
+diff --git a/src/lib/restaurant-pins.test.ts b/src/lib/restaurant-pins.test.ts
+index 9d578c0..5b5f42a 100644
+--- a/src/lib/restaurant-pins.test.ts
++++ b/src/lib/restaurant-pins.test.ts
+@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
+ import { hashPin, makePins, pinMatches, roleForStoredPin, hashPins } from "./restaurant-pins";
+ 
+ describe("restaurant PINs", () => {
+-  it("makes three different 6-digit PINs", () => {
++  it("makes three different 8-digit PINs", () => {
+     for (let i = 0; i < 50; i++) {
+       const pins = makePins();
+       const values = Object.values(pins);
+       expect(new Set(values).size).toBe(3);
+-      for (const pin of values) expect(pin).toMatch(/^\d{6}$/);
++      for (const pin of values) expect(pin).toMatch(/^\d{8}$/);
+     }
+   });
+ 
+diff --git a/src/lib/restaurant-pins.ts b/src/lib/restaurant-pins.ts
+index 737ec8e..4656da2 100644
+--- a/src/lib/restaurant-pins.ts
++++ b/src/lib/restaurant-pins.ts
+@@ -1,4 +1,4 @@
+-// SERVER ONLY: PINs for restaurants made at /start. Three different random 6-digit PINs,
++// SERVER ONLY: PINs for restaurants made at /start. Three different random 8-digit PINs,
+ // stored only as salted scrypt hashes ("scrypt$<salt hex>$<hash hex>"). The demo's PINs stay
+ // the env vars (pins.ts).
+ 
+@@ -10,7 +10,8 @@ const scryptAsync = promisify(scrypt) as (password: string, salt: Buffer, keylen
+ 
+ const KEY_LENGTH = 32;
+ const SALT_BYTES = 16;
+-export const PIN_LENGTH = 6;
++export const PIN_LENGTH = 8;
++const PIN_SHAPE = /^\d{6}(\d{2})?$/; // restaurants opened before this keep their 6-digit PINs
+ const ROLES: Role[] = ["staff", "host", "owner"];
+ 
+ const randomPin = () => String(randomInt(0, 10 ** PIN_LENGTH)).padStart(PIN_LENGTH, "0");
+@@ -56,7 +57,7 @@ const matched = new Map<string, { role: Role; at: number }>();
+ 
+ // The role this PIN opens at this restaurant, or null. Checks only this restaurant's hashes.
+ export async function roleForStoredPin(slug: string, hashes: Record<Role, string>, pin: string): Promise<Role | null> {
+-  if (!new RegExp(`^\\d{${PIN_LENGTH}}$`).test(pin)) return null;
++  if (!PIN_SHAPE.test(pin)) return null;
+   const cacheKey = `${slug}|${pin}|${hashes.staff}|${hashes.host}|${hashes.owner}`;
+   const hit = matched.get(cacheKey);
+   if (hit && Date.now() - hit.at < CACHE_MS) return hit.role;

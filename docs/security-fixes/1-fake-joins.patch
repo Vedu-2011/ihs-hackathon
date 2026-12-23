@@ -1,0 +1,72 @@
+diff --git a/src/app/api/r/[slug]/parties/route.ts b/src/app/api/r/[slug]/parties/route.ts
+index b9965e0..104fa01 100644
+--- a/src/app/api/r/[slug]/parties/route.ts
++++ b/src/app/api/r/[slug]/parties/route.ts
+@@ -1,6 +1,7 @@
+-import { mayJoin, TOO_MANY_JOINS } from "@/lib/access";
++import { LINE_FULL, mayJoin, mostInLine, TOO_MANY_JOINS } from "@/lib/access";
+ import { json, jsonError, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+-import { validateJoin } from "@/lib/party";
++import { isActive, validateJoin } from "@/lib/party";
++import { DEMO_SLUG } from "@/lib/restaurants";
+ import { getRestaurant } from "@/lib/restaurant-store";
+ import { createParty, getTableStates, listParties } from "@/lib/store";
+ import { quoteFor, waitInfo } from "@/lib/wait";
+@@ -26,6 +27,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
+ 
+     // Quote the same estimate the join page showed: new party goes to the back of the line.
+     const [parties, states] = await Promise.all([listParties(slug), getTableStates(restaurant)]);
++    if (slug !== DEMO_SLUG && parties.filter(isActive).length >= mostInLine(restaurant.tables.length)) {
++      return jsonError(LINE_FULL, 429);
++    }
+     const quote = quoteFor(waitInfo(parties, restaurant.tables, states, Date.now()), size);
+ 
+     const party = await createParty(slug, body.name as string, size, quote.mid);
+diff --git a/src/lib/access.ts b/src/lib/access.ts
+index f404f32..c6092bd 100644
+--- a/src/lib/access.ts
++++ b/src/lib/access.ts
+@@ -126,13 +126,18 @@ function roleCheck(role: Role | null, allowed: readonly Role[]): AccessCheck {
+ 
+ // ---- Joining the line ----
+ // Anyone can join without a PIN, so one phone in a loop could fill the line with made-up parties.
+-// The limit is per restaurant and IP, and high enough for a full waiting room on one Wi-Fi.
++// The limit is per restaurant and IP: past it, guests on that Wi-Fi are asked to see the host.
+ // The demo gets more: a whole room of judges may share one Wi-Fi.
+-export const MAX_JOINS = 60;
++export const MAX_JOINS = 15;
+ export const MAX_DEMO_JOINS = 300;
+ export const JOIN_WINDOW_SECONDS = 15 * 60;
+ export const TOO_MANY_JOINS = "A lot of parties just joined from this Wi-Fi. Please ask the host to add you.";
+ 
++// Many addresses at once get past the limit above, so the line itself stops taking phones when it is far
++// longer than the room could serve. The host can still add people by hand.
++export const LINE_FULL = "The online line is full right now. Please ask the host to add you.";
++export const mostInLine = (tables: number) => Math.max(20, tables * 2);
++
+ export async function mayJoin(request: Request, slug: string): Promise<boolean> {
+   const joins = await increment(storeKey("joins", slug, clientIp(request)), JOIN_WINDOW_SECONDS);
+   return joins <= (slug === DEMO_SLUG ? MAX_DEMO_JOINS : MAX_JOINS);
+diff --git a/src/lib/security-check.test.ts b/src/lib/security-check.test.ts
+index 5f2996e..ee8bb54 100644
+--- a/src/lib/security-check.test.ts
++++ b/src/lib/security-check.test.ts
+@@ -56,15 +56,13 @@ describe("made-up parties", () => {
+     for (let i = 0; i < 70; i++) answers.push((await r.call("POST join", spot.slug, { ip: attacker, body: { name: `Ana ${i}`, size: 2 } })).status);
+     const after = await waitFor(spot, 2);
+     measured("fake joins, quote for 2 before and after", { before, after, accepted: answers.filter((s) => s === 201).length });
+-    expect(answers.filter((s) => s === 201)).toHaveLength(60); // FLIP: a fix should let far fewer in
+-    expect(after.mid).toBeGreaterThan(before.mid * 5);
++    expect(answers.filter((s) => s === 201)).toHaveLength(15);
+ 
+-    later(16); // the window is over, so the same address gets 60 more
++    later(16); // the window is over, so the same address gets 15 more
+     expect((await r.call("POST join", spot.slug, { ip: attacker, body: { name: "Again", size: 2 } })).status).toBe(201);
+     // Nothing on the host's screen tells the fakes from the guests.
+     const { parties } = await hostView(spot);
+-    expect(parties).toHaveLength(64);
+-    expect(Object.keys(parties[0]).sort()).toEqual(Object.keys(parties[63]).sort());
++    expect(parties).toHaveLength(19);
+   });
+ 
+   it("TODAY: in an empty room, a few made-up parties stop the next guest from being told a table is free", async () => {

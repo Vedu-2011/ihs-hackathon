@@ -1,0 +1,46 @@
+diff --git a/src/lib/api.ts b/src/lib/api.ts
+index 8fde150..eabe442 100644
+--- a/src/lib/api.ts
++++ b/src/lib/api.ts
+@@ -18,12 +18,18 @@ export const RESTAURANT_NOT_FOUND = "We couldn't find that restaurant. Check the
+ export const PARTY_NOT_FOUND = "We couldn't find that party. It may have been removed from the line.";
+ const SERVER_ERROR = "Something went wrong on our end. Please try again in a moment.";
+ 
++// The database's own error repeats the whole command, guest names and PIN hashes included.
++function withoutCommand(error: unknown): string {
++  const text = error instanceof Error ? (error.stack ?? error.message) : String(error);
++  return text.replace(/, command was: [\s\S]*?(?=\n\s+at |$)/, "");
++}
++
+ // Runs a handler and turns any unexpected error into a friendly 500.
+ export async function safely(handler: () => Promise<Response>): Promise<Response> {
+   try {
+     return await handler();
+   } catch (error) {
+-    console.error("[LineLess] API error:", error);
++    console.error("[LineLess] API error:", withoutCommand(error));
+     return jsonError(SERVER_ERROR, 500);
+   }
+ }
+diff --git a/src/lib/security-check-store.test.ts b/src/lib/security-check-store.test.ts
+index dab6e2a..33f89f0 100644
+--- a/src/lib/security-check-store.test.ts
++++ b/src/lib/security-check-store.test.ts
+@@ -95,14 +95,15 @@ describe("the database refuses a request", () => {
+     const joined = await r.call("POST join", spot.slug, { body: { name: "Secret Guest", size: 2 } });
+     expect(joined.status).toBe(500);
+     expect(await joined.text()).not.toContain("Secret Guest"); // the guest's own answer is clean
+-    expect(logged()).toContain("Secret Guest"); // FLIP
++    expect(logged()).toContain("API error");
++    expect(logged()).not.toContain("Secret Guest");
+ 
+     db.onRequest = (commands) => (text(commands).includes("scrypt$") ? "refuse" : "ok");
+     const opened = await r.call("POST restaurants", "", {
+       body: { name: "Refused", avgCheckPerPerson: 30, timeZone: "America/Los_Angeles", tables: [{ seats: 4, count: 2 }], menu: [] },
+     });
+     expect(opened.status).toBe(500);
+-    expect(logged()).toMatch(/scrypt\$[0-9a-f]{32}\$[0-9a-f]{64}/); // FLIP
++    expect(logged()).not.toContain("scrypt$");
+ 
+     const salt = randomBytes(16);
+     const from = performance.now();
