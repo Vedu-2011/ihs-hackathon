@@ -1,0 +1,89 @@
+# What was tested, and what wasn't
+
+Dec 23, 2026, branches `v2-guest` and `v2-app`. Everything ran on one Mac against a **local** server or the route handlers
+themselves, with the in-memory store. The live site and the live database were never touched.
+
+## Simulated load: 50 restaurants at once
+
+The guests are a script, not people, and the server is one local process. This checks that restaurants never mix.
+It says nothing about how many real guests the live site can take.
+
+Every made-up restaurant puts its own marker in its name, menu and guests' names. Every answer is searched for any
+other restaurant's marker, for PIN hashes and for push addresses.
+
+| | Over HTTP, production build | Route handlers, push service faked |
+| --- | --- | --- |
+| Restaurants / guests | 50 / 400 | 50 / 400 |
+| Requests, every answer searched | 22,950 | not counted here |
+| Wrong-restaurant PIN tries | 600 | 300 |
+| Guests opened through another restaurant | 19,600 | same checks |
+| Host or guest actions on another restaurant's party | 450 | same checks |
+| Pages searched | 70 | none |
+| Alerts sent | none | 50, each to the right made-up phone with the right restaurant |
+| **Things that crossed over** | **0** | **0** |
+
+Most requests in flight at one moment: 400. To make sure the test can fail, I broke the restaurant check on
+purpose once: the test caught it.
+
+## Attacks and odd moments
+
+`src/lib/break-it.test.ts` (route handlers) and `e2e/break-it.spec.ts` (browser, 375 and 1440 px).
+
+| What was tried | What happens |
+| --- | --- |
+| Guessing PINs in a loop, one at a time or 40 at once | 10 are checked, the rest get "wait 15 minutes" |
+| A staff tablet guessing the owner PIN, signing in again for more tries | **Was a hole. Fixed**: 10 tries, however often it signs in |
+| Using an owner's sign-in left on a shared tablet to find the owner PIN | Closed too: after 10 wrong PINs that sign-in stops answering. A reviewer found this in my first fix |
+| 30 requests at once from a signed-in tablet with the right PIN | **Was wrongly locked out. Fixed** |
+| One phone joining in a loop | **Had no limit. Fixed**: 60 joins per restaurant and Wi-Fi in 15 minutes, then "ask the host to add you" (300 on the demo) |
+| Script tags in restaurant, guest and menu names | Shown as text, never run |
+| Names made of invisible characters, or that flip the text around them | **Were accepted. Fixed**: refused, or cleaned |
+| Names in Spanish, Chinese, Hebrew, Hindi and Persian, and emoji | Kept as typed |
+| Names of a million letters, numbers instead of names, broken JSON | A friendly 400 |
+| Menus of 50,000 items, prices like 1e99, a billion tables | A friendly 400 |
+| Odd ids in links and requests (`__proto__`, `../../queue`, 5,000 letters, emoji) | "Not found", never a crash |
+| Four hosts giving one table to four parties at the same moment | Exactly one party gets it |
+| Double taps on Join, Notify, Seated and Leave | Counted once |
+| Removing a table held for a guest who already left | **Was refused forever. Fixed** |
+| Owner removes a table in the same moment a guest is told to go there | **The guest could never be seated. Fixed**: any free table works |
+| Guest closes the tab, gets called, scans the code again | Finds their own spot, and "Your table is ready!" |
+
+What answers give away: a guest's answers never name another guest. No answer has a PIN hash or a push address.
+Without a PIN, the staff screens' data is only an error message. A new restaurant's PINs are shown once, when it opens.
+
+## Not tested
+
+- **Real load on the live site.** Not tried on purpose.
+- **A real Redis.** None was installed here. A reviewer ran the real Redis client and its scripts against a stand-in server, and
+  `src/lib/november-data.test.ts` reads November's saved keys through the same code. Neither is a real Redis.
+- **A real push since the Next.js update.** The two real ones (0.6 and 1.4 seconds) ran on 16.4.3. The browser tests use a stand-in.
+- **Real phones**, and alerts on real iPhones or Android phones.
+- **Attacks from many addresses at once.** Limits count per address, so a large network of machines gets more
+  tries. A blind guess is right about 1 time in 333,000 (three 6-digit PINs). A tablet that is signed in can get
+  10 tries as itself and 10 more as a stranger every 15 minutes.
+- **Vercel's own handling of the visitor's address**, which the limits rely on.
+- **Known small gaps, not fixed:** hidden characters placed right after a black flag emoji are kept. If the owner
+  removes a free table in the same instant a host seats someone there, the table can vanish from the map while the
+  party stays seated. Ten wrong PINs on one signed-in tablet lock that tablet for up to 15 minutes.
+- A phone that loses signal right after tapping Join can end up in line twice. The host can remove the extra one.
+
+## Results of the last full run
+
+Dec 23, 2026, on the code of commit `500a165` (Next.js 16.4.5). Type check and lint passed. Two builds from clean both passed the first time. Unit and route tests: 431 passed.
+Browser tests, old demo flow included: 53 passed, none failed, 3 skipped.
+
+- **1440 px:** 27 passed, 1 skipped.
+- **375 px:** 26 passed, 2 skipped.
+
+One browser test isn't fully steady. In an earlier run (commit `559664b`, 427 unit tests), the second push in
+`service-worker.spec.ts` at 375 px didn't show within 5 seconds while the Mac was very busy. Run again by itself it passed
+10 out of 10. I don't know the exact cause.
+
+Skipped on purpose: the person's-pace timing (both sizes) and the 50-restaurant run at 375 px (it ran at 1440).
+
+## Run it again
+
+```bash
+npm test
+npm run build && E2E_PORT=3141 npx playwright test
+```

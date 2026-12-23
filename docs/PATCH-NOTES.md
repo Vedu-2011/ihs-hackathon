@@ -1,0 +1,143 @@
+# LineLess patch notes: v1 (Nov 4, 2026) to v2 (this week)
+
+**Where it stood at kickoff:** commit [`6d1dd4b`](https://github.com/Vedu-2011/ihs-hackathon/commit/6d1dd4b), Nov 4, 2026. One made-up restaurant, White Crab, was written into the
+code. Any other link said "Restaurant not found". The first v2 commit is [`947fc05`](https://github.com/Vedu-2011/ihs-hackathon/commit/947fc05), Dec 22, 2026. Nothing was committed
+in between.
+
+**The short version**
+
+| | Before | After |
+| --- | --- | --- |
+| Who can use it | One made-up restaurant | Any restaurant can open its own line at `/start` |
+| Seating guests | Take the suggested table, or pick from a list | Drag the party onto a map of the room, or tap, or use the keyboard |
+| Guest's language | English only | English or Spanish, picked from the phone |
+| "Table ready" | A chime, only while the page is open | An alert that arrives with the page closed (tested on a Mac, not on a phone yet) |
+| Trying it out | Type a name first | One tap on the home page |
+| Staff PINs | One set, for the demo | Three per restaurant, stored scrambled, with a limit on wrong tries |
+| Automated tests | 200 | 431, plus browser tests at phone and laptop size |
+
+The old demo still works, with the same PINs.
+
+## 1. Any restaurant can open its own line
+
+- **Opening a line.** Before: a new restaurant needed a code change. After: `/start` asks for a name, your tables and
+  an optional short menu, then opens the line. [`763a64a`](https://github.com/Vedu-2011/ihs-hackathon/commit/763a64a) [`8830ec0`](https://github.com/Vedu-2011/ihs-hackathon/commit/8830ec0)
+- **QR sign.** Before: a QR code on the screen only. After: a one-page sign with the restaurant's name and its QR code. [`763a64a`](https://github.com/Vedu-2011/ihs-hackathon/commit/763a64a)
+- **PINs.** Before: one set of PINs for the whole app. After: each restaurant gets its own host, staff and owner PIN,
+  shown once and stored only as salted hashes. One restaurant's PIN never opens another. [`12e24bd`](https://github.com/Vedu-2011/ihs-hackathon/commit/12e24bd)
+- **Wrong PINs.** Before: no limit on guesses. After: 10 wrong tries, then a 15-minute wait. Guests on the same Wi-Fi
+  can't lock out a tablet that is already signed in. The public demo has no limit, on purpose. [`12e24bd`](https://github.com/Vedu-2011/ihs-hackathon/commit/12e24bd) [`25ba4f2`](https://github.com/Vedu-2011/ihs-hackathon/commit/25ba4f2) [`32e053b`](https://github.com/Vedu-2011/ihs-hackathon/commit/32e053b) [`fe1dd5d`](https://github.com/Vedu-2011/ihs-hackathon/commit/fe1dd5d)
+- **Empty means empty.** Before: the owner page opened on a made-up sample week. After: a new restaurant sees "Not enough
+  data yet" until about 10 parties. Sample tools only work on the demo. [`b1354c9`](https://github.com/Vedu-2011/ihs-hackathon/commit/b1354c9)
+- **Changing things later.** Before: tables and menu lived in the code. After: the owner edits the name, tables, menu,
+  spend per guest and time zone. A table with guests at it can't be removed. [`2b27fe8`](https://github.com/Vedu-2011/ihs-hackathon/commit/2b27fe8)
+
+**Setup time, measured Dec 23, 2026** (from opening `/start` to ticking "I wrote down my PINs"):
+
+| A script did it | 375 px phone | 1440 px laptop |
+| --- | --- | --- |
+| At a person's pace | 38.7 s | 38.1 s |
+| As fast as it could (Dec 22) | 0.6 s | 0.8 s |
+
+"A person's pace" means typing 5 keys a second, 3 seconds to read each screen, 1 second for each extra tap and 15 seconds
+to write down the PINs, with a 25-character name, 3 table taps and 2 menu items. Two earlier rounds took 38.4 s and
+38.4 s, then 39.4 s and 38.0 s. The middle of all six is 38.4 s. It is an estimate. No restaurant owner has been timed. Run it again:
+`npm run build && HUMAN_PACE=1 npx playwright test human-pace`.
+
+## 2. The host seats people on a map of the room
+
+- **Live room.** Before: a strip of table tiles. After: every table stands where it is in the room, marked Free, Seated,
+  Cleaning or Held in words and color. [`2644c41`](https://github.com/Vedu-2011/ihs-hackathon/commit/2644c41) [`9bf8a21`](https://github.com/Vedu-2011/ihs-hackathon/commit/9bf8a21) [`37b60d7`](https://github.com/Vedu-2011/ihs-hackathon/commit/37b60d7)
+- **Seating.** Before: take the suggested table, or choose one from a list. After: drag the party onto a free table, then pick "Seat them now" or
+  "Tell them it's ready and hold it". Tables that don't fit fade, and a wrong drop says why. [`9bf8a21`](https://github.com/Vedu-2011/ihs-hackathon/commit/9bf8a21) [`37b60d7`](https://github.com/Vedu-2011/ihs-hackathon/commit/37b60d7)
+- **No dragging needed.** The same thing works by tapping the party and then the table, or with only the keyboard. [`37b60d7`](https://github.com/Vedu-2011/ihs-hackathon/commit/37b60d7)
+- **Shaping the room.** Before: no layout at all. After: drag tables into place on a grid. Tables can't overlap, and
+  "Tidy rows" starts over. [`2644c41`](https://github.com/Vedu-2011/ihs-hackathon/commit/2644c41) [`9bf8a21`](https://github.com/Vedu-2011/ihs-hackathon/commit/9bf8a21)
+- **Two hosts at once.** November already stopped two hosts from promising one table to two parties. New: a late "Seat"
+  can't take a promised table, and if someone else saved the room first, you choose which room to keep. [`6116ff7`](https://github.com/Vedu-2011/ihs-hackathon/commit/6116ff7) [`b982823`](https://github.com/Vedu-2011/ihs-hackathon/commit/b982823)
+- **On a phone.** Before: the host stand's top bar ran off a 375 px screen. After: it fits. [`37b60d7`](https://github.com/Vedu-2011/ihs-hackathon/commit/37b60d7)
+
+## 3. Guests can use it in Spanish
+
+- **Language.** Before: English only, even on a phone set to Spanish. After: joining, waiting, ordering, "table ready",
+  leaving and the error messages are in English or Spanish, picked from the phone's settings. [`7442adb`](https://github.com/Vedu-2011/ihs-hackathon/commit/7442adb) [`6d0c296`](https://github.com/Vedu-2011/ihs-hackathon/commit/6d0c296)
+- **A switch on every guest screen.** The choice stays for the visit. [`6d0c296`](https://github.com/Vedu-2011/ihs-hackathon/commit/6d0c296)
+- **A crash screen people can read.** Before: the framework's default English error page. After: a short message in both
+  languages with a retry button. [`7cdfae6`](https://github.com/Vedu-2011/ihs-hackathon/commit/7cdfae6)
+- **Limits.** The Spanish is machine-translated and no Spanish speaker has checked it yet. The restaurant's own menu
+  shows as the restaurant wrote it. Host, staff and owner screens are in English only.
+
+## 4. "Your table is ready" reaches a closed page
+
+- **The alert.** Before: the guest had to keep the page open to hear a chime. After: one tap on "Alert me when my table
+  is ready", and the alert comes through the browser's own notifications. [`86fe350`](https://github.com/Vedu-2011/ihs-hackathon/commit/86fe350) [`571d3fa`](https://github.com/Vedu-2011/ihs-hackathon/commit/571d3fa)
+- **iPhone.** Apple only allows this after the page is added to the Home Screen. Safari guests see the three steps, and
+  the page says why. If alerts are blocked, the page says so and still chimes while it is open. [`571d3fa`](https://github.com/Vedu-2011/ihs-hackathon/commit/571d3fa)
+- **Privacy.** The phone's push address is kept apart from the party, never appears in an answer from the server, and is
+  deleted once the alert is sent or the party is gone. [`86fe350`](https://github.com/Vedu-2011/ihs-hackathon/commit/86fe350) [`f7834ec`](https://github.com/Vedu-2011/ihs-hackathon/commit/f7834ec) [`0d39e19`](https://github.com/Vedu-2011/ihs-hackathon/commit/0d39e19)
+- **The host never waits for it.** The alert goes out after the host's screen has its answer. [`86fe350`](https://github.com/Vedu-2011/ihs-hackathon/commit/86fe350)
+
+**Checked with a real push, Dec 23, 2026.** On a Mac, in Chromium: alert turned on, page closed, then a script sent the
+same Notify request the host stand sends. The notification arrived 0.6 seconds later, with the browser running unseen. That is one run. Turning the alert on took 31 seconds in it, because the
+browser's first sign-up with Google's push service failed and it tried again by itself. **Real iPhones and Android phones
+have not been tested yet.**
+
+**A second one, filmed for the video the same day.** This time a script tapped "Tell them it's ready and hold it" on the host screen. It showed
+1.4 seconds after the tap, with every LineLess page closed. Filming also found a bug: Google now gives some browsers a push address on
+a second host, `jmt17.google.com`, and the server refused it, so those guests saw the alert fail. Fixed in [`49d5e09`](https://github.com/Vedu-2011/ihs-hackathon/commit/49d5e09).
+
+## 5. A new look, and one tap to try it
+
+- **Trying it.** Before: you had to type a name to see anything. After: "Join the sample line" on the home page puts you in
+  line at White Crab, the made-up demo restaurant, with one tap. The pages say it is a sample. [`781af54`](https://github.com/Vedu-2011/ihs-hackathon/commit/781af54)
+- **Home page.** Before: a headline, a QR card, two buttons and three feature cards. After: one line, one button and the
+  same room map the host uses. [`781af54`](https://github.com/Vedu-2011/ihs-hackathon/commit/781af54) [`bcd0cea`](https://github.com/Vedu-2011/ihs-hackathon/commit/bcd0cea)
+- **Every other screen.** Before: a mix of pills, pastel cards and capital-letter labels. After: the same colors, type and
+  shapes everywhere, from the guest's phone to the owner page. [`781af54`](https://github.com/Vedu-2011/ihs-hackathon/commit/781af54) [`c9abe8c`](https://github.com/Vedu-2011/ihs-hackathon/commit/c9abe8c) [`49629e8`](https://github.com/Vedu-2011/ihs-hackathon/commit/49629e8)
+- **Accessibility.** Before: no automatic check. After: a browser test fails on any serious or critical problem it finds, at
+  phone and laptop size. [`c9abe8c`](https://github.com/Vedu-2011/ihs-hackathon/commit/c9abe8c)
+
+## 6. I tried to break it, and fixed what broke
+
+- **Mix-ups between restaurants.** A script ran 50 made-up restaurants and 400 simulated guests at once on my own computer:
+  22,950 requests, and nothing from one restaurant showed up in another. [`15f5f6d`](https://github.com/Vedu-2011/ihs-hackathon/commit/15f5f6d)
+- **PIN guessing.** This hole was in the new v2 code. Before the fix: a staff tablet could sign in again and get 10 new
+  guesses at the owner PIN. After: signing in again gives none. It gets 10 wrong tries signed in, and at most 10 more signed out,
+  every 15 minutes. [`b126f70`](https://github.com/Vedu-2011/ihs-hackathon/commit/b126f70) [`966f79e`](https://github.com/Vedu-2011/ihs-hackathon/commit/966f79e)
+- **Joining in a loop.** Before: no limit. After: 60 joins per restaurant and Wi-Fi in 15 minutes. [`b126f70`](https://github.com/Vedu-2011/ihs-hackathon/commit/b126f70)
+- **Names.** Before: a name could be invisible or flip the text beside it. After: refused or cleaned. [`b126f70`](https://github.com/Vedu-2011/ihs-hackathon/commit/b126f70) [`966f79e`](https://github.com/Vedu-2011/ihs-hackathon/commit/966f79e)
+- **Stuck tables.** Before the fix: a table held for a guest who left could never be removed, and a guest sent to a table
+  the owner had just removed could never be seated. After: both work. [`b126f70`](https://github.com/Vedu-2011/ihs-hackathon/commit/b126f70) [`966f79e`](https://github.com/Vedu-2011/ihs-hackathon/commit/966f79e)
+
+Everything that was run, the counts and what was not tested: [TESTING.md](TESTING.md).
+
+## 7. Three fresh reviews, and what I fixed
+
+Three AI reviewers used the app as strangers and scored it like judges. These are the problems they agreed on.
+
+- **Honest waits after a rush.** Before: if six parties sat down in one minute, the next guest was told "about 1 min" in a full
+  room. After: the wait never assumes meals shorter than 30 minutes, grows while nobody is being seated, and skips the quiet
+  hours between lunch and dinner. It also knows when each table was taken, so a full room with nobody in line no longer
+  says "2 min". [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82) [`a247edf`](https://github.com/Vedu-2011/ihs-hackathon/commit/a247edf) [`559664b`](https://github.com/Vedu-2011/ihs-hackathon/commit/559664b)
+- **A free table is said out loud.** Before: an empty restaurant still said "about 5–6 min". After: "A table is free now", but
+  only if it fits the party and nobody ahead needs it. A party bigger than the biggest table is told so. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82)
+- **The sample line has an ending.** Before: you waited, and nothing happened. After: "Now be the host" opens the host stand,
+  shows the sample PIN, and you call yourself. The sample restaurant never runs out of tables to clear. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82) [`0bbff29`](https://github.com/Vedu-2011/ihs-hackathon/commit/0bbff29) [`a247edf`](https://github.com/Vedu-2011/ihs-hackathon/commit/a247edf)
+- **Full room.** Before: only the staff screen could clear a table. After: the host can too, when no free table fits someone waiting. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82) [`a247edf`](https://github.com/Vedu-2011/ihs-hackathon/commit/a247edf)
+- **Dragging on a phone.** Before: a sideways drag scrolled the list. After: every party has a grip that drags in any direction. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82)
+- **Yesterday's line.** Before: a party nobody seated or removed stayed in line forever. After: it leaves the line after 12
+  hours and is not counted as a guest who gave up. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82)
+- **Too little data, no advice.** Before: four parties were enough for staffing tips. After: tips and accuracy wait for 10 parties. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82)
+- **Old data.** A test starts from the line and tables the November version saved, and works them in v2. [`d4a9ff9`](https://github.com/Vedu-2011/ihs-hackathon/commit/d4a9ff9)
+
+## 8. Last safety pass
+
+- **Security update.** Before: Next.js 16.4.3, with seven moderate security notices. After: 16.4.5, which fixes all seven. [`b2ef2e1`](https://github.com/Vedu-2011/ihs-hackathon/commit/b2ef2e1)
+- **Alert words.** Before: the page said the alert reaches a locked phone, which was never tested. After: it says the alert can
+  reach you with the page closed, and that real phones are not tested yet. [`500a165`](https://github.com/Vedu-2011/ihs-hackathon/commit/500a165)
+
+## Still missing
+
+- No real restaurant has used it.
+- No text messages, on purpose: they cost money for every guest.
+- Alerts on real phones, and heavy traffic on the live site, are untested.

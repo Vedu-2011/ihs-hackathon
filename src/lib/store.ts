@@ -3,16 +3,24 @@
 // so local dev works with no setup.
 
 import { Redis } from "@upstash/redis";
+import { cleanLine } from "./clean-text";
+import type { Language } from "./i18n/language";
 import { activeInOrder } from "./line";
 import { isActive, type LeftReason, type Party, type PreorderItem } from "./party";
-import type { Restaurant } from "./restaurants";
-import { changeTable, demoTableStates, type TableChange, type TableStates } from "./tables";
+import { DEMO_SLUG, type Restaurant } from "./restaurants";
+import { busyTableIds, changeTable, demoTableStates, freeTableStates, type TableChange, type TableStates } from "./tables";
 
 // Vercel preview deployments share production's Redis, so each preview BRANCH gets its own
 // key namespace: testing a preview can never touch the live demo line or another branch.
 // (Per branch, not per deployment, so the data survives new pushes to the same branch.)
+// LINELESS_KEY_PREFIX overrides both (tests set it, so they can never touch live keys).
 const previewBranch = (process.env.VERCEL_GIT_COMMIT_REF ?? "unknown").replace(/[^a-zA-Z0-9-]/g, "-");
-const NS = process.env.VERCEL_ENV === "preview" ? `tt-preview-${previewBranch}` : "tt";
+const NS =
+  process.env.LINELESS_KEY_PREFIX?.trim() ||
+  (process.env.VERCEL_ENV === "preview" ? `tt-preview-${previewBranch}` : "tt");
+
+// Key for anything else kept per restaurant (restaurant records, PIN counters).
+export const storeKey = (...parts: string[]) => [NS, ...parts].join(":");
 
 // Keys: one JSON value per party, one sorted set per restaurant (member = party id,
 // score = join time) that keeps the line in order, and one JSON value with every table's state.
@@ -36,6 +44,17 @@ type Backend = {
   getTables(slug: string): Promise<TableStates | null>;
   // Compare-and-set like replaceParty; `prev` null = "only if nothing is saved yet".
   replaceTables(slug: string, prev: TableStates | null, next: TableStates): Promise<boolean>;
+  // Plain JSON values by full key (restaurant records). replaceJson is compare-and-set like
+  // replaceTables: `prev` null = "only if the key is empty".
+  getJson<T>(key: string): Promise<T | null>;
+  replaceJson(key: string, prev: unknown, next: unknown): Promise<boolean>;
+  // Counter that starts a fresh window of `ttlSeconds` on its first hit. Returns the new count.
+  increment(key: string, ttlSeconds: number): Promise<number>;
+  count(key: string): Promise<number>;
+  decrement(key: string): Promise<void>;
+  // Plain JSON value that expires by itself.
+  setJson(key: string, value: unknown, ttlSeconds: number): Promise<void>;
+  deleteKeys(keys: string[]): Promise<void>;
 };
 
 // Runs atomically inside Redis. Parties are stored as JSON.stringify(party), and reading
@@ -47,6 +66,16 @@ if current == ARGV[1] or (current == false and ARGV[1] == '') then
   redis.call('SET', KEYS[1], ARGV[2])
   return 1
 end
+return 0`;
+
+const INCREMENT_WITH_WINDOW = `
+local n = redis.call('INCR', KEYS[1])
+if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+return n`;
+
+// Take one back (only while the window is live, so an expired key never comes back at -1).
+const DECREMENT_IF_LIVE = `
+if redis.call('EXISTS', KEYS[1]) == 1 then return redis.call('DECR', KEYS[1]) end
 return 0`;
 
 function redisBackend(redis: Redis): Backend {
@@ -83,18 +112,51 @@ function redisBackend(redis: Redis): Backend {
       );
       return replaced === 1;
     },
+    getJson: (key) => redis.get(key),
+    replaceJson: async (key, prev, next) => {
+      const replaced = await redis.eval<string[], number>(
+        REPLACE_IF_UNCHANGED,
+        [key],
+        [prev === null ? "" : JSON.stringify(prev), JSON.stringify(next)],
+      );
+      return replaced === 1;
+    },
+    increment: (key, ttlSeconds) => redis.eval<string[], number>(INCREMENT_WITH_WINDOW, [key], [String(ttlSeconds)]),
+    count: async (key) => Number((await redis.get<number>(key)) ?? 0),
+    decrement: async (key) => {
+      await redis.eval<string[], number>(DECREMENT_IF_LIVE, [key], []);
+    },
+    setJson: async (key, value, ttlSeconds) => {
+      await redis.set(key, value, { ex: ttlSeconds });
+    },
+    deleteKeys: async (keys) => {
+      if (keys.length > 0) await redis.del(...keys);
+    },
   };
 }
 
-type MemoryData = { parties: Map<string, Party>; queues: Map<string, string[]>; tables: Map<string, TableStates> };
+type Counter = { n: number; expiresAt: number };
+type MemoryData = {
+  parties: Map<string, Party>;
+  queues: Map<string, string[]>;
+  tables: Map<string, TableStates>;
+  json: Map<string, string>;
+  counters: Map<string, Counter>;
+};
 
 function memoryBackend(): Backend {
   // Kept on globalThis so the data survives hot reloads in `next dev`.
   const holder = globalThis as typeof globalThis & { __tableTimeMemory?: MemoryData };
-  holder.__tableTimeMemory ??= { parties: new Map(), queues: new Map(), tables: new Map() };
+  holder.__tableTimeMemory ??= { parties: new Map(), queues: new Map(), tables: new Map(), json: new Map(), counters: new Map() };
   const data = holder.__tableTimeMemory;
-  // A dev server started before tables existed has a memory store without them.
+  // A dev server started before these existed has a memory store without them.
   data.tables ??= new Map();
+  data.json ??= new Map();
+  data.counters ??= new Map();
+  const liveCounter = (key: string) => {
+    const counter = data.counters.get(key);
+    return counter && counter.expiresAt > Date.now() ? counter : null;
+  };
 
   return {
     getParty: async (id) => data.parties.get(id) ?? null,
@@ -124,6 +186,35 @@ function memoryBackend(): Backend {
       if (JSON.stringify(current) !== JSON.stringify(prev)) return false;
       data.tables.set(slug, next);
       return true;
+    },
+    // Stored as text and parsed on read, so callers get a fresh copy (like Redis).
+    getJson: async (key) => {
+      const text = data.json.get(key);
+      return text === undefined ? null : JSON.parse(text);
+    },
+    replaceJson: async (key, prev, next) => {
+      const current = data.json.get(key) ?? null;
+      if (current !== (prev === null ? null : JSON.stringify(prev))) return false;
+      data.json.set(key, JSON.stringify(next));
+      return true;
+    },
+    increment: async (key, ttlSeconds) => {
+      const counter = liveCounter(key) ?? { n: 0, expiresAt: Date.now() + ttlSeconds * 1000 };
+      const next = { ...counter, n: counter.n + 1 };
+      data.counters.set(key, next);
+      return next.n;
+    },
+    count: async (key) => liveCounter(key)?.n ?? 0,
+    decrement: async (key) => {
+      const counter = liveCounter(key);
+      if (counter) data.counters.set(key, { ...counter, n: counter.n - 1 });
+    },
+    // The in-memory store only lives as long as the server, so it skips the expiry.
+    setJson: async (key, value) => {
+      data.json.set(key, JSON.stringify(value));
+    },
+    deleteKeys: async (keys) => {
+      keys.forEach((key) => data.json.delete(key));
     },
   };
 }
@@ -159,6 +250,7 @@ function newId(): string {
 // quotedMinutes = the estimate shown at join time (midpoint of the range).
 // joinedAtMs is only set by the stage "Add sample guests" helper; real guests join now.
 // walkIn: added by the host for a party standing at the stand (no phone).
+// sample: made by the home page's one-tap sample line.
 export async function createParty(
   slug: string,
   name: string,
@@ -166,12 +258,13 @@ export async function createParty(
   quotedMinutes: number,
   joinedAtMs = Date.now(),
   walkIn = false,
+  sample = false,
 ): Promise<Party> {
   const now = new Date(joinedAtMs);
   const party: Party = {
     id: newId(),
     restaurantSlug: slug,
-    name: name.trim(),
+    name: cleanLine(name),
     size,
     status: "waiting",
     leftReason: null,
@@ -183,6 +276,7 @@ export async function createParty(
     preorder: [],
     preorderUpdatedAt: null,
     ...(walkIn ? { walkIn: true } : {}),
+    ...(sample ? { sample: true } : {}),
   };
   const store = getBackend();
   await store.saveParty(party);
@@ -190,18 +284,37 @@ export async function createParty(
   return party;
 }
 
-// Returns null if the party doesn't exist or belongs to another restaurant.
-export async function getParty(slug: string, id: string): Promise<Party | null> {
+// Nobody waits in line this long. A party still "in line" after it was left over from another day.
+export const IN_LINE_MAX_MS = 12 * 60 * 60_000;
+
+// Reads a left-over party as one the restaurant removed (never a walkaway), so last night's guests
+// aren't first in line today. Only how it is read: the saved record is not touched.
+function closedIfLeftOver(party: Party, now: number): Party {
+  const ended = new Date(party.joinedAt).getTime() + IN_LINE_MAX_MS;
+  if (!isActive(party) || !(now >= ended)) return party;
+  return { ...party, status: "left", leftReason: "removed", leftAt: new Date(ended).toISOString() };
+}
+
+// The party exactly as saved, which compare-and-set needs.
+async function savedParty(slug: string, id: string): Promise<Party | null> {
   const party = await getBackend().getParty(id);
   return party && party.restaurantSlug === slug ? party : null;
+}
+
+// Returns null if the party doesn't exist or belongs to another restaurant.
+export async function getParty(slug: string, id: string): Promise<Party | null> {
+  const party = await savedParty(slug, id);
+  return party && closedIfLeftOver(party, Date.now());
 }
 
 // Every party that ever joined this restaurant's line, oldest first.
 export async function listParties(slug: string): Promise<Party[]> {
   const store = getBackend();
   const parties = await store.getParties(await store.queueIds(slug));
+  const now = Date.now();
   return parties
     .filter((p): p is Party => p !== null)
+    .map((p) => closedIfLeftOver(p, now))
     .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt));
 }
 
@@ -219,6 +332,7 @@ export async function resetRestaurant(slug: string): Promise<number> {
   const store = getBackend();
   const ids = await store.queueIds(slug);
   await store.deleteParties(slug, ids);
+  await dropPushTargets(ids);
   return ids.length;
 }
 
@@ -226,7 +340,9 @@ export type StatusChange =
   // tableId: the table the host notified them for. fireOrder: works out when their pre-order
   // will be ready; called on the exact party version being saved (retries see the latest order).
   | { status: "notified"; tableId?: string | null; fireOrder?: (party: Party) => string | null }
-  | { status: "seated" }
+  // tableId: the table they were seated at (omitted = none, or keep the one they were notified for).
+  // goneTableId: the table they were told, if the owner has removed it since (no longer a promise).
+  | { status: "seated"; tableId?: string; goneTableId?: string }
   | { status: "left"; leftReason: LeftReason };
 
 type UpdateFailure = "not_found" | "not_in_line" | "wrong_status" | "busy";
@@ -244,8 +360,9 @@ async function updateParty(
   change: (party: Party, now: string) => Party | UpdateFailure,
 ): Promise<UpdateResult> {
   for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
-    const party = await getParty(slug, id);
+    const party = await savedParty(slug, id);
     if (!party) return { ok: false, reason: "not_found" };
+    if (isActive(party) && !isActive(closedIfLeftOver(party, Date.now()))) return { ok: false, reason: "not_in_line" };
     const updated = change(party, new Date().toISOString());
     if (typeof updated === "string") return { ok: false, reason: updated };
     if (await getBackend().replaceParty(party, updated)) return { ok: true, party: updated };
@@ -255,13 +372,13 @@ async function updateParty(
 
 // Only parties still in line can change status. `onlyFrom` narrows that further
 // (e.g. a no-show only makes sense for a party that was notified).
-export function updatePartyStatus(
+export async function updatePartyStatus(
   slug: string,
   id: string,
   change: StatusChange,
   onlyFrom?: "waiting" | "notified",
 ): Promise<UpdateResult> {
-  return updateParty(slug, id, (party, now) => {
+  const result = await updateParty(slug, id, (party, now) => {
     if (!isActive(party)) return "not_in_line";
     if (onlyFrom && party.status !== onlyFrom) return "wrong_status";
 
@@ -271,13 +388,23 @@ export function updatePartyStatus(
       updated.tableId = change.tableId ?? null;
       updated.foodReadyAt = change.fireOrder?.(party) ?? null;
     }
-    if (change.status === "seated") updated.seatedAt = now;
+    if (change.status === "seated") {
+      // Another host told them a different table a moment ago: that promise wins.
+      const told = party.tableId === change.goneTableId ? null : party.tableId;
+      if (change.tableId && told && told !== change.tableId) return "wrong_status";
+      updated.seatedAt = now;
+      if (change.goneTableId && !told) updated.tableId = null;
+      if (change.tableId) updated.tableId = change.tableId;
+    }
     if (change.status === "left") {
       updated.leftAt = now;
       updated.leftReason = change.leftReason;
     }
     return updated;
   });
+  // Seated, left or removed: there's nothing left to alert them about. (Notify still needs it.)
+  if (result.ok && change.status !== "notified") await dropPushTargets([id]);
+  return result;
 }
 
 // Replaces the party's pre-order (guests can edit it). Only while still waiting:
@@ -290,15 +417,80 @@ export function setPreorder(slug: string, id: string, items: PreorderItem[]): Pr
   });
 }
 
+// ---- "Table ready" push address ----
+// Kept under its own key, never on the Party: parties go out in API responses, this must not.
+
+export type PushTarget = {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  language: Language;
+};
+
+// Longer than any wait, so an address nobody cleaned up still goes away by itself.
+const PUSH_TARGET_TTL_SECONDS = 12 * 60 * 60;
+const pushKey = (partyId: string) => storeKey("push", partyId);
+
+// Only for a party that is still waiting. It is checked again AFTER saving, so an address can't be
+// left behind when the host seats or notifies them at the same moment.
+export async function savePushTarget(slug: string, id: string, target: PushTarget): Promise<"saved" | UpdateFailure> {
+  const problem = async (): Promise<UpdateFailure | null> => {
+    const party = await getParty(slug, id);
+    if (!party) return "not_found";
+    if (!isActive(party)) return "not_in_line";
+    return party.status === "waiting" ? null : "wrong_status";
+  };
+  const before = await problem();
+  if (before) return before;
+  try {
+    await getBackend().setJson(pushKey(id), target, PUSH_TARGET_TTL_SECONDS);
+  } catch {
+    // A new error on purpose: Upstash's own message repeats the command, address included, into the logs.
+    throw new Error("Couldn't save a push address.");
+  }
+  const after = await problem();
+  if (after) await dropPushTargets([id]);
+  return after ?? "saved";
+}
+
+// Reads the address and deletes it: a party is notified once, so it's used once.
+export async function takePushTarget(id: string): Promise<PushTarget | null> {
+  const target = await getBackend().getJson<PushTarget>(pushKey(id));
+  if (target) await dropPushTargets([id]);
+  return target;
+}
+
+// Never throws: the party was already seated or removed, and a failed cleanup must not turn that
+// into an error for the host. The key expires on its own.
+async function dropPushTargets(ids: string[]): Promise<void> {
+  try {
+    await getBackend().deleteKeys(ids.map(pushKey));
+  } catch (error) {
+    console.error("[LineLess] Couldn't delete a push address:", error);
+  }
+}
+
+// ---- Plain JSON values + counters (used by restaurant-store.ts) ----
+
+export const readJson = <T>(key: string) => getBackend().getJson<T>(key);
+export const replaceJson = (key: string, prev: unknown, next: unknown) => getBackend().replaceJson(key, prev, next);
+export const increment = (key: string, ttlSeconds: number) => getBackend().increment(key, ttlSeconds);
+export const readCount = (key: string) => getBackend().count(key);
+export const decrement = (key: string) => getBackend().decrement(key);
+
 // ---- Tables ----
 
-// Current state of every table. The first read saves the "Reset demo" floor so every
+// Starting floor: the busy "Reset demo" floor for the demo, every table free for a real restaurant.
+function initialTableStates(restaurant: Restaurant, now: number): TableStates {
+  return restaurant.slug === DEMO_SLUG ? demoTableStates(restaurant.tables, now) : freeTableStates(restaurant.tables, now);
+}
+
+// Current state of every table. The first read saves the starting floor so every
 // screen (and every serverless instance) sees the same starting point.
 export async function getTableStates(restaurant: Restaurant): Promise<TableStates> {
   const store = getBackend();
   const saved = await store.getTables(restaurant.slug);
   if (saved) return saved;
-  const initial = demoTableStates(restaurant.tables, Date.now());
+  const initial = initialTableStates(restaurant, Date.now());
   if (await store.replaceTables(restaurant.slug, null, initial)) return initial;
   return (await store.getTables(restaurant.slug)) ?? initial;
 }
@@ -327,13 +519,29 @@ export async function updateTable(
   return { ok: false, reason: "busy" };
 }
 
+// Drops the saved state of tables the owner removed. A removed table that is occupied or still held
+// (a seat that raced the save) is kept, so that party is never lost; settings never reuses its
+// id for a new table. Best effort: a busy floor just keeps the harmless leftover entries.
+export async function pruneTables(restaurant: Restaurant): Promise<void> {
+  const store = getBackend();
+  const keep = new Set(restaurant.tables.map((t) => t.id));
+  for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
+    const current = await store.getTables(restaurant.slug);
+    if (!current || Object.keys(current).every((id) => keep.has(id))) return;
+    const busy = busyTableIds(current, await listParties(restaurant.slug), new Date().toISOString());
+    const next = Object.fromEntries(Object.entries(current).filter(([id]) => keep.has(id) || busy.has(id)));
+    if (Object.keys(next).length === Object.keys(current).length) return;
+    if (await store.replaceTables(restaurant.slug, current, next)) return;
+  }
+}
+
 // "Reset demo": back to the realistic starting floor. false = the floor kept changing
 // under us (staff tapping during the reset) and wasn't reset.
 export async function resetTables(restaurant: Restaurant): Promise<boolean> {
   const store = getBackend();
   for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
     const current = await store.getTables(restaurant.slug);
-    if (await store.replaceTables(restaurant.slug, current, demoTableStates(restaurant.tables, Date.now()))) return true;
+    if (await store.replaceTables(restaurant.slug, current, initialTableStates(restaurant, Date.now()))) return true;
   }
   return false;
 }

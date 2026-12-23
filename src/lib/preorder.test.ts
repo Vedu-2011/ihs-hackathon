@@ -111,8 +111,8 @@ describe("order totals", () => {
 describe("sample guests", () => {
   it("only pre-order real menu items with valid quantities", async () => {
     const { SAMPLE_GUESTS } = await import("./sample-guests");
-    const { getRestaurant } = await import("./restaurants");
-    const menu = getRestaurant("demo")!.menu;
+    const { DEMO_RESTAURANT } = await import("./restaurants");
+    const menu = DEMO_RESTAURANT.menu;
     expect(SAMPLE_GUESTS).toHaveLength(4);
     expect(SAMPLE_GUESTS.filter((g) => g.preorder)).toHaveLength(1);
     for (const guest of SAMPLE_GUESTS) {

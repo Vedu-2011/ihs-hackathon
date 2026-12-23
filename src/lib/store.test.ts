@@ -53,8 +53,8 @@ describe("cancelling a pre-order (empty order)", () => {
 
 describe("tables in the store", () => {
   it("starts from the demo floor, walks a table through guests left → clean, and resets", async () => {
-    const { getRestaurant } = await import("./restaurants");
-    const restaurant = getRestaurant("demo")!;
+    const { DEMO_RESTAURANT } = await import("./restaurants");
+    const restaurant = DEMO_RESTAURANT;
 
     const initial = await store.getTableStates(restaurant);
     expect(initial.T6.status).toBe("cleaning");
@@ -85,8 +85,8 @@ describe("tables in the store", () => {
 
 describe("table holds under concurrency", () => {
   it("lets only one of two simultaneous holds win the same table", async () => {
-    const { getRestaurant } = await import("./restaurants");
-    const restaurant = getRestaurant("demo")!;
+    const { DEMO_RESTAURANT } = await import("./restaurants");
+    const restaurant = DEMO_RESTAURANT;
     await store.resetTables(restaurant);
     await store.updateTable(restaurant, "T6", { kind: "clean" });
     expect((await store.getTableStates(restaurant)).T6.status).toBe("available");
@@ -100,5 +100,20 @@ describe("table holds under concurrency", () => {
     expect([first.ok, second.ok].filter(Boolean)).toHaveLength(1);
     const loser = first.ok ? second : first;
     expect(loser).toMatchObject({ ok: false, reason: "held" });
+  });
+});
+
+describe("a party left in line from another day", () => {
+  it("reads as removed after 12 hours, is no walkaway, and can't be called", async () => {
+    vi.useFakeTimers({ now: T0 });
+    const old = await store.createParty("overnight", "Alex", 2, 6);
+    vi.setSystemTime(T0 + 11 * 60 * 60_000);
+    expect((await store.getParty("overnight", old.id))?.status).toBe("waiting");
+
+    vi.setSystemTime(T0 + 13 * 60 * 60_000);
+    expect(await store.getParty("overnight", old.id)).toMatchObject({ status: "left", leftReason: "removed" });
+    expect(await store.positionOf(old)).toBeNull();
+    expect(tonightStats(await store.listParties("overnight"), Date.now(), 24, MENU)).toMatchObject({ waitingNow: 0, walkaways: 0 });
+    expect(await store.updatePartyStatus("overnight", old.id, { status: "notified" })).toEqual({ ok: false, reason: "not_in_line" });
   });
 });

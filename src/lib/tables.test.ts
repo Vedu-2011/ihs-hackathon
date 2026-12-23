@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Party } from "./party";
-import { getRestaurant } from "./restaurants";
+import { DEMO_RESTAURANT } from "./restaurants";
 import {
   bestPartyFor,
   changeTable,
@@ -14,7 +14,7 @@ import {
 const NOW = new Date("2026-11-05T02:00:00Z").getTime();
 const ISO = new Date(NOW).toISOString();
 const minutesAgo = (m: number) => new Date(NOW - m * 60000).toISOString();
-const TABLES = getRestaurant("demo")!.tables;
+const TABLES = DEMO_RESTAURANT.tables;
 
 function party(id: string, size: number, overrides: Partial<Party> = {}): Party {
   return {

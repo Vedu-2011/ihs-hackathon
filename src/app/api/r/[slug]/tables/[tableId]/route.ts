@@ -1,6 +1,6 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { ACCESS } from "@/lib/roles";
-import { getRestaurant } from "@/lib/restaurants";
+import { getRestaurant } from "@/lib/restaurant-store";
 import { updateTable } from "@/lib/store";
 
 const ACTIONS = { "guests-left": "Guests left", clean: "Mark clean" } as const;
@@ -9,12 +9,11 @@ const ACTIONS = { "guests-left": "Guests left", clean: "Mark clean" } as const;
 // "clean" (cleaning → available).
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/tables/[tableId]">) {
   return safely(async () => {
-    const denied = requireRole(request, ACCESS.staff);
-    if (denied) return denied;
-
     const { slug, tableId } = await ctx.params;
-    const restaurant = getRestaurant(slug);
+    const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
+    const denied = await requireRole(request, slug, ACCESS.staff);
+    if (denied) return denied;
 
     const body: { action?: unknown } | null = await request.json().catch(() => null);
     const action = body?.action;

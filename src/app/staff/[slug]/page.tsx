@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FriendlyMessage, GuestScreen, LoadingBlocks } from "@/components/tabletime/guest-screen";
 import { StaffBoard } from "@/components/tabletime/staff-board";
-import { getRestaurant } from "@/lib/restaurants";
+import { getRestaurant } from "@/lib/restaurant-store";
 
 export const metadata: Metadata = { title: "Staff" };
 
@@ -15,8 +15,8 @@ export default function StaffPage({ params }: PageProps<"/staff/[slug]">) {
   );
 }
 
-function StaffContent({ slug }: { slug: string }) {
-  const restaurant = getRestaurant(slug);
+async function StaffContent({ slug }: { slug: string }) {
+  const restaurant = await getRestaurant(slug);
   if (!restaurant) {
     return (
       <GuestScreen>

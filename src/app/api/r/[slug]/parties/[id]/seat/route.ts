@@ -1,9 +1,11 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
 import { isActive } from "@/lib/party";
 import { ACCESS } from "@/lib/roles";
-import { getRestaurant } from "@/lib/restaurants";
+import { getRestaurant } from "@/lib/restaurant-store";
 import { getParty, getTableStates, listParties, updatePartyStatus, updateTable } from "@/lib/store";
 import { notifiedFor, waitingIds } from "@/lib/tables";
+
+const alreadyTold = (table: number) => `This party was already told Table ${table}. Seat them there.`;
 
 // Host seats a party (host or owner PIN). The table is the one they were notified for; if they
 // have none, the host may pick one in the "Which table?" picker (body { tableId }). No table
@@ -11,21 +13,29 @@ import { notifiedFor, waitingIds } from "@/lib/tables";
 // failure leaves nothing half-done; if seating the party then fails, the table is put back.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]/seat">) {
   return safely(async () => {
-    const denied = requireRole(request, ACCESS.host);
-    if (denied) return denied;
-
     const { slug, id } = await ctx.params;
-    const restaurant = getRestaurant(slug);
+    const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
+    const denied = await requireRole(request, slug, ACCESS.host);
+    if (denied) return denied;
 
     const body: { tableId?: unknown } | null = await request.json().catch(() => null);
     const picked = typeof body?.tableId === "string" ? body.tableId : null;
 
     const party = await getParty(slug, id);
     const active = party !== null && isActive(party);
-    const tableId = active ? (party.tableId ?? picked) : null;
+    const told = active ? (party.tableId ?? null) : null;
+    // The owner removed the table they were told (a settings save that raced the Notify): that
+    // promise can't be kept, so they can be seated anywhere, or with no table.
+    const goneTableId = told && !restaurant.tables.some((t) => t.id === told) ? told : undefined;
+    const tableId = active ? (goneTableId ? picked : (told ?? picked)) : null;
     const table = tableId ? restaurant.tables.find((t) => t.id === tableId) : undefined;
     if (tableId && !table) return jsonError("We couldn't find that table.", 404);
+
+    // Another host already promised them a different table: say so instead of seating them there.
+    if (picked && table && picked !== table.id) {
+      return jsonError(alreadyTold(table.number), 409);
+    }
 
     if (table && party) {
       if (party.size > table.seats) {
@@ -47,18 +57,20 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
         return jsonError(message, 409);
       }
 
-      const result = await updatePartyStatus(slug, id, { status: "seated" });
+      const result = await updatePartyStatus(slug, id, { status: "seated", tableId: table.id, goneTableId });
       if (result.ok) return json({ party: result.party });
-      // Put the table back only if the party really didn't end up seated: a second host tab
-      // seating the same party at the same moment may have succeeded.
+      // Put the table back unless the party did end up seated HERE: a second host tab may have
+      // seated them at this same table (keep it) or at another one (this table is empty again).
       const latest = await getParty(slug, id);
-      if (previous && latest?.status !== "seated") {
+      if (previous && !(latest?.status === "seated" && latest.tableId === table.id)) {
         await updateTable(restaurant, table.id, { kind: "unseat", partyId: id, previous });
       }
+      const told = latest?.status === "notified" && restaurant.tables.find((t) => t.id === latest.tableId);
+      if (told && told.id !== table.id) return jsonError(alreadyTold(told.number), 409);
       return updateFailure(result.reason);
     }
 
-    const result = await updatePartyStatus(slug, id, { status: "seated" });
+    const result = await updatePartyStatus(slug, id, { status: "seated", goneTableId });
     if (!result.ok) return updateFailure(result.reason);
     return json({ party: result.party });
   });

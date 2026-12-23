@@ -29,8 +29,11 @@ export type Restaurant = {
   tables: TableDef[];
 };
 
-// Fictional seafood restaurant used for the demo.
+// Fictional seafood restaurant used for the demo. Hard-coded (never in the store), with the
+// env PINs, so the demo works exactly as it did before v2.
+export const DEMO_SLUG = "demo";
 export const DEMO_RESTAURANT_NAME = "White Crab";
+export const DEMO_ONLY = "Sample tools only work on the demo restaurant.";
 
 const DEMO_MENU: MenuItem[] = [
   { id: "lemonade", name: "House Lemonade", description: "Fresh-squeezed, lightly sweet", price: 4.5, group: "Drinks", prepMinutes: 2 },
@@ -52,17 +55,13 @@ const DEMO_TABLES: TableDef[] = [2, 2, 2, 2, 4, 4, 4, 4, 6, 6, 8].map((seats, i)
   seats,
 }));
 
-const restaurants: Restaurant[] = [
-  {
-    slug: "demo",
-    name: DEMO_RESTAURANT_NAME,
-    avgCheckPerPerson: 35,
-    menu: DEMO_MENU,
-    timeZone: "America/Los_Angeles",
-    tables: DEMO_TABLES,
-  },
-];
+export const DEMO_RESTAURANT: Restaurant = {
+  slug: DEMO_SLUG,
+  name: DEMO_RESTAURANT_NAME,
+  avgCheckPerPerson: 35,
+  menu: DEMO_MENU,
+  timeZone: "America/Los_Angeles",
+  tables: DEMO_TABLES,
+};
 
-export function getRestaurant(slug: string): Restaurant | null {
-  return restaurants.find((r) => r.slug === slug) ?? null;
-}
+// Every other restaurant lives in the store: see restaurant-store.ts (server only).

@@ -4,7 +4,7 @@
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Party } from "./party";
-import { getRestaurant } from "./restaurants";
+import { DEMO_RESTAURANT } from "./restaurants";
 import { SAMPLE_GUESTS } from "./sample-guests";
 import {
   bestPartyFor,
@@ -16,7 +16,7 @@ import {
   type TableStates,
 } from "./tables";
 
-const restaurant = getRestaurant("demo")!;
+const restaurant = DEMO_RESTAURANT;
 const TABLES = restaurant.tables;
 const NOW = new Date("2026-11-05T02:00:00Z").getTime();
 const minutesAgo = (m: number) => new Date(NOW - m * 60000).toISOString();

@@ -50,6 +50,12 @@ export function demoTableStates(tables: TableDef[], now: number): TableStates {
   );
 }
 
+// A real restaurant's first floor: every table free.
+export function freeTableStates(tables: TableDef[], now: number): TableStates {
+  const since = new Date(now).toISOString();
+  return Object.fromEntries(tables.map((t) => [t.id, { status: "available", partyId: null, since, heldFor: null, heldAt: null }]));
+}
+
 export type TableChange =
   | { kind: "guests-left" } // occupied → cleaning (staff)
   | { kind: "clean" } // cleaning → available (staff)
@@ -124,6 +130,21 @@ export function notifiedFor(tableId: string, parties: Party[]): Set<string> {
 // Parties still waiting (a hold of theirs may be a notify in flight).
 export function waitingIds(parties: Party[]): Set<string> {
   return new Set(activeInOrder(parties).filter((p) => p.status === "waiting").map((p) => p.id));
+}
+
+// Tables with guests at them, or held for a party that is still coming. A hold left behind by a
+// party who cancelled doesn't count, so the owner can still remove that table.
+export function busyTableIds(states: TableStates, parties: Party[], now: string): Set<string> {
+  const waiting = waitingIds(parties);
+  // They sat down between the floor being read and the parties being read.
+  const justSat = (id: string, holder: string) =>
+    parties.some((p) => p.id === holder && p.status === "seated" && p.tableId === id);
+  const busy = Object.entries(states).filter(
+    ([id, state]) =>
+      state.status === "occupied" ||
+      (state.heldFor && justSat(id, state.heldFor)) || liveHolder(state, "", notifiedFor(id, parties), waiting, now) !== null,
+  );
+  return new Set(busy.map(([id]) => id));
 }
 
 // Joins definitions with state, and marks available tables held for a party that was
@@ -215,4 +236,21 @@ export function tableOptionsFor(size: number, partyId: string, views: TableView[
         t.status === "available" && t.seats >= size && (!t.reservedFor || t.reservedFor.partyId === partyId),
     )
     .sort((a, b) => a.seats - size - (b.seats - size) || a.number - b.number);
+}
+
+// Why a party can't be dropped on this table right now, in words for the host; null = they can.
+// Only spares a pointless request: the Seat and Notify routes check all of this again.
+export function whyNotHere(party: Party, table: TableView, views: TableView[]): string | null {
+  if (party.tableId && party.tableId !== table.id) {
+    const told = views.find((t) => t.id === party.tableId);
+    // No such table = the owner removed it after they were told, so any free table will do.
+    if (told) return `${party.name} was already told Table ${told.number}.`;
+  }
+  if (table.status === "occupied") return `Table ${table.number} is taken.`;
+  if (table.status === "cleaning") return `Table ${table.number} is still being cleaned.`;
+  if (table.reservedFor && table.reservedFor.partyId !== party.id) {
+    return `Table ${table.number} is held for ${table.reservedFor.name}.`;
+  }
+  if (party.size > table.seats) return `Table ${table.number} seats ${table.seats}, too small for a party of ${party.size}.`;
+  return null;
 }

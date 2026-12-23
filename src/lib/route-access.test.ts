@@ -31,6 +31,7 @@ beforeAll(async () => {
     load("tables", import("@/app/api/r/[slug]/tables/route"), "GET"),
     load("table action", import("@/app/api/r/[slug]/tables/[tableId]/route"), "POST"),
     load("queue", import("@/app/api/r/[slug]/queue/route"), "GET"),
+    load("layout", import("@/app/api/r/[slug]/layout/route"), "POST"),
     load("notify", import("@/app/api/r/[slug]/parties/[id]/notify/route"), "POST"),
     load("seat", import("@/app/api/r/[slug]/parties/[id]/seat/route"), "POST"),
     load("remove", import("@/app/api/r/[slug]/parties/[id]/remove/route"), "POST"),
@@ -47,9 +48,15 @@ beforeAll(async () => {
   ]);
 });
 
+// Wrong PINs are rate limited per IP (access.ts), so each wrong try comes from its own made-up IP.
+let wrongTry = 0;
+
 function headersFor(caller: Caller): HeadersInit {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (caller === "wrong PIN") headers["x-host-pin"] = "000000";
+  if (caller === "wrong PIN") {
+    headers["x-host-pin"] = "000000";
+    headers["x-forwarded-for"] = `10.0.${Math.floor(++wrongTry / 250)}.${wrongTry % 250}`;
+  }
   else if (caller !== "no PIN") headers["x-host-pin"] = PINS[caller];
   return headers;
 }
@@ -84,6 +91,7 @@ const PROTECTED: Route[] = [
   { name: "tables", allowed: ALL, call: (c) => call("tables", c, "/tables", {}) },
   { name: "table action", allowed: ALL, call: (c) => call("table action", c, "/tables/T6", { tableId: "T6" }, { action: "clean" }) },
   { name: "queue", allowed: HOST_UP, call: (c) => call("queue", c, "/queue", {}) },
+  { name: "layout", allowed: HOST_UP, call: (c) => call("layout", c, "/layout", {}, { version: 0, places: {} }) },
   {
     name: "notify",
     allowed: HOST_UP,
@@ -170,7 +178,7 @@ describe("walk-ins", () => {
   });
 
   it("joins at the back of the line, after parties already waiting, with joinedAt = now", async () => {
-    const { lineWithEstimates } = await import("./line");
+    const { lineWithEstimates } = await import("./wait");
     await call("reset", "owner", "/reset", {}, {});
     const phone = await (await call("join", "no PIN", "/parties", {}, { name: "Phone", size: 2 })).json();
     const before = Date.now();
@@ -180,7 +188,9 @@ describe("walk-ins", () => {
     expect(joined).toBeLessThanOrEqual(Date.now());
     expect(phone.party.walkIn).toBeUndefined();
 
-    const line = lineWithEstimates(await store.listParties(SLUG), Date.now());
+    const { DEMO_RESTAURANT } = await import("./restaurants");
+    const states = await store.getTableStates(DEMO_RESTAURANT);
+    const line = lineWithEstimates(await store.listParties(SLUG), DEMO_RESTAURANT.tables, states, Date.now());
     expect(line.map((p) => p.name)).toEqual(["Phone", "Walker"]);
     expect(line[1].position).toBe(2);
     expect(walk.party.quotedMinutes).toBeGreaterThan(0);
@@ -188,8 +198,8 @@ describe("walk-ins", () => {
 
   it("counts in insights exactly like other parties", async () => {
     const { computeInsights } = await import("./insights");
-    const { getRestaurant } = await import("./restaurants");
-    const restaurant = getRestaurant(SLUG)!;
+    const { getRestaurant } = await import("./restaurant-store");
+    const restaurant = (await getRestaurant(SLUG))!;
     await call("reset", "owner", "/reset", {}, {});
     const walk = await (await call("walk-ins", "host", "/walk-ins", {}, { name: "Walker", size: 4 })).json();
     await store.updatePartyStatus(SLUG, walk.party.id, { status: "left", leftReason: "self" });

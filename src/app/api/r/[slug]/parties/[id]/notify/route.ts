@@ -1,7 +1,8 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
 import { fireOrder } from "@/lib/food";
+import { afterResponse, sendTableReady } from "@/lib/push";
 import { ACCESS } from "@/lib/roles";
-import { getRestaurant } from "@/lib/restaurants";
+import { getRestaurant } from "@/lib/restaurant-store";
 import { getParty, getTableStates, listParties, updatePartyStatus, updateTable } from "@/lib/store";
 import { notifiedFor, waitingIds } from "@/lib/tables";
 
@@ -15,12 +16,11 @@ const GIVEN_AWAY = "This table was just given to someone else. Pick again.";
 // reset notifiedAt, or the 10-minute no-show warning would keep restarting.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]/notify">) {
   return safely(async () => {
-    const denied = requireRole(request, ACCESS.host);
-    if (denied) return denied;
-
     const { slug, id } = await ctx.params;
-    const restaurant = getRestaurant(slug);
+    const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
+    const denied = await requireRole(request, slug, ACCESS.host);
+    if (denied) return denied;
 
     const body: { tableId?: unknown } | null = await request.json().catch(() => null);
     const tableId = typeof body?.tableId === "string" ? body.tableId : null;
@@ -28,13 +28,14 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
     const parties = await listParties(slug);
 
     const party = await getParty(slug, id);
+    if (!party) return updateFailure("not_found"); // before any table is held for nobody
     // Claim the table first (compare-and-set on the floor), so two hosts can't promise
     // the same table to two parties. Released again below if the notify doesn't go through.
     if (tableId) {
       const table = restaurant.tables.find((t) => t.id === tableId);
       if (!table) return jsonError("We couldn't find that table.", 404);
       const { number } = table;
-      if (party && party.size > table.seats) {
+      if (party.size > table.seats) {
         return jsonError(`Table ${number} seats ${table.seats}, too small for a party of ${party.size}.`, 409);
       }
       const hold = await updateTable(restaurant, tableId, {
@@ -62,7 +63,12 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
       { status: "notified", tableId, fireOrder: (latest) => fireOrder(latest.preorder, restaurant.menu, parties, now, id) },
       "waiting",
     );
-    if (result.ok) return json({ party: result.party });
+    if (result.ok) {
+      // Sent once the host already has their answer, so a slow or broken push can't hold them up.
+      const number = restaurant.tables.find((t) => t.id === tableId)?.number ?? null;
+      afterResponse(() => sendTableReady({ slug, partyId: id, restaurantName: restaurant.name, tableNumber: number }));
+      return json({ party: result.party });
+    }
     // Give the table back, unless this party did get notified for it (a second host tab
     // notifying the same party at the same moment must not undo the first one's hold).
     if (tableId) {

@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LineLess
 
-## Getting Started
+A waitlist for small sit-down restaurants. Guests scan a code at the door, see an honest wait, and go for a walk. The host
+drags them onto a free table, and their phone tells them it's ready. No app to download, no text messages to pay for.
 
-First, run the development server:
+**Try it:** [getlineless.vercel.app](https://getlineless.vercel.app). Tap **Join the sample line**, then **Open the host stand** and
+call yourself to a table. The sample restaurant's PINs are on its sign-in screens. To open a line for your own restaurant,
+go to [/start](https://getlineless.vercel.app/start).
+
+## Where it started
+
+On November 4, 2026 this worked for one made-up restaurant: commit
+[`6d1dd4b`](https://github.com/Vedu-2011/ihs-hackathon/commit/6d1dd4ba4e1bc9ed45da0d53ef553db95a53d09b). Everything since then,
+before and after, is in the [patch notes](docs/PATCH-NOTES.md).
+
+## The screens
+
+| Who | Where | What it does |
+| --- | --- | --- |
+| Owner | `/start`, `/settings/<name>`, `/insights/<name>` | Open a line, change tables and menu, see what long waits cost |
+| Guest | `/r/<name>/join` | Join, see the wait, order a drink, get the alert. English or Spanish |
+| Host | `/host/<name>` | The line and a map of the room. Seat people by drag, tap or keyboard |
+| Staff | `/staff/<name>` | Mark tables empty and clean, see the orders |
+| Door | `/sign/<name>` | A one-page QR sign to print |
+
+## Run it
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+It needs no accounts: without a database it keeps everything in memory and forgets it when it stops. The sample restaurant's
+staff screens need `HOST_PIN`, `STAFF_PIN` and `OWNER_PIN` in `.env.local`. Every setting is listed in
+[docs/RELEASE.md](docs/RELEASE.md).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm test                                  # unit and route tests
+npm run build && npx playwright test      # browser tests, phone and laptop size
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## How it works
 
-## Learn More
+Next.js and TypeScript, with Upstash Redis for the shared state. The guest, host and staff screens refresh every 2 seconds, the join page every 5. Every change to a party or
+a table is saved only if nobody else changed it first, so two hosts can't give one table to two parties. The wait is plain
+arithmetic you can read in [`src/lib/wait.ts`](src/lib/wait.ts) and [`src/lib/estimate.ts`](src/lib/estimate.ts). There is no AI in the app.
 
-To learn more about Next.js, take a look at the following resources:
+## Honest limits
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- No real restaurant has used it yet.
+- The closed-page alert worked in Chromium on a Mac. Real iPhones and Android phones are untested, and an iPhone needs
+  the page on its Home Screen first.
+- The Spanish is machine-translated and not checked by a Spanish speaker.
+- Heavy traffic on the live site is untested. What was tested: [docs/TESTING.md](docs/TESTING.md).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+I built this alone. AI (Claude Code, and Codex in November) wrote the code and tests; the write-up says how.

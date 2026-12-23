@@ -1,20 +1,25 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { usePolling, useReconnecting } from "@/hooks/use-polling";
 import { apiRequest, isConnectionProblem, postJson } from "@/lib/client-api";
-import { formatRange, type WaitRange } from "@/lib/estimate";
+import type { WaitRange } from "@/lib/estimate";
 import { minutesUntil } from "@/lib/food";
-import { formatAgo, isActive, type Party, type PartyStatus } from "@/lib/party";
+import { guestError } from "@/lib/i18n/guest-text";
+import { isActive, type Party, type PartyStatus } from "@/lib/party";
 import type { PreorderSummary } from "@/lib/preorder";
 import { alertTableReady, listenForFirstInteraction } from "@/lib/ready-alert";
 import type { MenuItem } from "@/lib/restaurants";
 import { clearSavedPartyId, loadSavedPartyId } from "@/lib/saved-party";
+import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
+import { LanguageSwitch, useGuestLanguage } from "./guest-language";
 import { FriendlyMessage, LoadingBlocks } from "./guest-screen";
 import { OrderLines, PreorderPanel } from "./preorder-panel";
 import { ReconnectingPill } from "./reconnecting-pill";
+import { TableAlert, useTableAlert } from "./table-alert";
 
 type StatusData = {
   party: Party;
@@ -31,8 +36,22 @@ type StatusData = {
 const POLL_MS = 2000;
 // After seating, polling stops; keep the food countdown moving with a local clock.
 const FOOD_TICK_MS = 15_000;
+// Past this many places the seats in the progress row get too thin to see.
+const MAX_SEATS = 24;
 
-export function StatusView({ slug, partyId, menu }: { slug: string; partyId: string; menu: MenuItem[] }) {
+export function StatusView({
+  slug,
+  partyId,
+  menu,
+  pushKey,
+}: {
+  slug: string;
+  partyId: string;
+  menu: MenuItem[];
+  // Public key for "table ready" alerts; null = alerts aren't set up, so they're never offered.
+  pushKey: string | null;
+}) {
+  const { language, t } = useGuestLanguage();
   const [data, setData] = useState<StatusData | null>(null);
   const [notFound, setNotFound] = useState(false);
   const { reconnecting, report } = useReconnecting();
@@ -104,9 +123,9 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
   if (notFound) {
     return (
       <FriendlyMessage
-        title="We couldn't find your spot"
-        message="This link may be old, or the host removed this party from the line."
-        action={{ href: `/r/${slug}/join`, label: "Join the line" }}
+        title={t.status.notFoundTitle}
+        message={t.status.notFoundMessage}
+        action={{ href: `/r/${slug}/join`, label: t.joinLine }}
       />
     );
   }
@@ -115,12 +134,12 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
     if (reconnecting) {
       return (
         <FriendlyMessage
-          title="Can't connect right now"
-          message="Check your connection. This page will keep trying automatically."
+          title={t.status.offlineTitle}
+          message={t.status.offlineMessage}
         />
       );
     }
-    return <LoadingBlocks label="Finding your spot in line…" />;
+    return <LoadingBlocks label={t.status.finding} />;
   }
 
   const { party, order } = data;
@@ -129,7 +148,7 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
     <div className="flex flex-1 flex-col">
       {party.status === "waiting" && (
         <>
-          <WaitingState data={data}>
+          <WaitingState data={data} slug={slug} pushKey={pushKey}>
             <PreorderPanel
               slug={slug}
               partyId={partyId}
@@ -143,8 +162,8 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
             />
           </WaitingState>
           {leaveError && (
-            <p role="alert" className="mt-4 rounded-xl bg-alert-tint px-3 py-2 text-center text-sm text-alert">
-              {leaveError}
+            <p role="alert" className="mt-4 rounded-lg bg-alert-tint px-3 py-2 text-base text-alert">
+              {guestError(leaveError, language)}
             </p>
           )}
           <Button
@@ -152,14 +171,15 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
             className="mt-8 h-12 text-base text-muted-foreground"
             onClick={() => setConfirmLeave(true)}
           >
-            I can&apos;t wait anymore
+            {t.leave.button}
           </Button>
           <ConfirmDialog
             open={confirmLeave}
-            title="Leave the line?"
-            message="You'll lose your spot and the restaurant will free it up for the next party."
-            confirmLabel="Yes, leave"
-            cancelLabel="Stay in line"
+            title={t.leave.title}
+            message={t.leave.message}
+            confirmLabel={t.leave.confirm}
+            cancelLabel={t.leave.cancel}
+            busyLabel={t.leave.working}
             busy={leaving}
             onConfirm={leaveLine}
             onCancel={() => setConfirmLeave(false)}
@@ -171,10 +191,10 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
       )}
       {party.status === "seated" && (
         <>
-          <FriendlyMessage title="Enjoy your meal!" message={`Thanks for waiting, ${party.name}.`} />
+          <FriendlyMessage title={t.seated.title} message={t.seated.thanks(party.name)} />
           {order.lines.length > 0 && (
-            <section className="mt-8 rounded-3xl bg-surface p-5 shadow-soft">
-              <h2 className="text-xl font-bold">Your pre-order</h2>
+            <section className="mt-10 rounded-2xl bg-surface p-5">
+              <h2 className="text-xl font-bold">{t.seated.yourOrder}</h2>
               {data.food.readyAt && <FoodLine readyAt={data.food.readyAt} now={now} className="mt-1 text-sea-deep" />}
               <OrderLines order={order} className="mt-3" />
             </section>
@@ -183,70 +203,101 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
       )}
       {party.status === "left" && (
         <FriendlyMessage
-          title="You've left the line"
-          message="Changed your mind? You can join again any time."
-          action={{ href: `/r/${slug}/join`, label: "Join again" }}
+          title={t.leave.doneTitle}
+          message={t.leave.doneMessage}
+          action={{ href: `/r/${slug}/join`, label: t.leave.joinAgain }}
         />
       )}
 
-      <ReconnectingPill show={reconnecting} />
+      <ReconnectingPill show={reconnecting} label={t.status.reconnecting} />
     </div>
   );
 }
 
-function WaitingState({ data, children }: { data: StatusData; children: React.ReactNode }) {
+function WaitingState({
+  data,
+  slug,
+  pushKey,
+  children,
+}: {
+  data: StatusData;
+  slug: string;
+  pushKey: string | null;
+  children: React.ReactNode;
+}) {
+  const { t } = useGuestLanguage();
+  const alert = useTableAlert(slug, data.party.id, pushKey);
   const { party, position, startPosition, estimate } = data;
   // How far the party has moved from where it started toward #1.
   const progress =
     position === null ? 0 : startPosition <= 1 ? 1 : (startPosition - position) / (startPosition - 1);
   const percent = Math.round(Math.min(1, Math.max(0, progress)) * 100);
+  const seats = Math.min(startPosition, MAX_SEATS);
 
   return (
-    <div className="flex flex-col items-center gap-7 text-center">
-      <div aria-live="polite" className="flex flex-col items-center">
-        <p className="text-lg font-medium text-muted-foreground">You&apos;re</p>
-        {/* coral-deep on coral-tint: the bright coral fails contrast as text. */}
-        <p className="mt-2 flex size-44 items-center justify-center rounded-full bg-coral-tint font-display text-8xl leading-none font-extrabold tracking-tighter text-coral-deep tabular-nums">
-          #{position ?? "–"}
+    <div className="flex flex-col gap-7">
+      <div>
+        <p className="text-lg text-navy">
+          {party.name}, {t.partyOfInline(party.size)}
         </p>
-        <p className="mt-4 flex flex-wrap items-center justify-center gap-2 text-lg">
-          <span className="text-muted-foreground">in line</span>
+        <div aria-live="polite" className="mt-5">
+          <p className="text-xl font-semibold text-navy">{t.status.beforePosition}</p>
+          <p className="-ml-1 font-display text-[9.5rem] leading-[0.86] font-extrabold tracking-[-0.06em] text-coral-deep tabular-nums">
+            #{position ?? "–"}
+          </p>
+          <p className="mt-2 text-xl font-semibold text-navy">{t.status.afterPosition}</p>
           {estimate && (
-            <span className="rounded-full bg-surface px-4 py-1.5 font-display text-xl font-bold text-navy shadow-soft">
-              {formatRange(estimate)}
-            </span>
+            <p className="mt-3 font-display text-3xl leading-tight font-extrabold text-navy">{t.waitRange(estimate)}</p>
           )}
-        </p>
+        </div>
       </div>
 
-      <div className="w-full">
+      <div>
+        {/* One seat per place, from where they joined (left) to the front (right). Theirs is coral. */}
         <div
           role="progressbar"
-          aria-label="Progress toward the front of the line"
+          aria-label={t.status.progressLabel}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
-          className="h-3.5 w-full overflow-hidden rounded-full bg-sea-tint"
+          className="flex h-5 gap-1"
         >
-          <div
-            className="h-full rounded-full bg-coral transition-[width] duration-700 ease-out"
-            style={{ width: `${Math.max(percent, 4)}%` }}
-          />
+          {Array.from({ length: seats }, (_, i) => {
+            const place = seats - i;
+            return (
+              <span
+                key={place}
+                className={cn(
+                  "min-w-0 flex-1 rounded-md transition-colors duration-300",
+                  place === Math.min(position ?? 0, seats) ? "bg-coral" : place < (position ?? 0) ? "bg-navy" : "bg-sand-deep",
+                )}
+              />
+            );
+          })}
         </div>
-        <div className="mt-2 flex justify-between text-sm text-muted-foreground">
-          <span>Joined at #{startPosition}</span>
-          <span>{position === 1 ? "You're next!" : "Front of the line"}</span>
+        <div className="mt-2 flex justify-between">
+          <span>{t.status.joinedAt(startPosition)}</span>
+          <span className={cn(position === 1 && "font-bold text-navy")}>{position === 1 ? t.status.next : t.status.frontOfLine}</span>
         </div>
       </div>
+
+      {/* Nobody works at the sample restaurant, so the visitor calls themselves. */}
+      {party.sample && (
+        <section className="flex flex-col items-start gap-2 rounded-2xl bg-sand-deep p-5">
+          <h2 className="text-xl font-bold">{t.status.sampleTitle}</h2>
+          <p>{t.status.sampleBody(party.name)}</p>
+          <Link href={`/host/${slug}`} target="_blank" className={cn(buttonVariants({ variant: "navy" }), "mt-2 h-12 px-5 text-base")}>
+            {t.status.sampleLink}
+          </Link>
+        </section>
+      )}
+
+      <TableAlert alert={alert} />
 
       {children}
 
-      <div className="w-full rounded-2xl bg-surface px-4 py-3 shadow-soft">
-        <p className="font-semibold text-navy">{party.name}</p>
-        <p className="text-sm text-muted-foreground">Party of {party.size}</p>
-      </div>
-
-      <p className="text-sm text-muted-foreground">Keep this page open. It updates automatically.</p>
+      {/* With the alert on, they don't have to. */}
+      {alert.state !== "on" && <p className="text-muted-foreground">{t.status.keepOpen}</p>}
     </div>
   );
 }
@@ -265,54 +316,63 @@ function ReadyScreen({
   foodReadyAt: string | null;
   now: number;
 }) {
-  const ago = party.notifiedAt && now ? formatAgo(party.notifiedAt, now) : "just now";
+  const { t } = useGuestLanguage();
 
   return (
     <div
-      role="alert"
-      aria-live="assertive"
-      aria-atomic="true"
+      data-table-ready
       // Deep sea-foam (not the bright #2BB39A) so the white text passes AA.
-      className="fixed inset-0 z-40 flex flex-col items-center justify-center-safe gap-5 overflow-y-auto bg-linear-to-b from-sea-deep to-sea-darker px-6 py-8 text-center text-surface"
+      className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-sea-deep px-6 pt-2.5 pb-8 text-center text-surface"
     >
-      <p className="text-base font-semibold tracking-wide uppercase">{party.name} · party of {party.size}</p>
-      <div className="relative flex items-center justify-center py-6">
-        {/* A ring that gently breathes out behind the message. */}
-        <span
-          aria-hidden
-          className="absolute size-72 rounded-full bg-sea/40 motion-safe:animate-ready-pulse"
-        />
-        <h1 className="relative font-display text-6xl leading-[1.02] font-extrabold text-surface">
-          Your table is ready!
-        </h1>
+      <div className="mx-auto flex w-full max-w-md shrink-0 justify-end">
+        <LanguageSwitch />
       </div>
-      {table && (
-        <p className="rounded-full bg-surface px-6 py-2 font-display text-3xl font-extrabold text-sea-darker shadow-lift">
-          Table {table.number}
+      <div
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+        className="flex flex-1 flex-col items-center justify-center-safe gap-5"
+      >
+        <p className="text-xl font-semibold">{party.name}, {t.partyOfInline(party.size)}</p>
+        <div className="relative flex items-center justify-center py-6">
+          {/* A ring that gently breathes out behind the message. */}
+          <span
+            aria-hidden
+            className="absolute size-72 rounded-full bg-sea/40 motion-safe:animate-ready-pulse"
+          />
+          <h1 className="relative font-display text-6xl leading-[1.02] font-extrabold text-surface">
+            {t.ready.title}
+          </h1>
+        </div>
+        {table && (
+          <p className="rounded-xl bg-surface px-7 py-3 font-display text-5xl font-extrabold text-sea-darker">
+            {t.ready.table(table.number)}
+          </p>
+        )}
+        <p className="text-2xl font-medium">{t.ready.goToHost}</p>
+        <p className="text-lg tabular-nums">
+          {t.ready.notified(party.notifiedAt, now)}
         </p>
-      )}
-      <p className="text-2xl font-medium">Please head to the host stand</p>
-      <p className="mt-2 rounded-full bg-sea-darker px-4 py-1.5 text-base tabular-nums">
-        Notified {ago}
-      </p>
-      {order.lines.length > 0 && (
-        <section className="mt-2 w-full max-w-sm rounded-3xl bg-surface/12 p-5 text-left">
-          <h2 className="text-lg font-bold text-surface">
-            {foodReadyAt ? <FoodLine readyAt={foodReadyAt} now={now} /> : "Your pre-order is being prepared"}
-          </h2>
-          <OrderLines order={order} className="mt-3 text-surface" inverted />
-        </section>
-      )}
+        {order.lines.length > 0 && (
+          <section className="mt-2 w-full max-w-sm rounded-2xl bg-sea-darker p-5 text-left">
+            <h2 className="text-lg font-bold text-surface">
+              {foodReadyAt ? <FoodLine readyAt={foodReadyAt} now={now} /> : t.ready.orderInKitchen}
+            </h2>
+            <OrderLines order={order} className="mt-3 text-surface" inverted />
+          </section>
+        )}
+      </div>
     </div>
   );
 }
 
 // "Your food: ready in about 6 min", then "Food is ready".
 function FoodLine({ readyAt, now, className }: { readyAt: string; now: number; className?: string }) {
+  const { t } = useGuestLanguage();
   const minutes = now ? minutesUntil(readyAt, now) : null;
   return (
     <span className={className}>
-      {minutes === 0 ? "Food is ready" : `Your food: ready in about ${minutes ?? "…"} min`}
+      {minutes === 0 ? t.food.ready : t.food.readyIn(minutes)}
     </span>
   );
 }

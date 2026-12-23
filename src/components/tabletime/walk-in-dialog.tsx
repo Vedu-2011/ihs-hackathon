@@ -60,7 +60,7 @@ export function WalkInDialog({
         noValidate
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-md flex-col gap-5 rounded-3xl bg-surface p-6 shadow-lift animate-in fade-in slide-in-from-bottom-4 duration-200"
+        className="flex w-full max-w-md flex-col gap-5 rounded-2xl bg-surface p-6 shadow-lift animate-in fade-in slide-in-from-bottom-4 duration-200"
       >
         <div>
           <h2 id="walk-in-title" className="text-2xl font-bold">
@@ -81,13 +81,13 @@ export function WalkInDialog({
             autoComplete="off"
             autoFocus
             placeholder="e.g. Jordan"
-            className="h-12 rounded-2xl bg-foam px-4 text-base text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
+            className="h-12 rounded-lg bg-foam px-4 text-base text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
           />
         </div>
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 font-semibold text-navy">Party size</legend>
-          <div className="grid grid-cols-4 justify-items-center gap-2">
+          <div className="grid grid-cols-4 gap-2">
             {SIZES.map((n) => (
               <button
                 key={n}
@@ -96,8 +96,8 @@ export function WalkInDialog({
                 aria-pressed={size === n}
                 onClick={() => setSize(n)}
                 className={cn(
-                  "flex size-13 items-center justify-center rounded-full font-display text-xl font-bold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-95",
-                  size === n ? "bg-coral text-navy shadow-soft" : "bg-foam text-navy hover:bg-sea-tint",
+                  "flex h-13 min-w-0 items-center justify-center rounded-lg font-display text-xl font-bold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97]",
+                  size === n ? "bg-coral text-navy" : "bg-foam text-navy hover:bg-sea-tint",
                 )}
               >
                 {n}
@@ -106,7 +106,7 @@ export function WalkInDialog({
           </div>
         </fieldset>
 
-        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-foam px-4 py-3">
+        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg bg-foam px-4 py-3">
           <span>
             <span className="block font-semibold text-navy">Seat now</span>
             <span className="block text-sm text-muted-foreground">Pick a table right away instead of waiting in line</span>

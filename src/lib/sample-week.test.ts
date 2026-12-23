@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { computeInsights } from "./insights";
-import { getRestaurant } from "./restaurants";
+import { DEMO_RESTAURANT } from "./restaurants";
 import { sampleWeek } from "./sample-week";
 import { zonedParts, zonedTimeToUtc } from "./zoned-time";
 
-const restaurant = getRestaurant("demo")!;
+const restaurant = DEMO_RESTAURANT;
 const TZ = restaurant.timeZone;
 const insightsAt = (now: number) =>
   computeInsights(sampleWeek(restaurant, now), {

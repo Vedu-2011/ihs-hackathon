@@ -1,7 +1,7 @@
-// Pure helpers that turn a restaurant's list of parties into line order, wait
-// estimates and tonight's host stats. No I/O: callers pass the parties and the time.
+// Pure helpers that turn a restaurant's list of parties into line order and
+// tonight's host stats (waits are in wait.ts). No I/O: callers pass the parties and the time.
 
-import { estimateWait, TURN_WINDOW_HOURS, turnIntervalMinutes, type WaitRange } from "./estimate";
+import { TURN_WINDOW_HOURS } from "./estimate";
 import { isActive, type Party } from "./party";
 import { servedPreorderRevenue } from "./preorder";
 import type { MenuItem } from "./restaurants";
@@ -13,11 +13,6 @@ const withinWindow = (iso: string | null, now: number) =>
 // Parties still in line, oldest first.
 export function activeInOrder(parties: Party[]): Party[] {
   return parties.filter(isActive).sort((a, b) => ms(a.joinedAt) - ms(b.joinedAt));
-}
-
-export function currentTurnInterval(parties: Party[], now: number): number {
-  const seatedTimes = parties.flatMap((p) => (p.seatedAt ? [p.seatedAt] : []));
-  return turnIntervalMinutes(seatedTimes, now);
 }
 
 // Where this party stood when it joined: 1 + everyone who joined earlier and was
@@ -32,18 +27,6 @@ export function startPositionOf(party: Party, parties: Party[]): number {
   return ahead.length + 1;
 }
 
-export type LineEntry = Party & { position: number; estimate: WaitRange };
-
-// Everyone in line with their position and current estimate.
-export function lineWithEstimates(parties: Party[], now: number): LineEntry[] {
-  const turn = currentTurnInterval(parties, now);
-  return activeInOrder(parties).map((party, index) => ({
-    ...party,
-    position: index + 1,
-    estimate: estimateWait(index + 1, party.size, turn),
-  }));
-}
-
 export type TonightStats = {
   waitingNow: number;
   // Average joined → seated minutes for parties seated in the last 12h; null if none.
@@ -55,9 +38,10 @@ export type TonightStats = {
   preorderRevenue: number;
 };
 
-// Walkaway = left the line on their own or didn't show after being notified.
+// Walkaway = left the line on their own or didn't show after being notified. Someone trying the
+// home page's sample line and leaving again isn't lost money.
 export function isWalkaway(party: Party): boolean {
-  return party.status === "left" && (party.leftReason === "self" || party.leftReason === "no_show");
+  return !party.sample && party.status === "left" && (party.leftReason === "self" || party.leftReason === "no_show");
 }
 
 export function tonightStats(

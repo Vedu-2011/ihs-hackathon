@@ -7,12 +7,9 @@ import type { Party } from "@/lib/party";
 import { partiesThatFit, type TableSuggestion, type TableView } from "@/lib/tables";
 import { cn } from "@/lib/utils";
 
-const STATUS_TEXT = { occupied: "Occupied", cleaning: "Cleaning", available: "Ready" } as const;
-
-// Host view of the floor: one compact tile per table, then a suggestion for every free
-// table ("Table 5 (4 seats) is ready → Alex, party of 3") with a one-tap Notify.
-export function TablesStrip({
-  tables,
+// A suggestion for every free table that someone in line fits ("Table 5 (4 seats) is ready →
+// Alex, party of 3") with a one-tap Notify. Free tables nobody fits just show on the map.
+export function TableSuggestions({
   parties,
   suggestions,
   fresh,
@@ -20,7 +17,6 @@ export function TablesStrip({
   onPick,
   onNotifyFor,
 }: {
-  tables: TableView[];
   // Everyone in line (for "Pick someone else").
   parties: Party[];
   suggestions: TableSuggestion[];
@@ -31,40 +27,11 @@ export function TablesStrip({
   onPick: (tableId: string, partyId: string) => void;
   onNotifyFor: (party: Party, table: TableView) => void;
 }) {
+  const useful = suggestions.filter((s) => s.party !== null);
+  if (useful.length === 0) return null;
   return (
-    <section aria-label="Tables" className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
-        {tables.map((t) => (
-          <div
-            key={t.id}
-            className={cn(
-              "flex min-w-21 flex-col rounded-2xl px-3 py-2 transition-[background-color,box-shadow] duration-200 2xl:min-w-28 2xl:px-4 2xl:py-3",
-              t.status === "occupied" && "bg-navy text-surface",
-              t.status === "cleaning" && "bg-coral-tint text-navy",
-              t.status === "available" && "bg-sea-tint text-navy shadow-soft",
-              fresh.has(t.id) && "shadow-lift motion-safe:animate-preorder-glow",
-            )}
-          >
-            <span className="flex items-baseline justify-between gap-2">
-              <span className="font-display text-xl font-extrabold 2xl:text-2xl">{t.number}</span>
-              <span className={cn("text-xs 2xl:text-sm", t.status === "occupied" ? "text-sky" : "text-ink")}>
-                {t.seats} seats
-              </span>
-            </span>
-            <span
-              className={cn(
-                "text-xs font-semibold 2xl:text-sm",
-                t.status === "available" && "text-sea-deep",
-                t.status === "cleaning" && "text-coral-deep",
-              )}
-            >
-              {t.reservedFor ? `Held: ${t.reservedFor.name}` : STATUS_TEXT[t.status]}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      {suggestions.map((suggestion) => (
+    <section aria-label="Suggested tables" className="flex flex-col gap-3">
+      {useful.map((suggestion) => (
         <SuggestionBanner
           key={suggestion.table.id}
           suggestion={suggestion}
@@ -102,7 +69,7 @@ function SuggestionBanner({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 rounded-3xl bg-sea-tint p-4 2xl:p-5",
+        "flex flex-col gap-3 rounded-2xl bg-sea-tint p-4 2xl:p-5",
         fresh && "shadow-lift motion-safe:animate-preorder-glow",
       )}
     >
@@ -111,13 +78,12 @@ function SuggestionBanner({
           Table {table.number} ({table.seats} seats) is ready{" "}
           {party ? (
             <>
-              <span aria-hidden>→</span>
-              <span className="sr-only">for</span> {party.name}, party of {party.size}
+              for {party.name}, party of {party.size}
               {picked && <span className="ml-2 font-sans text-sm font-semibold text-ink">(your pick)</span>}
             </>
           ) : (
             <span className="font-sans text-base font-semibold text-ink 2xl:text-lg">
-              · No one in line fits — keep for walk-ins
+              and no one in line fits it. Keep it for walk-ins.
             </span>
           )}
         </p>
@@ -165,7 +131,7 @@ function SuggestionBanner({
                     setOpen(false);
                   }}
                   className={cn(
-                    "flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-colors duration-150",
+                    "flex items-center justify-between gap-3 rounded-lg px-4 py-3 text-left transition-colors duration-150",
                     checked ? "bg-surface shadow-soft" : "bg-surface/60 hover:bg-surface",
                   )}
                 >
@@ -173,7 +139,7 @@ function SuggestionBanner({
                     <span className="block font-display text-lg font-bold text-navy">{p.name}</span>
                     <span className="block text-sm text-ink">
                       Party of {p.size}
-                      {empty > 0 ? ` · ${empty} empty` : " · exact fit"}
+                      {empty > 0 ? `, ${empty} ${empty === 1 ? "seat" : "seats"} empty` : ", an exact fit"}
                     </span>
                   </span>
                   {checked && <span className="text-sm font-semibold text-sea-deep">Chosen</span>}

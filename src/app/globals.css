@@ -7,8 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-hanken);
   --font-heading: var(--font-display);
   --font-display: var(--font-bricolage);
   --color-navy: var(--navy);
@@ -81,11 +80,11 @@
   --sea-deep: #11705f; /* "ready": white text on it, sea text on tints */
   --sea-darker: #0e5c4f; /* READY gradient end */
   --sea-tint: #d7f0ea; /* "notified" badge */
-  --sand: #fbf7f2; /* page background */
-  --sand-deep: #f4ece1; /* tracks, sand cards on sand */
-  --foam: #eef7f5; /* cards/sections on sand, filled inputs */
+  --sand: #f8f5f0; /* paper: the page */
+  --sand-deep: #ece2d3; /* floor: the room, quiet blocks */
+  --foam: #efe8dc; /* filled inputs and buttons on paper */
   --ink: #3d4b5c; /* body text */
-  --muted-ink: #5a6676; /* secondary text */
+  --muted-ink: #525e6d; /* secondary text */
   --surface: #fffdfa; /* "white" cards, tinted toward sand */
   --sky: #c9d6e3; /* secondary text on navy */
   --alert: #b42318; /* walkaways, no-show, errors */
@@ -117,7 +116,7 @@
   --chart-3: var(--sea);
   --chart-4: var(--sky);
   --chart-5: var(--sand-deep);
-  --radius: 0.875rem;
+  --radius: 0.625rem;
   --sidebar: var(--surface);
   --sidebar-foreground: var(--ink);
   --sidebar-primary: var(--coral);
@@ -192,6 +191,23 @@
   --animate-preorder-glow: preorder-glow 1s cubic-bezier(0.22, 1, 0.36, 1) 4;
   --animate-ready-pulse: ready-pulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 
+  /* Home page, once: the tables settle into the room, then yours lights up. */
+  --animate-table-settle: table-settle 420ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-table-lit: table-lit 500ms cubic-bezier(0.23, 1, 0.32, 1) both;
+
+  @keyframes table-settle {
+    from {
+      transform: translateY(-14px) scale(0.95);
+      opacity: 0;
+    }
+  }
+
+  @keyframes table-lit {
+    from {
+      opacity: 0;
+    }
+  }
+
   @keyframes preorder-glow {
     0%,
     100% {
@@ -212,5 +228,18 @@
       transform: scale(1.35);
       opacity: 0;
     }
+  }
+}
+
+/* Printable QR sign (/sign/<slug>): one US Letter page. */
+@page {
+  size: letter;
+  margin: 0.5in;
+}
+
+@media print {
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }
