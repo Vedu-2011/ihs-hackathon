@@ -21,7 +21,8 @@ export const LIMITS = {
 const PREP_MINUTES: Record<MenuGroup, number> = { Drinks: 3, Starters: 10 };
 
 export type TableCount = { seats: number; count: number };
-export type MenuDraft = { name: string; price: number; group: MenuGroup; description?: string };
+// `id` comes back from owner settings so an edited (even renamed) item keeps its id and orders.
+export type MenuDraft = { id?: string; name: string; price: number; group: MenuGroup; description?: string };
 
 export type RestaurantInput = {
   name: string;
@@ -75,10 +76,11 @@ export function checkTables(value: unknown): Checked<TableCount[]> {
     if (!(LIMITS.seatSizes as readonly number[]).includes(seats)) {
       return { ok: false, error: "Tables can seat 2, 4, 6 or 8." };
     }
-    if (!Number.isInteger(count) || count < 0 || count > LIMITS.tablesPerSizeMax) {
+    const merged = (counts.get(seats) ?? 0) + count;
+    if (!Number.isInteger(count) || count < 0 || merged > LIMITS.tablesPerSizeMax) {
       return { ok: false, error: `Up to ${LIMITS.tablesPerSizeMax} tables of each size.` };
     }
-    counts.set(seats, (counts.get(seats) ?? 0) + count);
+    counts.set(seats, merged);
   }
   const tables = [...counts].filter(([, c]) => c > 0).sort(([a], [b]) => a - b).map(([seats, count]) => ({ seats, count }));
   const total = tables.reduce((sum, t) => sum + t.count, 0);
@@ -103,7 +105,8 @@ export function checkMenu(value: unknown): Checked<MenuDraft[]> {
     }
     const group = MENU_GROUPS.includes(row.group as MenuGroup) ? (row.group as MenuGroup) : "Drinks";
     const description = cleanText(row.description, LIMITS.itemDescriptionMax);
-    menu.push({ name, price: Math.round(price * 100) / 100, group, ...(description ? { description } : {}) });
+    const id = typeof row.id === "string" && /^[a-z0-9-]{1,40}$/.test(row.id) ? row.id : undefined;
+    menu.push({ ...(id ? { id } : {}), name, price: Math.round(price * 100) / 100, group, ...(description ? { description } : {}) });
   }
   return { ok: true, value: menu };
 }
@@ -151,12 +154,23 @@ export function slugWords(text: string): string {
 
 // Stable, unique ids for menu items (orders keep the id, so an edit doesn't break them).
 export function buildMenu(drafts: MenuDraft[], existing: MenuItem[] = []): MenuItem[] {
-  const used = new Set<string>();
-  return drafts.map((draft) => {
-    const old = existing.find((item) => slugWords(item.name) === slugWords(draft.name) && !used.has(item.id));
-    const base = old?.id ?? (slugWords(draft.name).slice(0, 30) || "item");
-    let id = base;
-    for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
+  const existingIds = new Set(existing.map((item) => item.id));
+  // First pass: rows that name their saved item by id keep it (a rename keeps its orders).
+  const claimed = new Set<string>();
+  const byId = drafts.map((draft) => {
+    if (draft.id === undefined || !existingIds.has(draft.id) || claimed.has(draft.id)) return undefined;
+    claimed.add(draft.id);
+    return draft.id;
+  });
+  // Second pass: everything else matches by name, or gets a fresh id from its name.
+  const used = new Set(claimed);
+  return drafts.map((draft, index) => {
+    let id = byId[index] ?? existing.find((item) => slugWords(item.name) === slugWords(draft.name) && !used.has(item.id))?.id;
+    if (id === undefined) {
+      const base = slugWords(draft.name).slice(0, 30) || "item";
+      id = base;
+      for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
+    }
     used.add(id);
     return {
       id,
@@ -174,7 +188,14 @@ export type Resized = { ok: true; tables: TableDef[] } | { ok: false; error: str
 // Owner settings: change how many tables of each size there are WITHOUT renumbering the
 // others (a seated party's table keeps its number). Adds get the next free numbers; removals
 // take the highest-numbered tables of that size that nobody is sitting at or held for.
-export function resizeTables(existing: TableDef[], counts: TableCount[], busyIds: ReadonlySet<string>): Resized {
+// `usedIds` = every id that still has saved table state (a removed table can keep one), so a new
+// table never takes over an old one's state.
+export function resizeTables(
+  existing: TableDef[],
+  counts: TableCount[],
+  busyIds: ReadonlySet<string>,
+  usedIds: Iterable<string> = [],
+): Resized {
   const want = new Map(counts.map((c) => [c.seats, c.count]));
   const removed = new Set<string>();
   for (const seats of new Set([...existing.map((t) => t.seats), ...want.keys()])) {
@@ -188,7 +209,8 @@ export function resizeTables(existing: TableDef[], counts: TableCount[], busyIds
     free.slice(0, extra).forEach((t) => removed.add(t.id));
   }
   const kept = existing.filter((t) => !removed.has(t.id));
-  let nextNumber = Math.max(0, ...existing.map((t) => t.number)) + 1;
+  const usedNumbers = [...usedIds].map((id) => Number(/^T(\d+)$/.exec(id)?.[1] ?? 0));
+  let nextNumber = Math.max(0, ...existing.map((t) => t.number), ...usedNumbers) + 1;
   const added: TableDef[] = [];
   for (const [seats, count] of [...want].sort(([a], [b]) => a - b)) {
     const have = kept.filter((t) => t.seats === seats).length;

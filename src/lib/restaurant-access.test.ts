@@ -181,4 +181,12 @@ describe("wrong-PIN limit", () => {
     for (let i = 0; i < 15; i++) await call("session", "demo", "000000", ip);
     expect((await call("session", "demo", DEMO_PINS.host, ip)).status).toBe(200);
   });
+
+  it("many wrong guesses sent at once still stop at the limit", async () => {
+    const ip = freshIp();
+    const wrong = b.pins.owner === "111111" ? "222222" : "111111";
+    const answers = await Promise.all(Array.from({ length: 40 }, () => call("session", b.slug, wrong, ip)));
+    expect(answers.filter((r) => r.status === 401)).toHaveLength(10);
+    expect(answers.filter((r) => r.status === 429)).toHaveLength(30);
+  });
 });

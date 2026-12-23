@@ -8,7 +8,7 @@ import { createRestaurant, MAX_SLUG_LENGTH } from "./restaurant-store";
 import { buildMenu, buildTables, slugWords, type RestaurantInput } from "./restaurant-input";
 import { DEMO_SLUG } from "./restaurants";
 import type { Role } from "./roles";
-import { increment, readCount, storeKey } from "./store";
+import { increment, decrement, storeKey } from "./store";
 
 export const MAX_NEW_PER_IP = 10;
 const NEW_WINDOW_SECONDS = 24 * 60 * 60;
@@ -29,7 +29,8 @@ export function slugCandidate(name: string, attempt: number): string {
 
 export async function openRestaurant(request: Request, input: RestaurantInput): Promise<CreateResult> {
   const limitKey = storeKey("created", clientIp(request));
-  if ((await readCount(limitKey)) >= MAX_NEW_PER_IP) return { ok: false, reason: "too_many" };
+  // Counted first so many requests sent at once can't all pass; given back if nothing was saved.
+  if ((await increment(limitKey, NEW_WINDOW_SECONDS)) > MAX_NEW_PER_IP) return { ok: false, reason: "too_many" };
 
   const pins = makePins();
   const hashes = await hashPins(pins);
@@ -46,9 +47,9 @@ export async function openRestaurant(request: Request, input: RestaurantInput): 
   for (let attempt = 0; attempt < SLUG_TRIES; attempt++) {
     const slug = slugCandidate(input.name, attempt);
     if (await createRestaurant({ ...record, slug })) {
-      await increment(limitKey, NEW_WINDOW_SECONDS);
       return { ok: true, slug, name: input.name, pins };
     }
   }
+  await decrement(limitKey);
   return { ok: false, reason: "no_slug" };
 }

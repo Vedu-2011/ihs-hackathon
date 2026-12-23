@@ -24,7 +24,7 @@ function settingsOf(restaurant: Restaurant, states: TableStates) {
     timeZone: restaurant.timeZone,
     tables: tableCounts(restaurant.tables),
     minimums,
-    menu: restaurant.menu.map(({ name, price, group, description }) => ({ name, price, group, description })),
+    menu: restaurant.menu.map(({ id, name, price, group, description }) => ({ id, name, price, group, description })),
     editable: restaurant.slug !== DEMO_SLUG,
   };
 }
@@ -59,9 +59,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/se
     const input = checkRestaurantInput(body);
     if (!input.ok) return jsonError(input.error, 400);
 
-    const busy = busyTableIds(await getTableStates(restaurant));
+    const states = await getTableStates(restaurant);
+    const busy = busyTableIds(states);
     const result = await updateRestaurant<string>(slug, (current) => {
-      const resized = resizeTables(current.tables, input.value.tables, busy);
+      const resized = resizeTables(current.tables, input.value.tables, busy, Object.keys(states));
       if (!resized.ok) return resized.error;
       return {
         ...current,

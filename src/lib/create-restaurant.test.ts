@@ -71,4 +71,11 @@ describe("POST /api/restaurants", () => {
     expect((await response.json()).error).toMatch(/try again tomorrow/);
     expect((await post(form("Other place"))).status).toBe(201);
   });
+
+  it("many sign-ups sent at once still stop at 10", async () => {
+    const from = "10.7.9.10";
+    const answers = await Promise.all(Array.from({ length: 15 }, (_, i) => post(form(`Burst ${i} ${Date.now()}`), from)));
+    expect(answers.filter((r) => r.status === 201)).toHaveLength(10);
+    expect(answers.filter((r) => r.status === 429)).toHaveLength(5);
+  });
 });

@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 import { LIMITS } from "@/lib/restaurant-input";
 import { MENU_GROUPS, type MenuGroup } from "@/lib/restaurants";
 
-export type MenuRow = { key: string; name: string; price: string; group: MenuGroup; description?: string };
+// `id` = the saved item this row edits (owner settings), so renaming keeps its orders.
+export type MenuRow = { key: string; id?: string; name: string; price: string; group: MenuGroup; description?: string };
 
 let rowCounter = 0;
 export const newMenuRow = (group: MenuGroup = "Drinks"): MenuRow => ({ key: `row-${++rowCounter}`, name: "", price: "", group });
@@ -94,4 +95,4 @@ export function MenuEditor({ rows, onChange }: { rows: MenuRow[]; onChange: (row
 export const rowsToMenu = (rows: MenuRow[]) =>
   rows
     .filter((r) => r.name.trim())
-    .map((r) => ({ name: r.name, price: Number(r.price), group: r.group, description: r.description }));
+    .map((r) => ({ id: r.id, name: r.name, price: Number(r.price), group: r.group, description: r.description }));

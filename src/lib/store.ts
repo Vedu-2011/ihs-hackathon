@@ -49,6 +49,7 @@ type Backend = {
   // Counter that starts a fresh window of `ttlSeconds` on its first hit. Returns the new count.
   increment(key: string, ttlSeconds: number): Promise<number>;
   count(key: string): Promise<number>;
+  decrement(key: string): Promise<void>;
 };
 
 // Runs atomically inside Redis. Parties are stored as JSON.stringify(party), and reading
@@ -66,6 +67,11 @@ const INCREMENT_WITH_WINDOW = `
 local n = redis.call('INCR', KEYS[1])
 if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
 return n`;
+
+// Take one back (only while the window is live, so an expired key never comes back at -1).
+const DECREMENT_IF_LIVE = `
+if redis.call('EXISTS', KEYS[1]) == 1 then return redis.call('DECR', KEYS[1]) end
+return 0`;
 
 function redisBackend(redis: Redis): Backend {
   return {
@@ -112,6 +118,9 @@ function redisBackend(redis: Redis): Backend {
     },
     increment: (key, ttlSeconds) => redis.eval<string[], number>(INCREMENT_WITH_WINDOW, [key], [String(ttlSeconds)]),
     count: async (key) => Number((await redis.get<number>(key)) ?? 0),
+    decrement: async (key) => {
+      await redis.eval<string[], number>(DECREMENT_IF_LIVE, [key], []);
+    },
   };
 }
 
@@ -185,6 +194,10 @@ function memoryBackend(): Backend {
       return next.n;
     },
     count: async (key) => liveCounter(key)?.n ?? 0,
+    decrement: async (key) => {
+      const counter = liveCounter(key);
+      if (counter) data.counters.set(key, { ...counter, n: counter.n - 1 });
+    },
   };
 }
 
@@ -356,6 +369,7 @@ export const readJson = <T>(key: string) => getBackend().getJson<T>(key);
 export const replaceJson = (key: string, prev: unknown, next: unknown) => getBackend().replaceJson(key, prev, next);
 export const increment = (key: string, ttlSeconds: number) => getBackend().increment(key, ttlSeconds);
 export const readCount = (key: string) => getBackend().count(key);
+export const decrement = (key: string) => getBackend().decrement(key);
 
 // ---- Tables ----
 
@@ -399,15 +413,19 @@ export async function updateTable(
   return { ok: false, reason: "busy" };
 }
 
-// Drops the saved state of tables the owner removed, so a table added later with the same id
-// starts free. Best effort: a busy floor just keeps the harmless leftover entries.
+// Drops the saved state of tables the owner removed. A removed table that is occupied or held
+// (a seat that raced the save) is kept, so that party is never lost; settings never reuses its
+// id for a new table. Best effort: a busy floor just keeps the harmless leftover entries.
 export async function pruneTables(restaurant: Restaurant): Promise<void> {
   const store = getBackend();
   const keep = new Set(restaurant.tables.map((t) => t.id));
   for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
     const current = await store.getTables(restaurant.slug);
     if (!current || Object.keys(current).every((id) => keep.has(id))) return;
-    const next = Object.fromEntries(Object.entries(current).filter(([id]) => keep.has(id)));
+    const next = Object.fromEntries(
+      Object.entries(current).filter(([id, state]) => keep.has(id) || state.status === "occupied" || state.heldFor),
+    );
+    if (Object.keys(next).length === Object.keys(current).length) return;
     if (await store.replaceTables(restaurant.slug, current, next)) return;
   }
 }

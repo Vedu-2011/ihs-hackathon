@@ -102,4 +102,44 @@ describe("resizeTables", () => {
     const grown = resizeTables(shrunk.tables, [{ seats: 2, count: 3 }, { seats: 4, count: 1 }, { seats: 8, count: 1 }], new Set());
     expect(grown.ok && grown.tables.at(-1)).toEqual({ id: "T5", number: 5, seats: 8 });
   });
+
+  it("skips a number that still has saved table state (a removed table someone was seated at)", () => {
+    const grown = resizeTables(floor, [{ seats: 2, count: 3 }, { seats: 4, count: 2 }, { seats: 8, count: 1 }], new Set(), ["T1", "T7"]);
+    expect(grown.ok && grown.tables.at(-1)).toEqual({ id: "T8", number: 8, seats: 8 });
+  });
+});
+
+describe("review fixes", () => {
+  it("caps each table size after adding up repeated rows", () => {
+    const twoRows = checkRestaurantInput({ ...good, tables: [{ seats: 2, count: 30 }, { seats: 2, count: 30 }] });
+    expect(twoRows.ok).toBe(false);
+    if (!twoRows.ok) expect(twoRows.error).toMatch(/Up to 30 tables of each size/);
+  });
+
+  it("keeps a menu item's id when the owner renames it", () => {
+    const before = buildMenu([{ name: "Lemonade", price: 4, group: "Drinks" }, { name: "Fries", price: 5, group: "Starters" }]);
+    const checked = checkRestaurantInput({
+      ...good,
+      menu: [
+        { id: before[0].id, name: "Fresh Lemonade", price: 4.5, group: "Drinks" },
+        { name: "Fries", price: 5, group: "Starters" },
+        { id: "not a valid id!", name: "Olives", price: 3, group: "Starters" },
+      ],
+    });
+    expect(checked.ok).toBe(true);
+    if (!checked.ok) return;
+    const after = buildMenu(checked.value.menu, before);
+    expect(after.map((m) => m.id)).toEqual(["lemonade", "fries", "olives"]);
+    expect(after[0].name).toBe("Fresh Lemonade");
+  });
+
+  it("an explicit id wins over a name match from another row", () => {
+    const before = buildMenu([{ name: "Soda", price: 2, group: "Drinks" }, { name: "Tea", price: 2, group: "Drinks" }]);
+    // The owner swapped the names: each row still points at its own saved item.
+    const after = buildMenu(
+      [{ id: "soda", name: "Tea", price: 2, group: "Drinks" }, { id: "tea", name: "Soda", price: 2, group: "Drinks" }],
+      before,
+    );
+    expect(after.map((m) => `${m.id}:${m.name}`)).toEqual(["soda:Tea", "tea:Soda"]);
+  });
 });

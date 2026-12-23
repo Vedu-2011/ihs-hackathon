@@ -7,7 +7,7 @@ import { roleForStoredPin } from "./restaurant-pins";
 import { getStoredRestaurant } from "./restaurant-store";
 import { DEMO_SLUG } from "./restaurants";
 import { WRONG_PIN, WRONG_ROLE, type Role } from "./roles";
-import { increment, readCount, storeKey } from "./store";
+import { increment, decrement, storeKey } from "./store";
 
 export const MAX_WRONG_PINS = 10;
 export const WRONG_PIN_WINDOW_SECONDS = 15 * 60;
@@ -39,12 +39,15 @@ export async function checkRestaurantAccess(
   if (slug === DEMO_SLUG) return roleCheck(roleForPin(pin), allowed);
 
   const key = failKey(slug, clientIp(request));
-  // Checked before the PIN, so a locked-out caller learns nothing by guessing on.
-  if ((await readCount(key)) >= MAX_WRONG_PINS) return { ok: false, status: 429, error: TOO_MANY_TRIES };
+  // Count the try BEFORE the slow PIN check, so many guesses sent at once can't all slip in under
+  // the limit. A right PIN gives its count back. Over the limit, the PIN isn't even checked.
+  if ((await increment(key, WRONG_PIN_WINDOW_SECONDS)) > MAX_WRONG_PINS) {
+    return { ok: false, status: 429, error: TOO_MANY_TRIES };
+  }
 
   const stored = await getStoredRestaurant(slug);
   const role = stored ? await roleForStoredPin(slug, stored.pins, pin) : null;
-  if (!role) await increment(key, WRONG_PIN_WINDOW_SECONDS);
+  if (role) await decrement(key);
   return roleCheck(role, allowed);
 }
 

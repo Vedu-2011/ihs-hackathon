@@ -114,4 +114,28 @@ describe("owner settings", () => {
   it("says when the restaurant doesn't exist", async () => {
     expect((await call(GET, "no-such-place", pins.owner)).status).toBe(404);
   });
+
+  it("keeps a seated table's saved state even if a save removes it (seat raced the save)", async () => {
+    const { getRestaurant } = await import("./restaurant-store");
+    const { getTableStates, pruneTables, updateTable } = await import("./store");
+    const restaurant = (await getRestaurant(slug))!;
+    // T3 (a 4-top) is free: seat someone there, then prune as if a save had just removed it.
+    expect((await updateTable(restaurant, "T3", { kind: "seat", partyId: "p-race", notifiedHere: new Set(), waiting: new Set() })).ok).toBe(true);
+    await pruneTables({ ...restaurant, tables: restaurant.tables.filter((t) => t.id !== "T3") });
+    const states = await getTableStates(restaurant);
+    expect(states.T3?.partyId).toBe("p-race");
+    // Settings still can't remove the seated T3; a new 6-top gets the next number (T6).
+    const grown = await call(POST, slug, pins.owner, form([{ seats: 2, count: 1 }, { seats: 4, count: 1 }, { seats: 6, count: 1 }]));
+    expect(grown.status).toBe(200);
+    expect((await getRestaurant(slug))!.tables.map((t) => t.id)).toEqual(["T3", "T5", "T6"]);
+  });
+
+  it("keeps the menu item id when the owner renames it in settings", async () => {
+    await call(POST, slug, pins.owner, form([{ seats: 2, count: 1 }, { seats: 4, count: 1 }, { seats: 6, count: 1 }], [{ name: "Iced Tea", price: 3.5, group: "Drinks" }]));
+    const view = await (await call(GET, slug, pins.owner)).json();
+    const id = view.menu[0].id;
+    await call(POST, slug, pins.owner, form([{ seats: 2, count: 1 }, { seats: 4, count: 1 }, { seats: 6, count: 1 }], [{ id, name: "Peach Iced Tea", price: 4, group: "Drinks" }]));
+    const { getRestaurant } = await import("./restaurant-store");
+    expect((await getRestaurant(slug))!.menu.map((m) => `${m.id}:${m.name}`)).toEqual([`${id}:Peach Iced Tea`]);
+  });
 });

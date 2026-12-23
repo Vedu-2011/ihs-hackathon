@@ -29,7 +29,7 @@ const toForm = (s: Settings): Form => ({
   spend: String(s.avgCheckPerPerson),
   zone: s.timeZone,
   tables: countsToRecord(s.tables),
-  menu: s.menu.map((item) => ({ ...newMenuRow(item.group), name: item.name, price: String(item.price), description: item.description })),
+  menu: s.menu.map((item) => ({ ...newMenuRow(item.group), id: item.id, name: item.name, price: String(item.price), description: item.description })),
 });
 
 // Owner settings: name, spend per guest, time zone, tables and menu. Tables with guests at them
