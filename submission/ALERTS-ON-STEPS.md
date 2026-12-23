@@ -134,7 +134,7 @@ New:
 is deleted when the alert is sent.
 ```
 
-**8.** Honest limits.
+**8.** Limits.
 
 Old:
 

@@ -141,7 +141,7 @@ New:
 ```text
 ```
 
-**8.** Honest limits. The iPhone line becomes this one, so nobody is surprised.
+**8.** Limits. The iPhone line becomes this one, so nobody is surprised.
 
 Old:
 

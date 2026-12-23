@@ -24,7 +24,7 @@ next.js, react, typescript, tailwindcss, shadcn-ui, upstash, redis, web-push, se
 
 ## About the project
 
-**LineLess is a waitlist for small sit-down restaurants, and my "Unfinished Business."** Guests scan a code at the door,
+**LineLess is a waitlist for small sit-down restaurants. It's my "Unfinished Business" because I left it in November.** Guests scan a code at the door,
 see an honest wait and can go for a walk. The host calls them back when a table is free. There is no app to download. [[ALERTS LIVE?]]
 
 On November 4 it worked for exactly one restaurant, and I had made that restaurant up. Now any restaurant can open its
@@ -35,7 +35,7 @@ own line. A script typing at a person's pace did it in **38 seconds**.
 **One tap:** open [getlineless.vercel.app](https://getlineless.vercel.app) and tap **Join the sample line**. You get a place in line
 and a wait at a made-up restaurant. No typing. Then tap **Open the host stand**, use the PIN it shows, and call yourself to a table.
 
-**The whole thing:**
+**To try all of it:**
 
 1. Open [getlineless.vercel.app/start](https://getlineless.vercel.app/start), type a made-up restaurant name, and open your line. Write down the three PINs.
 2. Open the join link on your phone and get in line. Tap **Español** if you like.
@@ -69,22 +69,22 @@ It didn't place. My next hackathon started and I left it there.
 
 Each change has a before, an after and its commit in the [patch notes](https://github.com/Vedu-2011/ihs-hackathon/blob/main/docs/PATCH-NOTES.md).
 
-### Execution: does it hold up?
+### Execution: what I tested
 
-The first thing that can go wrong with many restaurants is mixing them up. So a script opened 50 made-up restaurants on my
+The first thing that can go wrong with many restaurants is mixing them up, so a script opened 50 made-up restaurants on my
 own computer and sent 400 simulated guests through them at once. It searched all 22,950 answers for anything from another
-restaurant and found **0 mix-ups**. Most of them, 19,600, were one check: looking up a guest through the wrong restaurant. One more run had the check broken on purpose, to make sure the test could fail. It did.
+restaurant and found **0 mix-ups**. Most of them, 19,600, were one check: looking up a guest through the wrong restaurant. One more run had the check broken on purpose to make sure the test could fail, and it did.
 
-Trying to break it also found real holes in the new code, now fixed. The worst: a staff tablet could sign in again and again
+Trying to break it also found real holes in the new code, and they're fixed now. The worst one let a staff tablet sign in again and again
 to get more guesses at the owner's PIN. Signing in again no longer gives new guesses.
 
 For the alert, a script ran one real push: it turned the alert on, closed the page and sent the same Notify request the host stand sends. The notification showed up 0.6 seconds later, in Chromium on a Mac. In the video, a script tapped the button on the real host screen, and the alert took 1.4 seconds. [[ALERTS LIVE?]]
 
 ### Usefulness: who it helps
 
-- **Guests** don't have to stand at the door guessing. If a table that fits is free and nobody ahead needs it, the page says so. If not, the wait comes from how fast the last few parties were seated, shown as a range, and from how long each table has been taken. It never assumes meals shorter than 30 minutes. Until two parties have been seated, it starts from a 6-minute guess per party.
+- **Guests** don't have to stand at the door guessing. If a table that fits is free and nobody ahead needs it, the page says so. If not, it shows the wait as a range, based on how fast the last few parties were seated and how long each table has been taken. It never assumes meals shorter than 30 minutes. Until two parties have been seated, it starts from a 6-minute guess per party.
 - **Hosts** see the line and the room together. A table promised to one party can't be given to another by a late tap.
-- **Owners** see how many parties gave up and an estimate of what that cost. A new restaurant sees "Not enough data yet" until about 10 parties, never made-up numbers.
+- **Owners** see how many parties gave up and an estimate of what that cost. A new restaurant sees "Not enough data yet" until about 10 parties, instead of made-up numbers.
 
 ### How it works
 
@@ -106,13 +106,13 @@ an owner opens a line without talking to anyone, guests get English or Spanish, 
 
 ### What I learned
 
-"It works" meant "it works for my demo." The moment a second restaurant existed, PINs, sample data and even the empty
+In November, "it works" only meant "it works for my demo." Once there was a second restaurant, the PINs, sample data and even the empty
 screens were wrong in ways one restaurant could never show.
 
-### Honest limits
+### Limits
 
 - **No real restaurant has used it yet.** Every restaurant and guest in my tests was made up, so I don't know yet how close the wait times are on a real night.
-- **38 seconds is an estimate.** It is a script. About 37 of the 38 seconds are typing speed and pauses I set: 5 keys a second, 3 seconds to read each screen, 1 second for each of 3 table taps, and 15 seconds to write down the PINs. It used a 25-character name and 2 menu items, so a longer menu takes longer. It is the middle of six runs, which took 38.0 to 39.4 seconds. I have not timed an owner.
+- **38 seconds is an estimate.** It comes from a script, and about 37 of the 38 seconds are typing speed and pauses I set: 5 keys a second, 3 seconds to read each screen, 1 second for each of 3 table taps, and 15 seconds to write down the PINs. It used a 25-character name and 2 menu items, so a longer menu takes longer. 38 is the middle of six runs, which took 38.0 to 39.4 seconds. I have not timed an owner.
 - **On an iPhone, the alert only works after the guest adds the page to the Home Screen.** Apple requires it. The page shows the steps, and it still chimes while it is open. I haven't tested alerts on a real iPhone or Android phone. [[ALERTS LIVE?]]
 - **The Spanish is machine-translated** and no Spanish speaker has checked it. Host, staff and owner screens are in English only.
 - **I haven't tested heavy traffic on the live site.** The 50-restaurant test ran on my own computer with data kept in memory, not on the live database.
