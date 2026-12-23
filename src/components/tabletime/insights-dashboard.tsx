@@ -84,6 +84,8 @@ function InsightsDashboard({
   }
 
   const insights = data?.insights;
+  // Too few parties to draw advice from: show the counts, keep the conclusions back.
+  const tooFew = !isDemo && insights !== undefined && insights.parties < ENOUGH_PARTIES;
   const updating = data !== null && data.includeSample !== includeSample;
 
   return (
@@ -113,7 +115,7 @@ function InsightsDashboard({
           <InsightsSkeleton />
         ) : (
           <div className={cn("flex flex-col gap-14 transition-opacity duration-200 lg:gap-20", updating && "opacity-60")} aria-busy={updating}>
-            {!isDemo && insights.parties < ENOUGH_PARTIES ? <NotEnoughYet parties={insights.parties} /> : <Headline insights={insights} />}
+            {tooFew ? <NotEnoughYet parties={insights.parties} /> : <Headline insights={insights} />}
 
             <dl className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
               <StatCard
@@ -133,7 +135,7 @@ function InsightsDashboard({
               />
               <StatCard
                 label="Estimate accuracy"
-                value={percent(insights.estimateAccuracy)}
+                value={tooFew ? "–" : percent(insights.estimateAccuracy)}
                 detail="of quotes were within 5 minutes"
               />
             </dl>
@@ -141,7 +143,7 @@ function InsightsDashboard({
             <div className="grid gap-14 lg:grid-cols-2 lg:gap-16">
               <ChartCard
                 title="Average wait by hour"
-                takeaway={insights.waitTakeaway}
+                takeaway={tooFew ? null : insights.waitTakeaway}
                 isDemo={isDemo}
                 emptyText={insights.avgWaitMinutes === null ? "No seated parties in the last 7 days yet." : null}
               >
@@ -149,7 +151,7 @@ function InsightsDashboard({
               </ChartCard>
               <ChartCard
                 title="Busiest times"
-                takeaway={insights.busyTakeaway}
+                takeaway={tooFew ? null : insights.busyTakeaway}
                 isDemo={isDemo}
                 emptyText={insights.parties === 0 ? "No parties in the last 7 days yet." : null}
               >
@@ -257,7 +259,7 @@ function ChartCard({
   children,
 }: {
   title: string;
-  takeaway: string;
+  takeaway: string | null;
   isDemo: boolean;
   // Shown instead of the chart when there's nothing to plot.
   emptyText: string | null;
@@ -266,7 +268,7 @@ function ChartCard({
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <h2 className="text-2xl font-bold 2xl:text-3xl">{title}</h2>
-      {!emptyText && <p className="-mt-2 max-w-[60ch] text-ink 2xl:text-lg">{takeaway}</p>}
+      {!emptyText && takeaway && <p className="-mt-2 max-w-[60ch] text-ink 2xl:text-lg">{takeaway}</p>}
       {emptyText ? (
         <div className="flex h-[260px] items-center rounded-2xl bg-foam px-6 text-ink">
           {emptyText} {isDemo ? "Turn on the sample week, or join the line to add live data." : "It fills in as guests join your line."}

@@ -28,7 +28,12 @@ export default function Home() {
         </h1>
         <div className="relative z-10 mt-7 flex flex-col gap-3 lg:mt-10">
           <SampleLineButton />
-          <p className="text-muted-foreground">Sample restaurant. No sign-up.</p>
+          <p className="text-muted-foreground">
+            Sample restaurant. No sign-up.{" "}
+            <Link href="/start" className={cn(textLink, "inline-block py-1 text-navy")}>
+              Or open a line for your own restaurant
+            </Link>
+          </p>
         </div>
         <HomeRoom className="mx-auto mt-10 w-[112%] max-w-[72rem] self-center sm:w-full lg:-mt-20 lg:mr-0 lg:ml-auto lg:w-[72%] lg:self-end" />
         </div>
@@ -39,10 +44,10 @@ export default function Home() {
           <div className="flex max-w-xl flex-col gap-5 self-center md:pb-24">
             <h2 className="text-4xl leading-[1.02] font-extrabold text-surface lg:text-6xl">Your place in line, on your own phone.</h2>
             <p className="text-lg leading-relaxed">
-              Scan the code at the door and type a name. The page shows your number and an honest wait, worked out from how fast
-              tables are really turning tonight. Order a drink while you wait, in English or Spanish.
+              Scan the code at the door and type a name. The page shows your number and an honest wait, worked out from
+              the free tables and how fast guests are being seated tonight. Order a drink while you wait, in English or Spanish.
             </p>
-            <p className="text-lg leading-relaxed">Turn on the alert and it reaches you with the phone locked. No app to download.</p>
+            <p className="text-lg leading-relaxed">Turn on the alert and it can reach you with the phone locked. No app to download.</p>
           </div>
           <Image
             src={guestScreen}

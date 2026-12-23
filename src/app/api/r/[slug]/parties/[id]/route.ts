@@ -1,9 +1,10 @@
 import { json, jsonError, PARTY_NOT_FOUND, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { foodEtaMinutes } from "@/lib/food";
-import { lineWithEstimates, startPositionOf } from "@/lib/line";
+import { startPositionOf } from "@/lib/line";
 import { describePreorder } from "@/lib/preorder";
 import { getRestaurant } from "@/lib/restaurant-store";
-import { getParty, listParties } from "@/lib/store";
+import { getParty, getTableStates, listParties } from "@/lib/store";
+import { lineWithEstimates } from "@/lib/wait";
 
 // Guest status page polls this: the party, its place in line, where it started
 // (for the progress bar), its current wait estimate, its pre-order with prices, the table
@@ -17,9 +18,9 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/r/[slug]/pa
     const party = await getParty(slug, id);
     if (!party) return jsonError(PARTY_NOT_FOUND, 404);
 
-    const parties = await listParties(slug);
+    const [parties, states] = await Promise.all([listParties(slug), getTableStates(restaurant)]);
     const now = Date.now();
-    const entry = lineWithEstimates(parties, now).find((p) => p.id === party.id);
+    const entry = lineWithEstimates(parties, restaurant.tables, states, now).find((p) => p.id === party.id);
     const table = restaurant.tables.find((t) => t.id === party.tableId) ?? null;
 
     return json({

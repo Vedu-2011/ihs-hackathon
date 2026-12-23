@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import type { Party } from "./party";
+import type { TableDef } from "./restaurants";
+import { demoTableStates, freeTableStates, type TableStates } from "./tables";
+import { lineWithEstimates, quoteFor, waitInfo } from "./wait";
+
+const NOW = new Date("2026-12-23T19:00:00Z").getTime();
+const minutesAgo = (m: number) => new Date(NOW - m * 60_000).toISOString();
+const tables = (...seats: number[]): TableDef[] => seats.map((n, i) => ({ id: `T${i + 1}`, number: i + 1, seats: n }));
+
+function party(id: string, overrides: Partial<Party> = {}): Party {
+  return {
+    id, restaurantSlug: "fern", name: id, size: 2, status: "waiting", leftReason: null, joinedAt: minutesAgo(5),
+    notifiedAt: null, seatedAt: null, leftAt: null, quotedMinutes: null, preorder: [], ...overrides,
+  };
+}
+const seat = (states: TableStates, id: string, partyId: string): TableStates => ({
+  ...states,
+  [id]: { ...states[id], status: "occupied", partyId },
+});
+
+describe("a free table", () => {
+  const room = tables(2, 4);
+  const free = freeTableStates(room, NOW);
+
+  it("is said out loud instead of a guessed wait, only for a party that fits", () => {
+    const info = waitInfo([], room, free, NOW);
+    expect(quoteFor(info, 2).tableFree).toBe(true);
+    expect(quoteFor(info, 4).tableFree).toBe(true);
+    expect(quoteFor(info, 5).tableFree).toBeUndefined();
+    expect(info.biggestTable).toBe(4);
+  });
+
+  it("goes to whoever is ahead first", () => {
+    const line = [party("a", { joinedAt: minutesAgo(9) }), party("b", { joinedAt: minutesAgo(8) }), party("c")];
+    const entries = lineWithEstimates(line, room, free, NOW);
+    expect(entries.map((e) => Boolean(e.estimate.tableFree))).toEqual([true, true, false]);
+    expect(quoteFor(waitInfo(line, room, free, NOW), 2).tableFree).toBeUndefined();
+  });
+
+  it("held for a called party is neither free nor counted twice", () => {
+    const called = party("a", { status: "notified", notifiedAt: minutesAgo(1), tableId: "T1" });
+    const held = { ...free, T1: { ...free.T1, heldFor: "a", heldAt: minutesAgo(1) } };
+    expect(waitInfo([called], room, held, NOW).openTables).toEqual([4]);
+  });
+
+  it("is not promised when the host seats people without the map", () => {
+    const seated = party("a", { status: "seated", seatedAt: minutesAgo(2) });
+    expect(waitInfo([seated], room, free, NOW).openTables).toEqual([]);
+  });
+});
+
+it("a room filled in seconds quotes the eighth party a real wait, not one minute", () => {
+  const room = tables(4, 4, 4, 4, 4, 4);
+  let states = freeTableStates(room, NOW);
+  const seated = room.map((t, i) => {
+    states = seat(states, t.id, `s${i}`);
+    return party(`s${i}`, { status: "seated", tableId: t.id, seatedAt: minutesAgo(1 - i / 30) });
+  });
+  const waiting = Array.from({ length: 8 }, (_, i) => party(`w${i}`, { joinedAt: minutesAgo(0.5 - i / 100) }));
+  expect(quoteFor(waitInfo([...seated, ...waiting], room, states, NOW), 2).low).toBeGreaterThan(30);
+});
+
+it("the demo's opening line is quoted exactly as in November", () => {
+  const room = tables(2, 2, 2, 2, 4, 4, 4, 4, 6, 6, 8);
+  const line = [party("early", { joinedAt: minutesAgo(17) }), party("late", { joinedAt: minutesAgo(5) })];
+  const entries = lineWithEstimates(line, room, demoTableStates(room, NOW), NOW);
+  expect(entries.map((e) => [e.id, e.position])).toEqual([["early", 1], ["late", 2]]);
+  expect(entries[0].estimate).toEqual({ low: 5, high: 6, mid: 6 });
+});

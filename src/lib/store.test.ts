@@ -102,3 +102,18 @@ describe("table holds under concurrency", () => {
     expect(loser).toMatchObject({ ok: false, reason: "held" });
   });
 });
+
+describe("a party left in line from another day", () => {
+  it("reads as removed after 12 hours, is no walkaway, and can't be called", async () => {
+    vi.useFakeTimers({ now: T0 });
+    const old = await store.createParty("overnight", "Alex", 2, 6);
+    vi.setSystemTime(T0 + 11 * 60 * 60_000);
+    expect((await store.getParty("overnight", old.id))?.status).toBe("waiting");
+
+    vi.setSystemTime(T0 + 13 * 60 * 60_000);
+    expect(await store.getParty("overnight", old.id)).toMatchObject({ status: "left", leftReason: "removed" });
+    expect(await store.positionOf(old)).toBeNull();
+    expect(tonightStats(await store.listParties("overnight"), Date.now(), 24, MENU)).toMatchObject({ waitingNow: 0, walkaways: 0 });
+    expect(await store.updatePartyStatus("overnight", old.id, { status: "notified" })).toEqual({ ok: false, reason: "not_in_line" });
+  });
+});

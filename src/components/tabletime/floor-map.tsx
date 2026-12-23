@@ -1,12 +1,13 @@
 "use client";
 
+import { GripVertical } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { usePointerDrag, type Point } from "@/hooks/use-pointer-drag";
 import { roomRows, type FloorLayout, type Places } from "@/lib/floor";
-import type { LineEntry } from "@/lib/line";
 import { tableOptionsFor, whyNotHere, type TableView } from "@/lib/tables";
 import { cn } from "@/lib/utils";
+import type { LineEntry } from "@/lib/wait";
 import { DropDialog } from "./drop-dialog";
 import { FloorEditor, type SaveRoomResult } from "./floor-editor";
 import { describeTable, placeStyle, Room, TableFace } from "./floor-room";
@@ -23,6 +24,7 @@ export function FloorMap({
   onAction,
   onRefused,
   onSaveRoom,
+  onMarkClean,
 }: {
   tables: TableView[];
   parties: LineEntry[]; // everyone in line
@@ -35,12 +37,14 @@ export function FloorMap({
   // Dropped where they can't sit: tell the host why.
   onRefused: (why: string) => void;
   onSaveRoom: (version: number, places: Places) => Promise<SaveRoomResult>;
+  onMarkClean: (tableId: string) => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
   const [pickedId, setPickedId] = useState<string | null>(null); // tapped, waiting for a table
   const [drag, setDrag] = useState<{ partyId: string; point: Point; over: string | null } | null>(null);
   const [asking, setAsking] = useState<{ partyId: string; tableId: string; name: string; sent: boolean } | null>(null);
   const [said, setSaid] = useState("");
+  const [cleaning, setCleaning] = useState(false);
   const section = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -75,6 +79,19 @@ export function FloorMap({
   }, [dialogOpen]);
 
   const fits = party ? tables.filter((t) => whyNotHere(party, t, tables) === null).length : 0;
+
+  // Guests are waiting and every table is taken: the quickest way out is a table being cleaned.
+  const nextClean =
+    parties.some((p) => p.status === "waiting") && !tables.some((t) => t.status === "available" && !t.reservedFor)
+      ? tables.find((t) => t.status === "cleaning")
+      : undefined;
+
+  async function finishCleaning(table: TableView) {
+    setCleaning(true);
+    await onMarkClean(table.id);
+    setCleaning(false);
+    requestAnimationFrame(rescueFocus);
+  }
 
   async function run(who: LineEntry, action: "seat" | "notify", table: TableView) {
     setAsking((a) => (a?.partyId === who.id ? { ...a, sent: true } : a));
@@ -132,7 +149,7 @@ export function FloorMap({
 
   const hint = !party
     ? parties.length > 0
-      ? "Drag a party onto a free table. Or tap the party, then the table."
+      ? "Drag a party by the dots onto a free table. Or tap the party, then the table."
       : "When guests join, drag them onto a free table."
     : fits === 0
       ? `No free table fits ${party.name}, party of ${party.size}, right now.`
@@ -189,7 +206,16 @@ export function FloorMap({
                 </Button>
               )}
             </div>
-            {/* Phone: a row you swipe sideways and drag down from. Desktop: a column you drag sideways from. */}
+            {nextClean && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-sand-deep px-4 py-3">
+                <p className="text-base text-navy 2xl:text-lg">Every table is taken. Table {nextClean.number} is being cleaned.</p>
+                <Button variant="navy" className="h-11 px-4 text-base" disabled={cleaning} onClick={() => void finishCleaning(nextClean)}>
+                  {cleaning ? "Saving…" : `Table ${nextClean.number} is clean`}
+                </Button>
+              </div>
+            )}
+            {/* Phone: a row you swipe sideways and drag down from. Desktop: a column you drag sideways from.
+                The dots drag in every direction, because the browser never scrolls from them. */}
             <ul
               aria-label="Parties to seat"
               className="-mx-4 -my-2 flex gap-2 overflow-x-auto px-4 pt-3 pb-5 lg:max-h-[27rem] lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto"
@@ -204,12 +230,17 @@ export function FloorMap({
                     onPointerDown={(e) => begin(e, p.id)}
                     onClick={(e) => !justDragged() && pick(p, e.detail === 0)}
                     className={cn(
-                      "flex min-h-13 w-full cursor-grab [touch-action:pan-x] flex-col items-start justify-center rounded-xl bg-surface px-4 py-1.5 text-left text-navy shadow-soft transition-[background-color,color,opacity] duration-150 select-none [-webkit-touch-callout:none] disabled:opacity-50 lg:[touch-action:pan-y]",
+                      "flex min-h-13 w-full cursor-grab [touch-action:pan-x] items-stretch rounded-xl bg-surface pr-4 text-left text-navy shadow-soft transition-[background-color,color,opacity] duration-150 select-none [-webkit-touch-callout:none] disabled:opacity-50 lg:[touch-action:pan-y]",
                       pickedId === p.id && "bg-coral",
                       drag?.partyId === p.id && "opacity-40",
                     )}
                   >
-                    <PartyLabel party={p} tables={tables} />
+                    <span aria-hidden className="flex w-10 shrink-0 touch-none items-center justify-center text-ink">
+                      <GripVertical className="size-5" />
+                    </span>
+                    <span className="flex flex-col items-start justify-center py-1.5">
+                      <PartyLabel party={p} tables={tables} />
+                    </span>
                   </button>
                 </li>
               ))}
@@ -264,7 +295,7 @@ export function FloorMap({
       {drag && party && (
         <div
           aria-hidden
-          className="pointer-events-none fixed top-0 left-0 z-50 flex flex-col rounded-xl bg-coral px-4 py-1.5 text-navy shadow-lift"
+          className="pointer-events-none fixed top-0 left-0 z-50 flex flex-col rounded-xl bg-navy px-4 py-1.5 text-surface shadow-lift"
           // Above the finger, so it doesn't hide the table.
           style={{ transform: `translate(${drag.point.x}px, ${drag.point.y}px) translate(-50%, -115%)` }}
         >

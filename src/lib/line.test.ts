@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineWithEstimates, startPositionOf, tonightStats } from "./line";
+import { startPositionOf, tonightStats } from "./line";
 import type { Party } from "./party";
 import type { MenuItem } from "./restaurants";
 
@@ -33,22 +33,6 @@ describe("startPositionOf", () => {
     const c = party("c", { joinedAt: minutesAgo(20) }); // a was already seated by then
     expect(startPositionOf(c, [a, b, c])).toBe(2);
     expect(startPositionOf(b, [a, b, c])).toBe(2);
-  });
-});
-
-describe("lineWithEstimates", () => {
-  it("orders active parties by join time and skips seated/left", () => {
-    const parties = [
-      party("late", { joinedAt: minutesAgo(5) }),
-      party("gone", { joinedAt: minutesAgo(40), status: "left", leftReason: "self", leftAt: minutesAgo(1) }),
-      party("early", { joinedAt: minutesAgo(10), status: "notified" }),
-    ];
-    const line = lineWithEstimates(parties, NOW);
-    expect(line.map((p) => [p.id, p.position])).toEqual([
-      ["early", 1],
-      ["late", 2],
-    ]);
-    expect(line[0].estimate).toEqual({ low: 5, high: 6, mid: 6 });
   });
 });
 

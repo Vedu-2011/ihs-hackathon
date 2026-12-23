@@ -8,7 +8,7 @@ import { MAX_ITEM_QTY, MAX_LINE_ITEMS } from "@/lib/preorder";
 import type { MenuGroup } from "@/lib/restaurants";
 import type { Language } from "./language";
 
-type Range = Pick<WaitRange, "low" | "high">;
+type Range = Pick<WaitRange, "low" | "high" | "tableFree">;
 
 const en = {
   pageTitle: { join: "Join the line", status: "Your spot in line" },
@@ -18,7 +18,7 @@ const en = {
   partyOf: (n: number) => `Party of ${n}`,
   // The same words in the middle of a line: "Alex, party of 4".
   partyOfInline: (n: number) => `party of ${n}`,
-  waitRange: (range: Range) => formatRange(range),
+  waitRange: (range: Range) => (range.tableFree ? "A table is free now" : formatRange(range)),
 
   notFound: {
     title: "Restaurant not found",
@@ -31,9 +31,10 @@ const en = {
     namePlaceholder: "e.g. Alex",
     sizeLabel: "Party size",
     joiningAs: "Joining as a",
-    currentWait: (range: Range) => `Current wait: ${formatRange(range)}`,
+    currentWait: (range: Range) => (range.tableFree ? "A table is free now" : `Current wait: ${formatRange(range)}`),
     partiesAhead: (n: number) =>
       n === 0 ? "No one is ahead of you." : `${n} ${n === 1 ? "party" : "parties"} ahead of you.`,
+    tooBig: (seats: number) => `Our biggest table seats ${seats}. Join and the host will help you.`,
     checkingWait: "Checking the current wait…",
     joining: "Joining…",
     alreadyInLine: "You're already in line",
@@ -56,6 +57,10 @@ const en = {
     next: "You're next!",
     frontOfLine: "Front of the line",
     keepOpen: "Keep this page open. It updates automatically.",
+    sampleTitle: "Now be the host",
+    sampleBody: (name: string) =>
+      `Open the host stand and drag ${name} onto a free table. Then come back here to see your table is ready.`,
+    sampleLink: "Open the host stand",
   },
 
   alert: {
@@ -166,8 +171,9 @@ export type GuestText = typeof en;
 const people = (n: number) => (n === 1 ? "1 persona" : `${n} personas`);
 
 // "de 5 a 6 min aprox.", or "1 min aprox." when both ends match.
-const waitRangeEs = ({ low, high }: Range) =>
-  low === high ? `${low} min aprox.` : `de ${low} a ${high} min aprox.`;
+const TABLE_FREE_ES = "Hay una mesa libre ahora";
+const waitRangeEs = ({ low, high, tableFree }: Range) =>
+  tableFree ? TABLE_FREE_ES : low === high ? `${low} min aprox.` : `de ${low} a ${high} min aprox.`;
 
 // "hace un momento", "hace 3 min", "hace 1 h 5 min"
 function agoEs(sinceIso: string, now: number): string {
@@ -199,9 +205,10 @@ const es: GuestText = {
     namePlaceholder: "p. ej., Alex",
     sizeLabel: "¿Cuántas personas son?",
     joiningAs: "Tu grupo:",
-    currentWait: (range) => `Espera: ${waitRangeEs(range)}`,
+    currentWait: (range) => (range.tableFree ? TABLE_FREE_ES : `Espera: ${waitRangeEs(range)}`),
     partiesAhead: (n) =>
       n === 0 ? "No hay nadie antes que tú." : `Hay ${n} ${n === 1 ? "grupo" : "grupos"} antes que tú.`,
+    tooBig: (seats) => `Nuestra mesa más grande es para ${seats}. Únete y en la recepción te ayudan.`,
     checkingWait: "Consultando la espera actual…",
     joining: "Uniéndote…",
     alreadyInLine: "Ya estás en la fila",
@@ -223,6 +230,10 @@ const es: GuestText = {
     next: "¡Sigues tú!",
     frontOfLine: "Frente de la fila",
     keepOpen: "Deja esta página abierta. Se actualiza sola.",
+    sampleTitle: "Ahora ponte en el lugar del restaurante",
+    sampleBody: (name) =>
+      `Abre la recepción (en inglés) y arrastra a ${name} a una mesa libre. Luego vuelve aquí y verás que tu mesa está lista.`,
+    sampleLink: "Abrir la recepción",
   },
 
   alert: {

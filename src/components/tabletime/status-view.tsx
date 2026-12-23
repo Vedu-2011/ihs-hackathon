@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { usePolling, useReconnecting } from "@/hooks/use-polling";
 import { apiRequest, isConnectionProblem, postJson } from "@/lib/client-api";
 import type { WaitRange } from "@/lib/estimate";
@@ -279,6 +280,17 @@ function WaitingState({
           <span className={cn(position === 1 && "font-bold text-navy")}>{position === 1 ? t.status.next : t.status.frontOfLine}</span>
         </div>
       </div>
+
+      {/* Nobody works at the sample restaurant, so the visitor calls themselves. */}
+      {party.sample && (
+        <section className="flex flex-col items-start gap-2 rounded-2xl bg-sand-deep p-5">
+          <h2 className="text-xl font-bold">{t.status.sampleTitle}</h2>
+          <p>{t.status.sampleBody(party.name)}</p>
+          <Link href={`/host/${slug}`} target="_blank" className={cn(buttonVariants({ variant: "navy" }), "mt-2 h-12 px-5 text-base")}>
+            {t.status.sampleLink}
+          </Link>
+        </section>
+      )}
 
       <TableAlert alert={alert} />
 

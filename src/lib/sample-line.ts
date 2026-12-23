@@ -2,13 +2,13 @@
 // a made-up name, with a few made-up parties ahead if nobody is waiting. Demo restaurant only.
 
 import { clientIp } from "./access";
-import { estimateWait } from "./estimate";
-import { activeInOrder, currentTurnInterval } from "./line";
+import { activeInOrder } from "./line";
 import { isActive, type Party } from "./party";
 import { validatePreorder } from "./preorder";
 import type { Restaurant } from "./restaurants";
 import { SAMPLE_GUESTS, type SampleGuest } from "./sample-guests";
-import { createParty, getParty, increment, listParties, setPreorder, storeKey, updatePartyStatus } from "./store";
+import { createParty, getParty, getTableStates, increment, listParties, setPreorder, storeKey, updatePartyStatus } from "./store";
+import { quoteFor, waitInfo } from "./wait";
 
 export const MAX_SAMPLE_JOINS = 30;
 const JOIN_WINDOW_SECONDS = 60 * 60;
@@ -25,8 +25,8 @@ export async function addSampleGuests(restaurant: Restaurant, guests: SampleGues
   const now = Date.now();
   for (const guest of guests) {
     const parties = await listParties(restaurant.slug);
-    const position = activeInOrder(parties).length + 1;
-    const quote = estimateWait(position, guest.size, currentTurnInterval(parties, now));
+    const states = await getTableStates(restaurant);
+    const quote = quoteFor(waitInfo(parties, restaurant.tables, states, now), guest.size);
     const joinedAt = now - guest.minutesAgo * 60_000;
     const party = await createParty(restaurant.slug, guest.name, guest.size, quote.mid, joinedAt, false, sample);
     if (guest.preorder) {
@@ -59,10 +59,10 @@ export async function joinSampleLine(request: Request, restaurant: Restaurant, s
 
   const tooOld = Date.now() - SAMPLE_MAX_AGE_MS;
   const stale = (await listParties(slug)).filter(
-    (p) => p.sample && p.status === "waiting" && new Date(p.joinedAt).getTime() < tooOld,
+    (p) => p.sample && isActive(p) && new Date(p.joinedAt).getTime() < tooOld,
   );
   // "removed" is the restaurant tidying up: it never counts as a walkaway.
-  for (const p of stale) await updatePartyStatus(slug, p.id, { status: "left", leftReason: "removed" }, "waiting");
+  for (const p of stale) await updatePartyStatus(slug, p.id, { status: "left", leftReason: "removed" });
 
   // Someone to wait behind. The lock stops two visitors at once from adding them twice.
   if (
@@ -74,7 +74,8 @@ export async function joinSampleLine(request: Request, restaurant: Restaurant, s
 
   const parties = await listParties(slug);
   const inLine = activeInOrder(parties);
-  const quote = estimateWait(inLine.length + 1, VISITOR_SIZE, currentTurnInterval(parties, Date.now()));
+  const states = await getTableStates(restaurant);
+  const quote = quoteFor(waitInfo(parties, restaurant.tables, states, Date.now()), VISITOR_SIZE);
   const party = await createParty(slug, freeName(inLine), VISITOR_SIZE, quote.mid, Date.now(), false, true);
   return { ok: true, party, created: true };
 }

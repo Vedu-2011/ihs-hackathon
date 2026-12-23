@@ -6,7 +6,6 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { usePolling } from "@/hooks/use-polling";
 import { postJson, apiRequest } from "@/lib/client-api";
-import { estimateWait } from "@/lib/estimate";
 import { guestError } from "@/lib/i18n/guest-text";
 import {
   isActive,
@@ -17,12 +16,11 @@ import {
 } from "@/lib/party";
 import { clearSavedPartyId, loadSavedPartyId, savePartyId } from "@/lib/saved-party";
 import { cn } from "@/lib/utils";
+import { quoteFor, type WaitInfo } from "@/lib/wait";
 import { useGuestLanguage } from "./guest-language";
 
 const SIZES = Array.from({ length: MAX_PARTY_SIZE }, (_, i) => i + 1);
 const WAIT_POLL_MS = 5000;
-
-type WaitInfo = { partiesInLine: number; turnIntervalMinutes: number };
 
 export function JoinForm({ slug }: { slug: string }) {
   const router = useRouter();
@@ -47,9 +45,7 @@ export function JoinForm({ slug }: { slug: string }) {
   );
 
   // The new party would go to the back of the line.
-  const preview = waitInfo
-    ? estimateWait(waitInfo.partiesInLine + 1, size, waitInfo.turnIntervalMinutes)
-    : null;
+  const preview = waitInfo ? quoteFor(waitInfo, size) : null;
 
   // Next.js keeps visited pages alive (hidden) instead of unmounting them, so a guest
   // coming back via "Join again" would see the old name and a stuck "Joining…" button.
@@ -131,7 +127,9 @@ export function JoinForm({ slug }: { slug: string }) {
         <div className="mt-4 min-h-14" aria-live="polite">
           {preview && waitInfo ? (
             <>
-              <p className="font-display text-2xl font-bold text-coral-deep">{t.join.currentWait(preview)}</p>
+              <p className="font-display text-2xl font-bold text-coral-deep">
+                {size > waitInfo.biggestTable ? t.join.tooBig(waitInfo.biggestTable) : t.join.currentWait(preview)}
+              </p>
               <p>{t.join.partiesAhead(waitInfo.partiesInLine)}</p>
             </>
           ) : (

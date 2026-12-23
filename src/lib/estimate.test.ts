@@ -37,6 +37,27 @@ describe("turnIntervalMinutes", () => {
   });
 });
 
+describe("turnIntervalMinutes with the room", () => {
+  const room = (tables: number, waited: number | null = null) => ({ tables, waitingSince: waited === null ? null : minutesAgo(waited) });
+
+  it("is not fooled by an opening rush: six parties seated in one minute", () => {
+    const seated = [1, 0.8, 0.6, 0.4, 0.2, 0].map(minutesAgo);
+    expect(turnIntervalMinutes(seated, NOW)).toBeCloseTo(0.2);
+    expect(turnIntervalMinutes(seated, NOW, room(6))).toBe(5); // 30-minute meals at 6 tables
+  });
+
+  it("grows while someone waits and nobody is seated", () => {
+    const seated = [40, 30, 20].map(minutesAgo); // every 10 min, then nothing for 20
+    expect(turnIntervalMinutes(seated, NOW, room(11, 5))).toBe(10);
+    expect(turnIntervalMinutes(seated, NOW, room(11, 25))).toBeCloseTo((10 + 10 + 20) / 3);
+  });
+
+  it("leaves out the quiet hours between lunch and dinner", () => {
+    const seated = [200, 190, 20, 10].map(minutesAgo);
+    expect(turnIntervalMinutes(seated, NOW, room(11))).toBe(10);
+  });
+});
+
 describe("sizeFactor", () => {
   it.each([
     [1, 0.9],
@@ -77,5 +98,6 @@ describe("formatRange", () => {
   it("shows a range, or a single number when both ends match", () => {
     expect(formatRange({ low: 5, high: 6 })).toBe("about 5–6 min");
     expect(formatRange({ low: 1, high: 1 })).toBe("about 1 min");
+    expect(formatRange({ low: 1, high: 1, tableFree: true })).toBe("a table is free now");
   });
 });

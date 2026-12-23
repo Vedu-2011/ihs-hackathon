@@ -178,7 +178,7 @@ describe("walk-ins", () => {
   });
 
   it("joins at the back of the line, after parties already waiting, with joinedAt = now", async () => {
-    const { lineWithEstimates } = await import("./line");
+    const { lineWithEstimates } = await import("./wait");
     await call("reset", "owner", "/reset", {}, {});
     const phone = await (await call("join", "no PIN", "/parties", {}, { name: "Phone", size: 2 })).json();
     const before = Date.now();
@@ -188,7 +188,9 @@ describe("walk-ins", () => {
     expect(joined).toBeLessThanOrEqual(Date.now());
     expect(phone.party.walkIn).toBeUndefined();
 
-    const line = lineWithEstimates(await store.listParties(SLUG), Date.now());
+    const { DEMO_RESTAURANT } = await import("./restaurants");
+    const states = await store.getTableStates(DEMO_RESTAURANT);
+    const line = lineWithEstimates(await store.listParties(SLUG), DEMO_RESTAURANT.tables, states, Date.now());
     expect(line.map((p) => p.name)).toEqual(["Phone", "Walker"]);
     expect(line[1].position).toBe(2);
     expect(walk.party.quotedMinutes).toBeGreaterThan(0);

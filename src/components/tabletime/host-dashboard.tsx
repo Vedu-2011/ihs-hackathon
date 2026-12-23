@@ -8,7 +8,8 @@ import { usePolling, useReconnecting } from "@/hooks/use-polling";
 import { apiRequest, isConnectionProblem } from "@/lib/client-api";
 import { formatRange } from "@/lib/estimate";
 import type { FloorLayout, Places } from "@/lib/floor";
-import type { LineEntry, TonightStats } from "@/lib/line";
+import type { TonightStats } from "@/lib/line";
+import type { LineEntry } from "@/lib/wait";
 import { formatAgo, formatWaited, type Party } from "@/lib/party";
 import { ACCESS, type Role } from "@/lib/roles";
 import { minutesUntil } from "@/lib/food";
@@ -21,6 +22,7 @@ import { FloorMap } from "./floor-map";
 import { HostGate, pinHeaders, SignedInAs } from "./host-gate";
 import { ReconnectingPill } from "./reconnecting-pill";
 import { TablePicker, type TableChoice } from "./table-picker";
+import { LinkText } from "./link-text";
 import { TableSuggestions } from "./table-suggestions";
 import { WalkInDialog, type WalkIn } from "./walk-in-dialog";
 
@@ -231,6 +233,17 @@ function Dashboard({
     return result.ok;
   }
 
+  // The host can clear a table too, when nobody is at the staff screen.
+  async function markClean(tableId: string) {
+    const result = await apiRequest(`/api/r/${slug}/tables/${tableId}`, {
+      method: "POST",
+      headers: { ...pinHeaders(pin), "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "clean" }),
+    });
+    if (!result.ok) showToast(result.error, "error", ERROR_TOAST_MS);
+    await refresh();
+  }
+
   // Saves the room map. A conflict means someone else saved first: load theirs, let the host decide.
   async function saveRoom(version: number, places: Places): Promise<SaveRoomResult> {
     const result = await apiRequest<{ layout: FloorLayout }>(`/api/r/${slug}/layout`, {
@@ -371,6 +384,7 @@ function Dashboard({
               onAction={runAction}
               onRefused={(why) => showToast(why, "error", ERROR_TOAST_MS)}
               onSaveRoom={saveRoom}
+              onMarkClean={markClean}
             />
             <TableSuggestions
               parties={data.parties}
@@ -388,7 +402,7 @@ function Dashboard({
             {data === null && !loadError && <ListSkeleton />}
             {data?.parties.length === 0 && (
               <div className="py-4">
-                <p className="max-w-lg font-display text-3xl leading-tight font-extrabold text-navy">No one waiting — share the QR code to start the line</p>
+                <p className="max-w-lg font-display text-3xl leading-tight font-extrabold text-navy">No one is waiting. Share the QR code to start the line.</p>
                 <p className="mt-2 max-w-lg text-ink">
                   Guests scan it to join from their phone. They&apos;ll show up here within seconds.
                 </p>
@@ -416,7 +430,7 @@ function Dashboard({
                   <div className="size-[180px] rounded-md bg-foam motion-safe:animate-pulse" />
                 )}
               </div>
-              <p className="text-sm break-all text-ink">{joinUrl ?? " "}</p>
+              <p className="w-full min-w-0 text-sm text-ink">{joinUrl ? <LinkText url={joinUrl} /> : " "}</p>
             </div>
             {/* Demo + owner only: the server refuses these for host PINs and other restaurants too. */}
             {isOwner && isDemo && (
@@ -586,7 +600,7 @@ function PartyRow({
           </div>
           <p className="text-sm text-muted-foreground 2xl:text-lg">
             Party of {party.size}, waited {now ? formatWaited(party.joinedAt, now) : "…"}
-            {!notified && <>, {formatRange(party.estimate)} to go</>}
+            {!notified && <>, {formatRange(party.estimate)}{!party.estimate.tableFree && " to go"}</>}
           </p>
           {party.order.lines.length > 0 && (
             <p className={cn("mt-1.5 text-sm 2xl:text-lg", glowing && "font-medium")}>

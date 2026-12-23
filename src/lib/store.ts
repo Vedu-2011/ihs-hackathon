@@ -284,18 +284,37 @@ export async function createParty(
   return party;
 }
 
-// Returns null if the party doesn't exist or belongs to another restaurant.
-export async function getParty(slug: string, id: string): Promise<Party | null> {
+// Nobody waits in line this long. A party still "in line" after it was left over from another day.
+export const IN_LINE_MAX_MS = 12 * 60 * 60_000;
+
+// Reads a left-over party as one the restaurant removed (never a walkaway), so last night's guests
+// aren't first in line today. Only how it is read: the saved record is not touched.
+function closedIfLeftOver(party: Party, now: number): Party {
+  const ended = new Date(party.joinedAt).getTime() + IN_LINE_MAX_MS;
+  if (!isActive(party) || !(now >= ended)) return party;
+  return { ...party, status: "left", leftReason: "removed", leftAt: new Date(ended).toISOString() };
+}
+
+// The party exactly as saved, which compare-and-set needs.
+async function savedParty(slug: string, id: string): Promise<Party | null> {
   const party = await getBackend().getParty(id);
   return party && party.restaurantSlug === slug ? party : null;
+}
+
+// Returns null if the party doesn't exist or belongs to another restaurant.
+export async function getParty(slug: string, id: string): Promise<Party | null> {
+  const party = await savedParty(slug, id);
+  return party && closedIfLeftOver(party, Date.now());
 }
 
 // Every party that ever joined this restaurant's line, oldest first.
 export async function listParties(slug: string): Promise<Party[]> {
   const store = getBackend();
   const parties = await store.getParties(await store.queueIds(slug));
+  const now = Date.now();
   return parties
     .filter((p): p is Party => p !== null)
+    .map((p) => closedIfLeftOver(p, now))
     .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt));
 }
 
@@ -341,8 +360,9 @@ async function updateParty(
   change: (party: Party, now: string) => Party | UpdateFailure,
 ): Promise<UpdateResult> {
   for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
-    const party = await getParty(slug, id);
+    const party = await savedParty(slug, id);
     if (!party) return { ok: false, reason: "not_found" };
+    if (isActive(party) && !isActive(closedIfLeftOver(party, Date.now()))) return { ok: false, reason: "not_in_line" };
     const updated = change(party, new Date().toISOString());
     if (typeof updated === "string") return { ok: false, reason: updated };
     if (await getBackend().replaceParty(party, updated)) return { ok: true, party: updated };

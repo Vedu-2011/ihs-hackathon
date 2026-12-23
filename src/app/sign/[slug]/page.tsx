@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PrintButton } from "@/components/sign/print-button";
 import { JoinQrCode } from "@/components/tabletime/join-qr-code";
+import { LinkText } from "@/components/tabletime/link-text";
 import { requestOrigin } from "@/lib/request-origin";
 import { getRestaurant } from "@/lib/restaurant-store";
 
@@ -61,8 +62,8 @@ async function SignContent({ slug }: { slug: string }) {
             Wait anywhere. We&apos;ll update your phone when your table is ready. No app needed.
           </p>
         </div>
-        <p className="text-sm break-all text-ink print:text-base">
-          {url.replace(/^https?:\/\//, "")}
+        <p className="w-full text-sm text-ink print:text-base">
+          <LinkText url={url.replace(/^https?:\/\//, "")} />
         </p>
       </article>
     </>

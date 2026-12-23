@@ -4,7 +4,8 @@ import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/client-api";
 import { readHostPin, readHostRole, saveHostPin, subscribeHostPin } from "@/lib/host-session";
-import { ROLE_LABEL, WRONG_ROLE, type Access, type Role } from "@/lib/roles";
+import { DEMO_PINS, ROLE_LABEL, WRONG_ROLE, type Access, type Role } from "@/lib/roles";
+import { DEMO_SLUG } from "@/lib/restaurants";
 import { LoadingBlocks } from "./guest-screen";
 
 export const pinHeaders = (pin: string) => ({ "x-host-pin": pin });
@@ -60,6 +61,7 @@ export function HostGate({
         slug={slug}
         restaurantName={restaurantName}
         area={area}
+        demoPin={slug === DEMO_SLUG ? DEMO_PINS[access[0]] : null}
         initialError={message}
         onUnlock={(newPin, newRole) => {
           setMessage(null);
@@ -121,12 +123,15 @@ function PinScreen({
   slug,
   restaurantName,
   area,
+  demoPin,
   initialError,
   onUnlock,
 }: {
   slug: string;
   restaurantName: string;
   area: string;
+  // Shown on the made-up restaurant only.
+  demoPin: string | null;
   initialError: string | null;
   onUnlock: (pin: string, role: Role) => void;
 }) {
@@ -158,6 +163,11 @@ function PinScreen({
     <Frame restaurantName={restaurantName} area={area}>
       <h1 className="mt-2 text-5xl leading-none font-extrabold">Enter your PIN</h1>
       <p className="mt-3 text-ink">{WHO_CAN_OPEN[area] ?? "Staff, host or owner PIN"}</p>
+      {demoPin && (
+        <p className="mt-3 text-lg text-navy">
+          This is a sample restaurant. Its PIN is <strong className="tabular-nums">{demoPin}</strong>.
+        </p>
+      )}
       <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4" noValidate>
         <label htmlFor="host-pin" className="sr-only">
           PIN
