@@ -1,5 +1,5 @@
 {
   "git": {
-    "deploymentEnabled": { "v2": false, "v2-app": false, "v2-guest": false }
+    "deploymentEnabled": { "v2": false, "v2-app": false, "v2-guest": false, "v2-security-check": false }
   }
 }
