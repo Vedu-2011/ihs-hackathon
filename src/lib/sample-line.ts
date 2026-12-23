@@ -22,6 +22,8 @@ const VISITOR_NAMES = ["Pearl", "Reef", "Kelp", "Wade", "Brooke", "Shelly", "Gil
 // The sample floor starts with this many tables being cleaned. Visitors who seat themselves use them up.
 const SPARE_TABLES = 2;
 const MAX_SPARE_TABLES = 5;
+// A visitor who called themselves and wandered off keeps their table this long, then it can be given away.
+const HOLD_MS = 10 * 60_000;
 
 export type SampleJoin = { ok: true; party: Party; created: boolean } | { ok: false; reason: "too_many" };
 
@@ -44,7 +46,8 @@ export async function addSampleGuests(restaurant: Restaurant, guests: SampleGues
 }
 
 // Keeps a table within reach for everyone trying the sample restaurant: nobody works there to clear one,
-// so the guests who have been sitting longest leave. Their table still has to be cleaned.
+// so the guests who have been sitting longest leave. Their table still has to be cleaned. If that isn't
+// enough, visitors who were called and never sat down give theirs up.
 export async function keepSampleTables(restaurant: Restaurant): Promise<void> {
   const seeded = new Set(SAMPLE_GUESTS.map((g) => g.name));
   const parties = await listParties(restaurant.slug);
@@ -55,6 +58,14 @@ export async function keepSampleTables(restaurant: Restaurant): Promise<void> {
   if (missing <= 0) return;
   const longest = views.filter((t) => t.status === "occupied").sort((a, b) => a.since.localeCompare(b.since));
   for (const table of longest.slice(0, missing)) await updateTable(restaurant, table.id, { kind: "guests-left" });
+
+  const held = new Set(views.flatMap((t) => (t.reservedFor ? [t.reservedFor.partyId] : [])));
+  const gone = parties
+    .filter((p) => p.sample && held.has(p.id) && p.notifiedAt && Date.now() - new Date(p.notifiedAt).getTime() > HOLD_MS)
+    .sort((a, b) => a.notifiedAt!.localeCompare(b.notifiedAt!));
+  for (const p of gone.slice(0, Math.max(0, missing - longest.length))) {
+    await updatePartyStatus(restaurant.slug, p.id, { status: "left", leftReason: "removed" }, "notified");
+  }
 }
 
 function freeName(inLine: Party[]): string {

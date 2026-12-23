@@ -15,11 +15,11 @@ export const QUIET_GAP_MINUTES = 60;
 export type WaitRange = { low: number; high: number; mid: number; tableFree?: true };
 
 // The room as it stands: how many tables, when the party now first in line joined, and when everyone
-// who was seated or is still waiting came and sat down.
+// who was seated came and sat down.
 export type RoomPace = {
   tables: number;
   waitingSince: string | null;
-  stays?: { joinedAt: string; seatedAt: string | null }[];
+  stays?: { joinedAt: string; seatedAt: string }[];
 };
 
 // Average minutes between the last 5 seated events in the last 12 hours.
@@ -56,15 +56,16 @@ export function turnIntervalMinutes(seatedAtTimes: string[], now: number, room?:
   return Math.max(floor, usual);
 }
 
-// Minutes someone was in line between two seatings, or null if it was really just quiet.
+// Minutes someone was in line between two seatings (an hour at most), or null if it was really just quiet.
+// Only parties that did get a table count: one forgotten on the list says nothing about the pace.
 function keptWaiting(from: number, to: number, stays: NonNullable<RoomPace["stays"]>): number | null {
   const joins = stays
-    .filter((s) => s.seatedAt === null || new Date(s.seatedAt).getTime() >= to)
+    .filter((s) => new Date(s.seatedAt).getTime() >= to)
     .map((s) => new Date(s.joinedAt).getTime())
     .filter((joined) => joined < to);
   if (joins.length === 0) return null;
   const minutes = (to - Math.max(from, Math.min(...joins))) / 60000;
-  return minutes >= SHORTEST_MEAL_MINUTES ? minutes : null;
+  return minutes >= SHORTEST_MEAL_MINUTES ? Math.min(QUIET_GAP_MINUTES, minutes) : null;
 }
 
 // Big tables free up less often.

@@ -35,14 +35,14 @@ function mapIsUsed(parties: Party[]): boolean {
 // Every table with the soonest it could take someone. Guests just seated stay SHORTEST_MEAL_MINUTES at
 // least. Without a party on record (the demo's opening floor) nobody knows when they sat down.
 function spotsNow(parties: Party[], tables: TableDef[], states: TableStates, now: number): Spot[] {
-  if (!mapIsUsed(parties)) return [];
+  const trusted = mapIsUsed(parties);
   return tableViews(tables, states, parties, now).map((t) => {
     const sitting = t.status === "occupied" && t.partyId !== null;
     const eaten = sitting ? (now - new Date(t.since).getTime()) / 60_000 : SHORTEST_MEAL_MINUTES;
     return {
       seats: t.seats,
-      open: t.status === "available" && !t.reservedFor,
-      freeIn: t.reservedFor ? SHORTEST_MEAL_MINUTES : Math.max(0, SHORTEST_MEAL_MINUTES - eaten),
+      open: trusted && t.status === "available" && !t.reservedFor,
+      freeIn: t.reservedFor ? SHORTEST_MEAL_MINUTES : Math.max(0, Math.ceil(SHORTEST_MEAL_MINUTES - eaten)),
     };
   });
 }
@@ -71,12 +71,13 @@ function readRoom(parties: Party[], tables: TableDef[], states: TableStates, now
   }
 
   const seatedTimes = parties.flatMap((p) => (p.seatedAt ? [p.seatedAt] : []));
-  // Nobody works at the sample restaurant, so a line that isn't moving there says nothing about its pace.
-  const first = line.find((p) => p.restaurantSlug !== DEMO_SLUG);
+  // Nobody works at the sample restaurant, so how long people waited there says nothing about its pace.
+  const real = parties.filter((p) => p.restaurantSlug !== DEMO_SLUG);
+  const first = activeInOrder(real)[0];
   const turn = turnIntervalMinutes(seatedTimes, now, {
     tables: tables.length,
     waitingSince: first?.joinedAt ?? null,
-    stays: parties.filter((p) => p.seatedAt !== null || p.status === "waiting"),
+    stays: real.flatMap((p) => (p.seatedAt ? [{ joinedAt: p.joinedAt, seatedAt: p.seatedAt }] : [])),
   });
   return { line, spots, taken, turn };
 }

@@ -5,6 +5,7 @@ import { MAX_SAMPLE_JOINS, SAMPLE_MAX_AGE_MS } from "./sample-line";
 import { getRestaurant } from "./restaurant-store";
 import { createParty, getParty, getTableStates, listParties, resetRestaurant, resetTables, updatePartyStatus, updateTable } from "./store";
 import { tonightStats } from "./line";
+import { tableViews } from "./tables";
 import type { Party } from "./party";
 
 let ip = 0;
@@ -97,6 +98,23 @@ describe("POST /api/r/[slug]/sample-join", () => {
 });
 
 describe("the sample floor", () => {
+  it("gets tables back from visitors who called themselves and never sat down", async () => {
+    const demo = (await getRestaurant("demo"))!;
+    for (let i = 0; i < 16; i++) {
+      const { body } = await join();
+      const states = await getTableStates(demo);
+      const views = tableViews(demo.tables, states, await listParties("demo"), Date.now());
+      const table = views.find((t) => !t.reservedFor && t.status !== "occupied");
+      expect(table, `visitor ${i + 1}`).toBeDefined();
+      if (table!.status === "cleaning") await updateTable(demo, table!.id, { kind: "clean" });
+      const id = body.party.id;
+      const hold = { kind: "hold", partyId: id, notifiedHere: new Set<string>(), waiting: new Set([id]) } as const;
+      expect((await updateTable(demo, table!.id, hold)).ok).toBe(true);
+      await updatePartyStatus("demo", id, { status: "notified", tableId: table!.id });
+      vi.setSystemTime(Date.now() + 4 * 60_000);
+    }
+  });
+
   it("never runs out of tables, however many visitors seat themselves", async () => {
     const demo = (await getRestaurant("demo"))!;
     for (let i = 0; i < 14; i++) {

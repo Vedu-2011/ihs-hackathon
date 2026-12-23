@@ -63,7 +63,10 @@ describe("turnIntervalMinutes with the room", () => {
   it("keeps a long gap when someone was in line for it", () => {
     const seated = [130, 65, 0].map(minutesAgo);
     const stays = seated.map((seatedAt) => ({ joinedAt: minutesAgo(135), seatedAt }));
-    expect(turnIntervalMinutes(seated, NOW, { ...room(11), stays })).toBe(65);
+    expect(turnIntervalMinutes(seated, NOW, { ...room(11), stays })).toBe(60); // an hour at most
+    // Nobody who got a table was kept waiting: just quiet.
+    const quick = seated.map((seatedAt) => ({ joinedAt: seatedAt, seatedAt }));
+    expect(turnIntervalMinutes(seated, NOW, { ...room(11), stays: quick })).toBe(6);
   });
 
   it("grows from the first guess too, when nobody has been seated yet", () => {

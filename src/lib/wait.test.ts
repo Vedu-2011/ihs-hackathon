@@ -46,7 +46,7 @@ describe("a free table", () => {
 
   it("is not promised when the host seats people without the map", () => {
     const seated = party("a", { status: "seated", seatedAt: minutesAgo(2) });
-    expect(waitInfo([seated], room, free, NOW).spots).toEqual([]);
+    expect(waitInfo([seated], room, free, NOW).spots.some((s) => s.open)).toBe(false);
   });
 });
 
@@ -89,6 +89,20 @@ describe("a full room", () => {
     expect(lows[2]).toBeGreaterThanOrEqual(50);
   });
 
+  it("keeps the shortest meal after one party is seated at the bar", () => {
+    const { states, seated } = full([4, 6]);
+    const bar = party("bar", { status: "seated", seatedAt: minutesAgo(1) });
+    expect(quoteFor(waitInfo([...seated, bar], room, states, NOW), 2).low).toBeGreaterThanOrEqual(24);
+  });
+
+  it("doesn't jump to hours because of a party forgotten on the list", () => {
+    const { states, seated } = full([301, 302]);
+    const forgotten = party("lost", { joinedAt: minutesAgo(300) });
+    const walkIn = party("new", { status: "seated", tableId: "T2", joinedAt: minutesAgo(1), seatedAt: minutesAgo(0) });
+    const info = waitInfo([...seated, forgotten, walkIn], room, seat(states, "T2", "new"), NOW);
+    expect(info.turnIntervalMinutes).toBeLessThan(60);
+  });
+
   it("still counts a called party whose table was removed", () => {
     const free = freeTableStates(tables(2), NOW);
     const called = party("a", { status: "notified", notifiedAt: minutesAgo(1), tableId: "T9" });
@@ -102,4 +116,10 @@ it("the demo's opening line is quoted exactly as in November", () => {
   const entries = lineWithEstimates(line, room, demoTableStates(room, NOW), NOW);
   expect(entries.map((e) => [e.id, e.position])).toEqual([["early", 1], ["late", 2]]);
   expect(entries[0].estimate).toEqual({ low: 5, high: 6, mid: 6 });
+  // People left on the sample line for hours don't change it.
+  const sat = [181, 1].map((m, i) =>
+    party(`s${i}`, { restaurantSlug: "demo", status: "seated", tableId: `T${i + 1}`, joinedAt: minutesAgo(190), seatedAt: minutesAgo(m) }));
+  const stale = party("stale", { restaurantSlug: "demo", joinedAt: minutesAgo(190) });
+  const [head] = lineWithEstimates([...sat, stale], room, demoTableStates(room, NOW), NOW);
+  expect(head.estimate).toEqual({ low: 5, high: 6, mid: 6 });
 });
