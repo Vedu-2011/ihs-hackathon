@@ -91,21 +91,20 @@ function Board({
 
   return (
     <main className="flex w-full flex-1 flex-col">
-      <header className="bg-linear-to-br from-navy to-navy-deep">
+      <header className="bg-navy">
         <div className="mx-auto flex w-full max-w-3xl items-end justify-between gap-4 px-4 pt-5 pb-6 sm:px-6">
           <div>
-            <p className="text-sm font-semibold tracking-wide text-coral uppercase">Staff · tables</p>
-            <h1 className="text-3xl font-extrabold text-surface">{restaurantName}</h1>
+            <h1 className="text-3xl leading-tight font-extrabold text-surface">{restaurantName}</h1>
             {counts && (
               <p className="mt-1 text-sky">
-                {counts.available} ready · {counts.cleaning} to clean
+                {counts.available} ready, {counts.cleaning} to clean
               </p>
             )}
             <SignedInAs role={role} onSwitch={() => onLock(null)} />
           </div>
           {role !== "staff" && (
             <Link href={`/host/${slug}`} className="shrink-0 text-sm font-semibold text-sky transition-colors duration-150 hover:text-surface">
-              ← Host stand
+              Host stand
             </Link>
           )}
         </div>
@@ -113,13 +112,13 @@ function Board({
 
       <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6">
         {error && (
-          <p role="alert" className="mb-4 rounded-xl bg-alert-tint px-3 py-2 text-sm text-alert">
+          <p role="alert" className="mb-4 rounded-lg bg-alert-tint px-3 py-2 text-sm text-alert">
             {error}
           </p>
         )}
         <section aria-label="Tables" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {tables === null
-            ? Array.from({ length: 6 }, (_, i) => <div key={i} className="h-40 animate-pulse rounded-3xl bg-sand-deep" />)
+            ? Array.from({ length: 6 }, (_, i) => <div key={i} className="h-40 rounded-2xl motion-safe:animate-pulse bg-sand-deep" />)
             : tables.map((table) => (
                 <StaffTile
                   key={table.id}
@@ -164,29 +163,31 @@ function StaffTile({
   onClean: () => void;
 }) {
   const since = now ? formatWaited(table.since, now) : "";
+  // The {" "}s keep the words apart for screen readers and voice control; they don't show.
   const heading = (
     <span className="flex items-baseline justify-between gap-2">
-      <span className="font-display text-4xl font-extrabold">{table.number}</span>
+      <span className="font-display text-5xl leading-none font-extrabold tabular-nums">{table.number}</span>{" "}
       <span className="text-sm font-semibold">{table.seats} seats</span>
     </span>
   );
 
   if (table.status === "occupied") {
+    const seated = since === "just now" ? "Seated just now" : `for ${since}`;
     // The whole tile is the button: easy to hit with a thumb.
     return (
       <button
         type="button"
         onClick={onGuestsLeft}
         disabled={busy}
-        aria-label={`Table ${table.number}, ${table.seats} seats, occupied. Mark guests left`}
-        className="flex min-h-40 flex-col justify-between gap-3 rounded-3xl bg-navy p-4 text-left text-surface shadow-soft transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-60"
+        aria-label={`Table ${table.number}, ${table.seats} seats, occupied, ${seated}. Guests left?`}
+        className="flex min-h-40 flex-col justify-between gap-3 rounded-2xl bg-navy p-4 text-left text-surface transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-60"
       >
-        {heading}
+        {heading}{" "}
         <span>
-          <span className="block font-semibold">{STATUS_LABEL.occupied}</span>
-          <span className="block text-sm text-sky">{since === "just now" ? "Seated just now" : `for ${since}`}</span>
-        </span>
-        <span className="rounded-full bg-coral px-3 py-2 text-center font-semibold text-navy">
+          <span className="block font-semibold">{STATUS_LABEL.occupied}</span>{" "}
+          <span className="block text-sm text-sky">{seated}</span>
+        </span>{" "}
+        <span className="rounded-lg bg-surface/15 px-3 py-2 text-center font-semibold text-surface">
           {busy ? "Saving…" : "Guests left?"}
         </span>
       </button>
@@ -200,11 +201,11 @@ function StaffTile({
         onClick={onClean}
         disabled={busy}
         aria-label={`Table ${table.number}, ${table.seats} seats, needs cleaning. Mark clean`}
-        className="flex min-h-40 flex-col justify-between gap-3 rounded-3xl bg-coral-tint p-4 text-left text-navy shadow-soft transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-60"
+        className="flex min-h-40 flex-col justify-between gap-3 rounded-2xl bg-coral p-4 text-left text-navy transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-60"
       >
-        {heading}
-        <span className="block font-semibold text-coral-deep">{STATUS_LABEL.cleaning}</span>
-        <span className="rounded-full bg-navy px-3 py-2 text-center font-semibold text-surface">
+        {heading}{" "}
+        <span className="block font-semibold">{STATUS_LABEL.cleaning}</span>{" "}
+        <span className="rounded-lg bg-navy px-3 py-2 text-center font-semibold text-surface">
           {busy ? "Saving…" : "Mark clean"}
         </span>
       </button>
@@ -213,12 +214,13 @@ function StaffTile({
 
   return (
     <div
-      className="flex min-h-40 flex-col justify-between gap-3 rounded-3xl bg-sea-tint p-4 text-navy shadow-soft"
+      role="group"
+      className="flex min-h-40 flex-col justify-between gap-3 rounded-2xl bg-sea-tint p-4 text-navy"
       aria-label={`Table ${table.number}, ${table.seats} seats, ready`}
     >
-      {heading}
+      {heading}{" "}
       <span>
-        <span className="block font-semibold text-sea-deep">{STATUS_LABEL.available}</span>
+        <span className="block font-semibold text-sea-deep">{STATUS_LABEL.available}</span>{" "}
         <span className="block text-sm text-ink">
           {table.reservedFor ? `Held for ${table.reservedFor.name}` : "Waiting for the host"}
         </span>

@@ -21,7 +21,7 @@ export function HomeRoom({ className }: { className?: string }) {
           >
             {tables.map((def, i) => {
               const yours = def.id === YOUR_TABLE;
-              const table: TableView = { ...def, status: yours ? "available" : "occupied", since: null, partyId: null, reservedFor: null };
+              const table: TableView = { ...def, status: yours ? "available" : "occupied", since: "", partyId: null, reservedFor: null };
               return (
                 <div
                   key={def.id}

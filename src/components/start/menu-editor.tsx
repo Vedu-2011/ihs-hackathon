@@ -12,7 +12,7 @@ let rowCounter = 0;
 export const newMenuRow = (group: MenuGroup = "Drinks"): MenuRow => ({ key: `row-${++rowCounter}`, name: "", price: "", group });
 
 export const inputClass =
-  "h-12 rounded-xl bg-surface px-3 text-base text-navy outline-none transition-shadow placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring";
+  "h-12 rounded-lg bg-surface px-3 text-base text-navy outline-none transition-shadow placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring";
 
 // A short list of drinks and starters guests can order while they wait. Used by /start and settings.
 export function MenuEditor({ rows, onChange }: { rows: MenuRow[]; onChange: (rows: MenuRow[]) => void }) {
@@ -22,12 +22,12 @@ export function MenuEditor({ rows, onChange }: { rows: MenuRow[]; onChange: (row
   return (
     <div className="flex flex-col gap-3">
       {rows.length === 0 && (
-        <p className="rounded-2xl bg-foam px-4 py-5 text-center text-muted-foreground">
+        <p className="rounded-xl bg-foam px-4 py-4 text-ink">
           No menu yet. Guests can still join the line; they just won&apos;t see &ldquo;order while you wait.&rdquo;
         </p>
       )}
       {rows.map((row, index) => (
-        <div key={row.key} className="flex flex-col gap-2 rounded-2xl bg-foam p-3">
+        <div key={row.key} className="flex flex-col gap-2 rounded-xl bg-foam p-3">
           <div className="flex gap-2">
             <input
               aria-label={`Item ${index + 1} name`}
@@ -41,7 +41,7 @@ export function MenuEditor({ rows, onChange }: { rows: MenuRow[]; onChange: (row
               type="button"
               onClick={() => onChange(rows.filter((r) => r.key !== row.key))}
               aria-label={`Remove item ${index + 1}`}
-              className="flex size-12 shrink-0 items-center justify-center rounded-xl text-ink hover:bg-surface"
+              className="flex size-12 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-surface"
             >
               <X className="size-5" aria-hidden />
             </button>
@@ -58,7 +58,7 @@ export function MenuEditor({ rows, onChange }: { rows: MenuRow[]; onChange: (row
                 className={cn(inputClass, "w-full pl-7")}
               />
             </label>
-            <div className="flex flex-1 gap-1 rounded-xl bg-surface p-1" role="radiogroup" aria-label={`Item ${index + 1} type`}>
+            <div className="flex flex-1 gap-1 rounded-lg bg-surface p-1" role="radiogroup" aria-label={`Item ${index + 1} type`}>
               {MENU_GROUPS.map((group) => (
                 <button
                   key={group}
@@ -67,7 +67,7 @@ export function MenuEditor({ rows, onChange }: { rows: MenuRow[]; onChange: (row
                   aria-checked={row.group === group}
                   onClick={() => update(row.key, { group })}
                   className={cn(
-                    "flex-1 rounded-lg text-sm font-semibold transition-colors",
+                    "flex-1 rounded-md text-sm font-semibold transition-colors",
                     row.group === group ? "bg-navy text-surface" : "text-ink hover:bg-foam",
                   )}
                 >
@@ -82,7 +82,7 @@ export function MenuEditor({ rows, onChange }: { rows: MenuRow[]; onChange: (row
         <button
           type="button"
           onClick={() => onChange([...rows, newMenuRow(rows.at(-1)?.group)])}
-          className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-sea-tint font-semibold text-navy hover:bg-foam"
+          className="flex h-12 items-center justify-center gap-2 rounded-lg bg-sand-deep font-semibold text-navy hover:bg-foam"
         >
           <Plus className="size-5" aria-hidden /> Add an item
         </button>

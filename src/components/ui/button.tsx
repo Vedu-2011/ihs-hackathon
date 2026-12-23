@@ -15,7 +15,7 @@ const buttonVariants = cva(
         outline:
           "bg-foam text-navy hover:bg-sand-deep aria-expanded:bg-sand-deep",
         secondary:
-          "bg-navy-tint text-navy hover:bg-sky aria-expanded:bg-sky",
+          "bg-sand-deep text-navy hover:bg-[color-mix(in_oklab,var(--sand-deep),var(--navy)_8%)] aria-expanded:bg-foam",
         ghost:
           "text-ink hover:bg-foam hover:text-navy aria-expanded:bg-foam",
         destructive:

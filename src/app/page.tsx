@@ -44,7 +44,7 @@ export default function Home() {
           </div>
           <Image
             src={guestScreen}
-            alt="A guest's phone showing their number in line, the wait and the alert button"
+            alt="A guest's phone showing their number in line, the wait and the menu"
             sizes="(min-width: 768px) 360px, 80vw"
             className="mx-auto w-4/5 max-w-[22.5rem] rounded-t-3xl"
           />
@@ -80,7 +80,7 @@ export default function Home() {
             <p className="text-lg leading-relaxed">
               Point your phone at the code and join under any name. The restaurant is made up, so nobody is really hungry.
             </p>
-            <Link href={`/r/${DEMO_SLUG}/join`} className={cn(textLink, "py-2 text-lg text-coral-deep")}>
+            <Link href={`/r/${DEMO_SLUG}/join`} className={cn(textLink, "py-2 text-lg")}>
               Try the demo
             </Link>
           </div>

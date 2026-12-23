@@ -1,0 +1,87 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST } from "@/app/api/r/[slug]/sample-join/route";
+import { POST as openRestaurant } from "@/app/api/restaurants/route";
+import { MAX_SAMPLE_JOINS, SAMPLE_MAX_AGE_MS } from "./sample-line";
+import { createParty, getParty, listParties, resetRestaurant } from "./store";
+import type { Party } from "./party";
+
+let ip = 0;
+const visitor = () => `10.8.0.${++ip}`;
+async function join(slug = "demo", from = visitor(), body: unknown = {}) {
+  const request = new Request(`http://localhost/api/r/${slug}/sample-join`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-forwarded-for": from },
+    body: JSON.stringify(body),
+  });
+  const response = await POST(request, { params: Promise.resolve({ slug }) });
+  return { status: response.status, body: (await response.json()) as { party: Party; error?: string } };
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  await resetRestaurant("demo");
+  // Past the lock that stops two visitors from adding the sample guests twice.
+  vi.setSystemTime(Date.now() + 60_000 * ++ip);
+});
+afterEach(() => vi.useRealTimers());
+
+describe("POST /api/r/[slug]/sample-join", () => {
+  it("adds three sample guests to an empty line and puts the visitor behind them", async () => {
+    const { status, body } = await join();
+    expect(status).toBe(201);
+    const line = await listParties("demo");
+    expect(line).toHaveLength(4);
+    expect(line.every((p) => p.sample)).toBe(true);
+    expect(body.party.status).toBe("waiting");
+  });
+
+  it("doesn't add sample guests when someone is already waiting", async () => {
+    await createParty("demo", "Priya", 2, 5);
+    await join();
+    expect(await listParties("demo")).toHaveLength(2);
+  });
+
+  it("gives a visitor their own spot back", async () => {
+    const from = visitor();
+    const first = await join("demo", from);
+    const again = await join("demo", from, { partyId: first.body.party.id });
+    expect(again.status).toBe(200);
+    expect(again.body.party.id).toBe(first.body.party.id);
+  });
+
+  it("clears old sample spots without counting them as walkaways, and never touches real guests", async () => {
+    const real = await createParty("demo", "Priya", 2, 5);
+    const old = await join();
+    vi.setSystemTime(Date.now() + SAMPLE_MAX_AGE_MS + 1000);
+    await join();
+    expect(await getParty("demo", old.body.party.id)).toMatchObject({ status: "left", leftReason: "removed" });
+    expect((await getParty("demo", real.id))?.status).toBe("waiting");
+  });
+
+  it("refuses any restaurant that isn't the demo", async () => {
+    const opened = await openRestaurant(
+      new Request("http://localhost/api/restaurants", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": visitor() },
+        body: JSON.stringify({
+          name: `Birch Table ${Date.now()}`,
+          avgCheckPerPerson: 30,
+          timeZone: "America/New_York",
+          tables: [{ seats: 2, count: 1 }],
+          menu: [],
+        }),
+      }),
+    );
+    const { slug } = (await opened.json()) as { slug: string };
+    expect((await join(slug)).status).toBe(403);
+    expect(await listParties(slug)).toEqual([]);
+  });
+
+  it("stops one visitor from filling the line", async () => {
+    const from = visitor();
+    for (let i = 0; i < MAX_SAMPLE_JOINS; i++) expect((await join("demo", from)).status).toBe(201);
+    const refused = await join("demo", from);
+    expect(refused.status).toBe(429);
+    expect(refused.body.error).toMatch(/try again/i);
+  });
+});

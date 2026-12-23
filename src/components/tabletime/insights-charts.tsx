@@ -28,18 +28,18 @@ export function WaitByHourChart({ hours }: { hours: HourWait[] }) {
       data={data}
       responsive
       style={{ width: "100%", height: 260 }}
-      margin={{ top: 8, right: 4, bottom: 0, left: -12 }}
+      margin={{ top: 8, right: 4, bottom: 0, left: 0 }}
       accessibilityLayer
     >
       <CartesianGrid vertical={false} stroke={NAVY} strokeOpacity={0.08} />
-      <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" fontSize={12} tick={{ fill: INK }} />
-      <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} unit="m" tick={{ fill: INK }} />
+      <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" fontSize={14} tick={{ fill: INK }} />
+      <YAxis tickLine={false} axisLine={false} fontSize={14} allowDecimals={false} unit=" min" width={64} tick={{ fill: INK }} />
       <Tooltip
         cursor={{ fill: NAVY, fillOpacity: 0.06 }}
         formatter={(value) => [`${value} min`, "Avg wait"]}
-        contentStyle={{ border: "none", borderRadius: 16, fontSize: 14, boxShadow: "0 8px 24px var(--shadow-color)" }}
+        contentStyle={{ border: "none", borderRadius: 8, fontSize: 14, boxShadow: "0 8px 24px var(--shadow-color)" }}
       />
-      <Bar dataKey="avgWait" radius={[8, 8, 0, 0]}>
+      <Bar dataKey="avgWait" radius={[4, 4, 0, 0]}>
         {data.map((d) => (
           <Cell key={d.label} fill={d.avgWait === peak ? CORAL : NAVY} />
         ))}
@@ -58,18 +58,20 @@ export function BusyHeatmap({ grid }: { grid: number[][] }) {
   return (
     <div className="w-full">
       <div
-        className="grid gap-0.5 text-[10px] sm:gap-1 sm:text-xs"
+        className="grid gap-0.5 text-xs sm:gap-1 sm:text-sm"
         style={{ gridTemplateColumns: `2.25rem repeat(${hours.length}, minmax(0, 1fr))` }}
         role="table"
         aria-label="Parties by day and hour"
       >
-        <span />
-        {hours.map((hour) => (
-          <span key={hour} className="text-center text-ink" role="columnheader">
-            {/* Every other label so they fit on a phone. */}
-            {(hour - first) % 2 === 0 ? hourLabel(hour).replace(" ", "").replace("M", "").toLowerCase() : ""}
-          </span>
-        ))}
+        <div className="contents" role="row">
+          <span role="cell" />
+          {hours.map((hour) => (
+            <span key={hour} className="text-center text-ink" role="columnheader" aria-label={hourLabel(hour)}>
+              {/* Every other label so they fit on a phone. */}
+              {(hour - first) % 2 === 0 ? hourLabel(hour).replace(" ", "").replace("M", "").toLowerCase() : ""}
+            </span>
+          ))}
+        </div>
         {grid.map((row, day) => (
           <div key={day} className="contents" role="row">
             <span className="self-center font-semibold text-navy" role="rowheader">

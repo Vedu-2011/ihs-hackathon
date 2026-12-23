@@ -81,7 +81,7 @@ export function SettingsForm({
   if (loadError) {
     return (
       <div className="flex flex-col gap-4">
-        <p role="alert" className="rounded-xl bg-alert-tint px-4 py-3 font-medium text-alert">{loadError}</p>
+        <p role="alert" className="rounded-lg bg-alert-tint px-4 py-3 font-medium text-alert">{loadError}</p>
         <Button onClick={() => void load()} className="h-12">Try again</Button>
       </div>
     );
@@ -128,23 +128,23 @@ export function SettingsForm({
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-8">
       <div>
-        <p className="text-sm font-semibold tracking-wide text-coral-deep uppercase">{settings.name}</p>
-        <h1 className="mt-1 text-4xl leading-tight font-extrabold text-navy">Settings</h1>
+        <p className="font-semibold text-ink">{settings.name}</p>
+        <h1 className="mt-1 text-5xl leading-none font-extrabold text-navy">Settings</h1>
         <p className="mt-2 text-muted-foreground">
           {readOnly ? "The demo restaurant stays as it is, so everyone sees the same thing." : "Changes show up for guests right away."}
         </p>
       </div>
 
-      <fieldset disabled={readOnly} className="flex flex-col gap-8">
+      <fieldset disabled={readOnly} className="flex flex-col gap-12">
         <section className="flex flex-col gap-5">
-          <h2 className="text-xl font-bold text-navy">Restaurant</h2>
+          <h2 className="text-2xl font-bold text-navy">Restaurant</h2>
           <label className="flex flex-col gap-2">
             <span className="font-semibold text-navy">Restaurant name</span>
             <input
               value={form.name}
               onChange={(e) => change({ name: e.target.value })}
               maxLength={60}
-              className={cn(inputClass, "h-13 rounded-2xl bg-foam px-4")}
+              className={cn(inputClass, "h-13 rounded-lg bg-foam px-4")}
             />
           </label>
           <div className="grid grid-cols-[8rem_1fr] gap-3">
@@ -156,13 +156,13 @@ export function SettingsForm({
                   inputMode="decimal"
                   value={form.spend}
                   onChange={(e) => change({ spend: e.target.value.replace(/[^\d.]/g, "") })}
-                  className={cn(inputClass, "h-13 w-full rounded-2xl bg-foam pl-8")}
+                  className={cn(inputClass, "h-13 w-full rounded-lg bg-foam pl-8")}
                 />
               </span>
             </label>
             <label className="flex flex-col gap-2">
               <span className="font-semibold text-navy">Time zone</span>
-              <select value={form.zone} onChange={(e) => change({ zone: e.target.value })} className={cn(inputClass, "h-13 rounded-2xl bg-foam px-3")}>
+              <select value={form.zone} onChange={(e) => change({ zone: e.target.value })} className={cn(inputClass, "h-13 rounded-lg bg-foam px-3")}>
                 {zoneOptions(form.zone).map((z) => (
                   <option key={z.id} value={z.id}>{z.label}</option>
                 ))}
@@ -173,7 +173,7 @@ export function SettingsForm({
 
         <section className="flex flex-col gap-4">
           <div>
-            <h2 className="text-xl font-bold text-navy">Tables</h2>
+            <h2 className="text-2xl font-bold text-navy">Tables</h2>
             {Object.values(settings.minimums).some((n) => n > 0) && (
               <p className="mt-1 text-sm text-muted-foreground">Tables with guests at them can&apos;t be removed until they&apos;re free.</p>
             )}
@@ -183,7 +183,7 @@ export function SettingsForm({
 
         <section className="flex flex-col gap-4">
           <div>
-            <h2 className="text-xl font-bold text-navy">Order while you wait</h2>
+            <h2 className="text-2xl font-bold text-navy">Order while you wait</h2>
             <p className="mt-1 text-sm text-muted-foreground">Drinks and starters guests can order from the line.</p>
           </div>
           <MenuEditor rows={form.menu} onChange={(menu) => change({ menu })} />
@@ -191,10 +191,10 @@ export function SettingsForm({
       </fieldset>
 
       {error && (
-        <p role="alert" className="rounded-xl bg-alert-tint px-4 py-3 text-sm font-medium text-alert">{error}</p>
+        <p role="alert" className="rounded-lg bg-alert-tint px-4 py-3 text-sm font-medium text-alert">{error}</p>
       )}
       {saved && (
-        <p role="status" className="rounded-xl bg-sea-tint px-4 py-3 text-sm font-medium text-navy">Saved.</p>
+        <p role="status" className="rounded-lg bg-sea-tint px-4 py-3 text-sm font-medium text-navy">Saved.</p>
       )}
 
       <div className="flex flex-col gap-3">
@@ -203,7 +203,7 @@ export function SettingsForm({
             {saving ? "Saving…" : "Save changes"}
           </Button>
         )}
-        <Link href={`/host/${slug}`} className="text-center font-semibold text-coral-deep underline-offset-4 hover:underline">
+        <Link href={`/host/${slug}`} className="self-start font-semibold text-coral-deep underline-offset-4 hover:underline">
           Back to the host stand
         </Link>
       </div>

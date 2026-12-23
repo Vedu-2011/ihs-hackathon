@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 // Shared by the live map and the editor, so a table stands in the same place in both.
 export function Room({ rows, className, style, ...props }: ComponentProps<"ul"> & { rows: number }) {
   return (
-    <div className="rounded-3xl bg-sand-deep p-2 sm:p-3">
+    <div className="rounded-2xl bg-sand-deep p-2 sm:p-3">
       <ul
         className={cn("relative [--cell:1.625rem] 2xl:[--cell:2.125rem]", className)}
         style={{ height: `calc(var(--cell) * ${rows})`, ...style }}

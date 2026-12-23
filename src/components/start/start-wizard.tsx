@@ -70,7 +70,7 @@ export function StartWizard() {
             type="button"
             onClick={() => (setError(null), setStep(step - 1))}
             aria-label="Back"
-            className="flex size-11 items-center justify-center rounded-full bg-foam text-navy hover:bg-sea-tint"
+            className="flex size-11 items-center justify-center rounded-lg bg-foam text-navy hover:bg-sand-deep"
           >
             <ArrowLeft className="size-5" aria-hidden />
           </button>
@@ -78,8 +78,8 @@ export function StartWizard() {
         <ol className="flex flex-1 gap-2" aria-label="Steps">
           {STEPS.map((label, i) => (
             <li key={label} className="flex flex-1 flex-col gap-1.5" aria-current={i === step ? "step" : undefined}>
-              <span className={cn("h-1.5 rounded-full", i <= step ? "bg-coral" : "bg-foam")} />
-              <span className={cn("text-xs font-semibold", i === step ? "text-navy" : "text-muted-foreground")}>{label}</span>
+              <span className={cn("h-1.5 rounded-sm", i <= step ? "bg-coral" : "bg-sand-deep")} />
+              <span className={cn("text-sm font-semibold", i === step ? "text-navy" : "text-muted-foreground")}>{label}</span>
             </li>
           ))}
         </ol>
@@ -87,7 +87,7 @@ export function StartWizard() {
 
       {step === 0 && (
         <section className="flex flex-col gap-5">
-          <h1 className="text-4xl leading-tight font-extrabold text-navy">Open your line</h1>
+          <h1 className="text-5xl leading-none text-balance font-extrabold text-navy">Open your line</h1>
           <label className="flex flex-col gap-2">
             <span className="font-semibold text-navy">Restaurant name</span>
             <input
@@ -97,7 +97,7 @@ export function StartWizard() {
               placeholder="e.g. Copper Kettle Diner"
               maxLength={60}
               autoComplete="organization"
-              className={cn(inputClass, "h-13 rounded-2xl bg-foam px-4")}
+              className={cn(inputClass, "h-13 rounded-lg bg-foam px-4")}
             />
           </label>
           <div className="grid grid-cols-[8rem_1fr] gap-3">
@@ -109,13 +109,13 @@ export function StartWizard() {
                   inputMode="decimal"
                   value={spend}
                   onChange={(e) => setSpend(e.target.value.replace(/[^\d.]/g, ""))}
-                  className={cn(inputClass, "h-13 w-full rounded-2xl bg-foam pl-8")}
+                  className={cn(inputClass, "h-13 w-full rounded-lg bg-foam pl-8")}
                 />
               </span>
             </label>
             <label className="flex flex-col gap-2">
               <span className="font-semibold text-navy">Time zone</span>
-              <select value={zone} onChange={(e) => setZone(e.target.value)} className={cn(inputClass, "h-13 rounded-2xl bg-foam px-3")}>
+              <select value={zone} onChange={(e) => setZone(e.target.value)} className={cn(inputClass, "h-13 rounded-lg bg-foam px-3")}>
                 {zones.map((z) => (
                   <option key={z.id} value={z.id}>
                     {z.label}
@@ -131,7 +131,7 @@ export function StartWizard() {
       {step === 1 && (
         <section className="flex flex-col gap-5">
           <div>
-            <h1 className="text-4xl leading-tight font-extrabold text-navy">Your tables</h1>
+            <h1 className="text-5xl leading-none text-balance font-extrabold text-navy">Your tables</h1>
             <p className="mt-2 text-muted-foreground">Count them by how many people they seat. You can change this later.</p>
           </div>
           <TableCountEditor counts={tables} onChange={setTables} />
@@ -141,7 +141,7 @@ export function StartWizard() {
       {step === 2 && (
         <section className="flex flex-col gap-5">
           <div>
-            <h1 className="text-4xl leading-tight font-extrabold text-navy">A few drinks or starters</h1>
+            <h1 className="text-5xl leading-none text-balance font-extrabold text-navy">A few drinks or starters</h1>
             <p className="mt-2 text-muted-foreground">Optional. Guests can order these while they wait, so food is ready when they sit.</p>
           </div>
           <MenuEditor rows={menu} onChange={setMenu} />
@@ -149,7 +149,7 @@ export function StartWizard() {
       )}
 
       {error && (
-        <p role="alert" className="rounded-xl bg-alert-tint px-4 py-3 text-sm font-medium text-alert">
+        <p role="alert" className="rounded-lg bg-alert-tint px-4 py-3 text-sm font-medium text-alert">
           {error}
         </p>
       )}
@@ -159,7 +159,7 @@ export function StartWizard() {
           {step < STEPS.length - 1 ? "Next" : saving ? "Opening your line…" : "Open my line"}
         </Button>
         {step === 2 && menu.length === 0 && (
-          <p className="text-center text-sm text-muted-foreground">No menu? That&apos;s fine. You can add one later.</p>
+          <p className="text-sm text-muted-foreground">No menu? That&apos;s fine. You can add one later.</p>
         )}
       </div>
     </form>
