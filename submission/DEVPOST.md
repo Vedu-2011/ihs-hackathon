@@ -78,7 +78,7 @@ to get more guesses at the owner's PIN. Signing in again no longer gives new gue
 
 For the alert, a script ran one real push: it turned the alert on, closed the page and sent the same Notify request the
 host stand sends. The notification showed up 0.6 seconds later, in Chromium on a Mac.
-In the video, a tap on the real host screen sent it, and it took 1.4 seconds.
+In the video, a script tapped the button on the real host screen, and the alert took 1.4 seconds.
 
 ### Usefulness: who it helps
 

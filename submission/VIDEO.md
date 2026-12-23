@@ -23,7 +23,7 @@ The captions and the voice use the same words.
 | 08 | 0:54.4 to 1:00.2 | Nov 4 live site on a phone set to Spanish | Later, the room is full. This guest's phone is set to Spanish. In November, she got English. |
 | 09 | 1:00.6 to 1:07.0 | The new join page in Spanish, then #2 | Now the page follows her phone. She sees her place, and a wait of about half an hour. |
 | 10 | 1:07.4 to 1:14.6 | "Aviso activado", then the page closes | She turns on the alert, closes the page and goes for a walk. |
-| 11 | 1:15.3 to 1:19.3 | Nov 4 host screen: "Which table?" | In November, the host picked a table from a list. |
+| 11 | 1:15.3 to 1:19.3 | Nov 4 host screen: "Which table?" | In November, the host took a suggestion or picked from a list. |
 | 12 | 1:19.9 to 1:24.9 | The new host screen: Table 2 is marked clean | Now it's the room itself. A table for two is clean. |
 | 13 | 1:25.3 to 1:29.3 | Lucia is dragged onto Table 2 | The host drags Lucia onto it. |
 | 14 | 1:29.7 to 1:34.7 | "Tell them it's ready and hold it" | One tap tells her it's ready and holds the table. |
@@ -42,13 +42,13 @@ The captions and the voice use the same words.
 | --- | --- |
 | November 4 pages (01, 08) | Filmed on the live site on Dec 23, 2026, while it still ran commit `6d1dd4b`. View only |
 | November 4 host screen (11) | A picture of commit `6d1dd4b` running on my own computer, with its demo guests |
-| All "Now" screens | Filmed from v2 at `49d5e09` running on my own computer, with data in memory. Real clicks and typing, done by a script |
-| The web address | The local address is replaced by the live one in the "Guests join here" box, on the sign and in its QR code. The address beside the phones in 01 and 02 is drawn |
+| All "Now" screens | Filmed from v2 at `49d5e09` running on my own computer, with data in memory. The clicks and typing on screen are done by a script. Off screen, the same script filled the other tables, added Marlin and marked Table 2's guests as gone by calling the server directly |
+| The web address | The local address is replaced by the live one in the "Guests join here" box, on the sign and in its QR code. The address beside the phones in 01 and 02 is drawn. In 02 the video says the new version was filmed on my own Mac |
 | 38 seconds | Middle of six timed runs of a script typing at a person's pace. The clip on screen is a shorter, faster run, and says so |
 | The alert (15) | Really sent and really received through Google's push service, with every LineLess page closed. Title and text are copied from what arrived. The phone and card around them are drawn, and the video says so |
-| 1.4 seconds | From the script's click on the real host button to the time stamped on the alert. One run, Dec 23, 2026. The day before's code took 0.6 seconds in another run |
-| Turning the alert on (10) | The browser signed up with Google's push service before filming, which took 78 seconds on a very busy Mac. A first-time guest can wait half a minute or more |
-| Between 10 and 14 | About a minute passed in real life. The wait she was told is about half an hour, so a real evening is slower than this |
+| 1.4 seconds | From the script's click on the real host button to the time stamped on the alert. One run, Dec 23, 2026. An earlier run the same day took 0.6 seconds |
+| Turning the alert on (10) | The browser signed up with Google's push service before filming, which took 78 seconds on a very busy Mac. The video says so. A first-time guest can wait half a minute or more |
+| Between 10 and 14 | About 20 seconds passed in real life. The wait she was told is about half an hour, so a real evening is slower than this |
 | 50 rooms and 400 dots (17) | A drawing of the test, not a recording. The numbers are from `docs/TESTING.md` |
 | Names | Sunny Corner Cafe, White Crab, Alex, Lucia, Marlin and the rest are all made up |
 
@@ -83,5 +83,8 @@ PUSH_KEY=$(cat /tmp/ll1-push-key.pub) node $V/scripts/record.mjs $V/clips   # ne
 node $V/scripts/cut.mjs video $V/out/picture.mp4   # draws it
 bash $V/scripts/sound.sh "" $V/out/lineless-v2-captions.mp4
 ```
+
+Keep `clips/before-dead`, `clips/before-es` and `gallery/shots/before-host-picker-1440.png`. The first two were filmed on the November site
+and can't be filmed again after the release.
 
 Filming again gives a new alert time. Put the new number in `timeline.js` and `stage.html`.

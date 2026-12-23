@@ -82,7 +82,7 @@ same Notify request the host stand sends. The notification arrived 0.6 seconds l
 browser's first sign-up with Google's push service failed and it tried again by itself. **Real iPhones and Android phones
 have not been tested yet.**
 
-**A second one, filmed for the video the same day.** This time the host's tap on "Tell them it's ready and hold it" sent it. It showed
+**A second one, filmed for the video the same day.** This time a script tapped "Tell them it's ready and hold it" on the host screen. It showed
 1.4 seconds after the tap, with every LineLess page closed. Filming also found a bug: Google now gives some browsers a push address on
 a second host, `jmt17.google.com`, and the server refused it, so those guests saw the alert fail. Fixed in [`49d5e09`](https://github.com/Vedu-2011/ihs-hackathon/commit/49d5e09).
 

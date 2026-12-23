@@ -5,7 +5,7 @@ The video already works without this. Your voice makes it better.
 1. Open Voice Memos in a quiet room. Hold the phone a hand away from your mouth.
 2. Read one line, stop, save. One recording per line. Talk like you're showing a friend.
 3. Name each one as shown: 01, 02, 03. If you slip, just do that line again.
-4. AirDrop them to the Mac mini, into `~/Hackathons/_data/lineless/video/voice/`.
+4. AirDrop them to the Mac mini. They land in Downloads. Leave them there.
 5. Tell the planner "voice is in". That's all.
 
 Say "LineLess" like two words: line, less. Say the web address as "get line less dot vercel dot app".
@@ -33,7 +33,7 @@ Say "LineLess" like two words: line, less. Say the web address as "get line less
 10. **10.m4a** · 1:07.4 · up to 7.7 seconds
    "She turns on the alert, closes the page and goes for a walk."
 11. **11.m4a** · 1:15.3 · up to 4.4 seconds
-   "In November, the host picked a table from a list."
+   "In November, the host took a suggestion or picked from a list."
 12. **12.m4a** · 1:19.9 · up to 5.2 seconds
    "Now it's the room itself. A table for two is clean."
 13. **13.m4a** · 1:25.3 · up to 4.2 seconds
@@ -58,6 +58,8 @@ Say "LineLess" like two words: line, less. Say the web address as "get line less
    "Open your own line at getlineless.vercel.app. AI wrote the code. I chose what to build."
 
 ## For the builder
+
+First move 01.m4a to 22.m4a from Downloads into `~/Hackathons/_data/lineless/video/voice/`.
 
 `bash ~/Hackathons/_data/lineless/video/scripts/sound.sh ~/Hackathons/_data/lineless/video/voice ~/Hackathons/_data/lineless/video/out/lineless-v2-voice.mp4`
 
