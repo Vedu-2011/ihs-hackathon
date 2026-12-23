@@ -52,7 +52,7 @@ export function DropDialog({
         aria-modal="true"
         aria-labelledby="drop-title"
         aria-describedby="drop-detail"
-        className="flex w-full max-w-sm flex-col rounded-3xl bg-surface p-6 shadow-lift animate-in fade-in slide-in-from-bottom-4 duration-200"
+        className="flex w-full max-w-sm flex-col rounded-2xl bg-surface p-6 shadow-lift animate-in fade-in slide-in-from-bottom-4 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="drop-title" className="text-2xl font-bold">

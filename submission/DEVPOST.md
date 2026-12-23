@@ -28,13 +28,18 @@ see an honest wait and can go for a walk. The host calls them back when a table 
 On November 4 it worked for exactly one restaurant, and I had made that restaurant up. Now any restaurant can open its
 own line. A script typing at a person's pace did it in **38 seconds**.
 
-### Try it in 60 seconds
+### Try it
+
+**One tap:** open [getlineless.vercel.app](https://getlineless.vercel.app) and tap **Join the sample line**. You get a place in line
+and a wait at a made-up restaurant. No typing.
+
+**The whole thing:**
 
 1. Open [getlineless.vercel.app/start](https://getlineless.vercel.app/start), type a made-up restaurant name, and open your line. Write down the three PINs.
 2. Open the join link on your phone and get in line. Tap **Español** if you like.
 3. Open the host stand with the host PIN and drag your party onto a free table. Your phone changes within a few seconds.
 
-In a hurry? The old demo restaurant is still there: join at [/r/demo/join](https://getlineless.vercel.app/r/demo/join),
+The old demo still works too: join at [/r/demo/join](https://getlineless.vercel.app/r/demo/join),
 then seat yourself at [/host/demo](https://getlineless.vercel.app/host/demo) with PIN **713206**.
 
 ### Where it was, and why it stopped
@@ -56,7 +61,8 @@ It didn't place. My next hackathon started and I left it there.
 | **Seating guests** | Take the suggested table, or pick from a list | Drag the party onto a map of the room, or tap, or use the keyboard |
 | **Guest's language** | English | English or Spanish, picked from the phone's settings |
 | **"Your table is ready"** | A chime, if the page is still open | An alert that arrives with the page closed |
-| **Automated tests** | 200 | 399, plus browser tests at phone and laptop size |
+| **Trying it out** | Type a name first | One tap on the home page, and a new look on every screen |
+| **Automated tests** | 200 | 406, plus browser tests at phone and laptop size |
 
 Each change has a before, an after and its commit in the [patch notes](https://github.com/Vedu-2011/ihs-hackathon/blob/v2/docs/PATCH-NOTES.md).
 
@@ -96,7 +102,7 @@ screens were wrong in ways one restaurant could never show.
 ### Honest limits
 
 - **No real restaurant has used it yet.** Every restaurant and guest in my tests was made up.
-- **38 seconds is an estimate.** It is a script typing 5 keys a second with time added to read each screen and write down the PINs. I have not timed an owner.
+- **38 seconds is an estimate.** It is a script typing 5 keys a second with time added to read each screen and write down the PINs. It is the middle of six runs, which took 38.0 to 39.4 seconds. I have not timed an owner.
 - **On an iPhone, the alert only works after the guest adds the page to the Home Screen.** Apple requires it. The page shows the steps, and it still chimes while it is open. I haven't tested alerts on a real iPhone or Android phone.
 - **The Spanish is machine-translated** and no Spanish speaker has checked it. Host, staff and owner screens are in English only.
 - **I haven't tested heavy traffic on the live site.**

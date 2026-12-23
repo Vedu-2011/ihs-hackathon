@@ -12,8 +12,9 @@ in between.
 | Seating guests | Take the suggested table, or pick from a list | Drag the party onto a map of the room, or tap, or use the keyboard |
 | Guest's language | English only | English or Spanish, picked from the phone |
 | "Table ready" | A chime, only while the page is open | An alert that arrives with the page closed |
+| Trying it out | Type a name first | One tap on the home page |
 | Staff PINs | One set, for the demo | Three per restaurant, stored scrambled, with a limit on wrong tries |
-| Automated tests | 200 | 399, plus browser tests at phone and laptop size |
+| Automated tests | 200 | 406, plus browser tests at phone and laptop size |
 
 The old demo still works, with the same PINs.
 
@@ -35,12 +36,12 @@ The old demo still works, with the same PINs.
 
 | A script did it | 375 px phone | 1440 px laptop |
 | --- | --- | --- |
-| At a person's pace | 38.4 s | 38.4 s |
+| At a person's pace | 38.7 s | 38.1 s |
 | As fast as it could (Dec 22) | 0.6 s | 0.8 s |
 
 "A person's pace" means typing 5 keys a second, 3 seconds to read each screen, 1 second for each extra tap and 15 seconds
-to write down the PINs, with a 25-character name, 3 table taps and 2 menu items. The day before, the same script took
-39.4 s and 38.0 s. It is an estimate. No restaurant owner has been timed. Run it again:
+to write down the PINs, with a 25-character name, 3 table taps and 2 menu items. Two earlier rounds took 38.4 s and
+38.4 s, then 39.4 s and 38.0 s. The middle of all six is 38.4 s. It is an estimate. No restaurant owner has been timed. Run it again:
 `npm run build && HUMAN_PACE=1 npx playwright test human-pace`.
 
 ## 2. The host seats people on a map of the room
@@ -81,7 +82,18 @@ same Notify request the host stand sends. The notification arrived 0.6 seconds l
 browser's first sign-up with Google's push service failed and it tried again by itself. **Real iPhones and Android phones
 have not been tested yet.**
 
-## 5. I tried to break it, and fixed what broke
+## 5. A new look, and one tap to try it
+
+- **Trying it.** Before: you had to type a name to see anything. After: "Join the sample line" on the home page puts you in
+  line at White Crab, the made-up demo restaurant, with one tap. The pages say it is a sample. [`781af54`](https://github.com/Vedu-2011/ihs-hackathon/commit/781af54)
+- **Home page.** Before: a headline, a QR card, two buttons and three feature cards. After: one line, one button and the
+  same room map the host uses. [`781af54`](https://github.com/Vedu-2011/ihs-hackathon/commit/781af54) [`bcd0cea`](https://github.com/Vedu-2011/ihs-hackathon/commit/bcd0cea)
+- **Every other screen.** Before: a mix of pills, pastel cards and capital-letter labels. After: the same colors, type and
+  shapes everywhere, from the guest's phone to the owner page. [`781af54`](https://github.com/Vedu-2011/ihs-hackathon/commit/781af54) [`c9abe8c`](https://github.com/Vedu-2011/ihs-hackathon/commit/c9abe8c) [`49629e8`](https://github.com/Vedu-2011/ihs-hackathon/commit/49629e8)
+- **Accessibility.** Before: no automatic check. After: a browser test fails on any serious or critical problem it finds, at
+  phone and laptop size. [`c9abe8c`](https://github.com/Vedu-2011/ihs-hackathon/commit/c9abe8c)
+
+## 6. I tried to break it, and fixed what broke
 
 - **Mix-ups between restaurants.** A script ran 50 made-up restaurants and 400 simulated guests at once on my laptop:
   22,950 requests, and nothing from one restaurant showed up in another. [`15f5f6d`](https://github.com/Vedu-2011/ihs-hackathon/commit/15f5f6d)

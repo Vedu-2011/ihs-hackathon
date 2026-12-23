@@ -88,23 +88,23 @@ function InsightsDashboard({
 
   return (
     <main className="flex w-full flex-1 flex-col">
-      <header className="bg-linear-to-br from-navy to-navy-deep">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pt-6 pb-7 sm:flex-row sm:items-end sm:justify-between sm:px-6 2xl:max-w-[1600px] 2xl:pt-8">
+      <header className="bg-navy">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-end sm:justify-between sm:px-6 2xl:max-w-[1600px]">
           <div>
-            <Link href={`/host/${slug}`} className="text-sm font-semibold text-sky transition-colors duration-150 hover:text-surface">
-              ← Host stand
+            <Link href={`/host/${slug}`} className="-my-1 inline-block py-2 text-sm font-semibold text-sky transition-colors duration-150 hover:text-surface">
+              Host stand
             </Link>
-            <h1 className="mt-1 text-3xl font-extrabold text-surface sm:text-4xl 2xl:text-5xl">Owner insights</h1>
-            <p className="text-sky 2xl:text-lg">{restaurantName} · last 7 days</p>
+            <h1 className="text-3xl leading-tight font-extrabold text-surface 2xl:text-4xl">Owner insights</h1>
+            <p className="text-sky 2xl:text-lg">{restaurantName}</p>
             <SignedInAs role={role} onSwitch={() => onLock(null)} />
           </div>
           {isDemo && <SampleToggle on={includeSample} onToggle={toggleSample} />}
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8 2xl:max-w-[1600px]">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 lg:py-14 2xl:max-w-[1600px]">
         {error && (
-          <p role="alert" className="rounded-xl bg-alert-tint px-3 py-2 text-sm text-alert">
+          <p role="alert" className="rounded-lg bg-alert-tint px-3 py-2 text-sm text-alert">
             {error} Retrying automatically…
           </p>
         )}
@@ -112,40 +112,37 @@ function InsightsDashboard({
         {!insights ? (
           <InsightsSkeleton />
         ) : (
-          <div className={cn("flex flex-col gap-6 transition-opacity duration-200", updating && "opacity-60")} aria-busy={updating}>
+          <div className={cn("flex flex-col gap-14 transition-opacity duration-200 lg:gap-20", updating && "opacity-60")} aria-busy={updating}>
             {!isDemo && insights.parties < ENOUGH_PARTIES ? <NotEnoughYet parties={insights.parties} /> : <Headline insights={insights} />}
 
-            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4 2xl:gap-5">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
               <StatCard
-                tint="bg-foam"
                 label="Average wait"
                 value={insights.avgWaitMinutes === null ? "–" : `${insights.avgWaitMinutes} min`}
                 detail="from joining to sitting down"
               />
               <StatCard
-                tint="bg-coral-tint"
                 label="Walkaway rate"
                 value={percent(insights.walkawayRate)}
                 detail={`${insights.walkaways} of ${insights.parties} ${insights.parties === 1 ? "party" : "parties"}`}
               />
               <StatCard
-                tint="bg-sea-tint"
                 label="Pre-order revenue"
                 value={wholeDollars(insights.preorderRevenue)}
                 detail="ordered before sitting down"
               />
               <StatCard
-                tint="bg-sand-deep"
                 label="Estimate accuracy"
                 value={percent(insights.estimateAccuracy)}
-                detail="of quotes within ±5 min"
+                detail="of quotes were within 5 minutes"
               />
             </dl>
 
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid gap-14 lg:grid-cols-2 lg:gap-16">
               <ChartCard
                 title="Average wait by hour"
                 takeaway={insights.waitTakeaway}
+                isDemo={isDemo}
                 emptyText={insights.avgWaitMinutes === null ? "No seated parties in the last 7 days yet." : null}
               >
                 <WaitByHourChart hours={insights.waitByHour} />
@@ -153,6 +150,7 @@ function InsightsDashboard({
               <ChartCard
                 title="Busiest times"
                 takeaway={insights.busyTakeaway}
+                isDemo={isDemo}
                 emptyText={insights.parties === 0 ? "No parties in the last 7 days yet." : null}
               >
                 <BusyHeatmap grid={insights.busyGrid} />
@@ -193,11 +191,10 @@ function SampleToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
       </label>
       <span
         className={cn(
-          "rounded-full px-3 py-1 text-sm font-semibold",
-          on ? "bg-coral-tint text-navy" : "bg-surface/15 text-surface",
+          "text-sm text-sky",
         )}
       >
-        {on ? "Sample data + live data" : "Live data only"}
+        {on ? "Showing sample data plus live data" : "Showing live data only"}
       </span>
     </div>
   );
@@ -206,9 +203,9 @@ function SampleToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 // A new restaurant with only a few parties: say so plainly instead of showing shaky numbers.
 function NotEnoughYet({ parties }: { parties: number }) {
   return (
-    <section className="rounded-3xl bg-sea-tint p-6 shadow-soft sm:p-8">
-      <p className="font-display text-3xl font-extrabold text-navy sm:text-4xl">Not enough data yet</p>
-      <p className="mt-2 max-w-2xl text-ink">
+    <section>
+      <p className="font-display text-5xl leading-none font-extrabold text-navy sm:text-7xl">Not enough data yet</p>
+      <p className="mt-5 max-w-2xl text-lg text-ink">
         {parties === 0 ? "No parties in the last 7 days yet." : `${parties} ${parties === 1 ? "party" : "parties"} in the last 7 days so far.`}{" "}
         Your wait times, walkaways and lost revenue fill in here after about {ENOUGH_PARTIES} parties. Everything you see is your own
         real line, never sample data.
@@ -220,33 +217,34 @@ function NotEnoughYet({ parties }: { parties: number }) {
 function Headline({ insights }: { insights: Insights }) {
   if (insights.walkaways === 0) {
     return (
-      <section className="rounded-3xl bg-sea-tint p-6 shadow-soft sm:p-8">
-        <p className="font-display text-3xl font-extrabold text-navy sm:text-4xl">Last 7 days: no walkaways yet</p>
-        <p className="mt-2 text-ink">When guests give up on the wait, the money they would have spent shows up here.</p>
+      <section>
+        <p className="font-display text-5xl leading-none font-extrabold text-navy sm:text-7xl">Last 7 days: no walkaways yet</p>
+        <p className="mt-5 max-w-2xl text-lg text-ink">When guests give up on the wait, the money they would have spent shows up here.</p>
       </section>
     );
   }
   return (
-    // Deep coral (not the bright #FF6B4A) so the white text passes AA.
-    <section className="rounded-3xl bg-linear-to-br from-coral-deep to-[color-mix(in_oklab,var(--coral-deep),var(--navy)_25%)] p-6 text-surface shadow-lift sm:p-9">
-      <p className="text-sm font-bold tracking-wide uppercase">Revenue that walked out the door</p>
-      <p className="mt-2 font-display text-4xl leading-[1.05] font-extrabold sm:text-6xl 2xl:text-7xl">
+    <section>
+      <p className="font-display text-2xl font-extrabold text-navy sm:text-4xl 2xl:text-5xl">
         Last 7 days: {insights.walkaways} {insights.walkaways === 1 ? "walkaway" : "walkaways"} ≈{" "}
-        {wholeDollars(insights.lostRevenue)} lost revenue
+        <span className="my-1 block text-[clamp(5rem,20vw,13rem)] leading-[0.9] tracking-[-0.04em] text-coral-deep tabular-nums">
+          {wholeDollars(insights.lostRevenue)}{" "}
+        </span>
+        lost revenue
       </p>
-      <p className="mt-4 max-w-2xl text-lg">
+      <p className="mt-6 max-w-2xl text-lg text-ink">
         Parties who gave up waiting or never came back when their table was ready, at the average check per guest.
       </p>
     </section>
   );
 }
 
-function StatCard({ tint, label, value, detail }: { tint: string; label: string; value: string; detail: string }) {
+function StatCard({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div className={cn("rounded-3xl px-5 py-4 shadow-soft 2xl:px-6 2xl:py-5", tint)}>
+    <div>
       <dt className="text-sm font-semibold text-navy 2xl:text-base">{label}</dt>
-      <dd className="font-display text-2xl font-extrabold text-navy tabular-nums sm:text-4xl 2xl:text-6xl">{value}</dd>
-      <dd className="text-xs text-ink sm:text-sm 2xl:text-base">{detail}</dd>
+      <dd className="font-display text-4xl font-extrabold text-navy tabular-nums sm:text-5xl 2xl:text-6xl">{value}</dd>
+      <dd className="text-sm text-ink 2xl:text-base">{detail}</dd>
     </div>
   );
 }
@@ -254,29 +252,28 @@ function StatCard({ tint, label, value, detail }: { tint: string; label: string;
 function ChartCard({
   title,
   takeaway,
+  isDemo,
   emptyText,
   children,
 }: {
   title: string;
   takeaway: string;
+  isDemo: boolean;
   // Shown instead of the chart when there's nothing to plot.
   emptyText: string | null;
   children: React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-4 rounded-3xl bg-surface p-5 shadow-soft sm:p-7">
+    <section className="flex min-w-0 flex-col gap-4">
       <h2 className="text-2xl font-bold 2xl:text-3xl">{title}</h2>
+      {!emptyText && <p className="-mt-2 max-w-[60ch] text-ink 2xl:text-lg">{takeaway}</p>}
       {emptyText ? (
-        <div className="flex h-[260px] items-center justify-center rounded-2xl bg-foam px-6 text-center text-ink">
-          {emptyText} Turn on the sample week, or join the line to add live data.
+        <div className="flex h-[260px] items-center rounded-2xl bg-foam px-6 text-ink">
+          {emptyText} {isDemo ? "Turn on the sample week, or join the line to add live data." : "It fills in as guests join your line."}
         </div>
       ) : (
         children
       )}
-      <p className="rounded-2xl bg-sand px-4 py-3 text-sm text-ink 2xl:text-base">
-        <span className="font-bold text-navy">What this means: </span>
-        {takeaway}
-      </p>
     </section>
   );
 }
@@ -284,15 +281,15 @@ function ChartCard({
 function InsightsSkeleton() {
   return (
     <div className="flex flex-col gap-6" role="status" aria-label="Loading insights">
-      <div className="h-44 animate-pulse rounded-3xl bg-sand-deep" />
+      <div className="h-64 rounded-2xl bg-sand-deep motion-safe:animate-pulse" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-28 animate-pulse rounded-3xl bg-sand-deep" />
+          <div key={i} className="h-28 rounded-2xl bg-sand-deep motion-safe:animate-pulse" />
         ))}
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="h-80 animate-pulse rounded-3xl bg-sand-deep" />
-        <div className="h-80 animate-pulse rounded-3xl bg-sand-deep" />
+        <div className="h-80 rounded-2xl bg-sand-deep motion-safe:animate-pulse" />
+        <div className="h-80 rounded-2xl bg-sand-deep motion-safe:animate-pulse" />
       </div>
     </div>
   );

@@ -10,9 +10,9 @@ import { LANGUAGES } from "@/lib/i18n/language";
 export default function GuestError({ retry }: { error: unknown; retry: () => void }) {
   return (
     <GuestScreen restaurantName={APP_NAME}>
-      <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-8 text-center">
+      <div role="alert" className="flex flex-1 flex-col justify-center gap-10">
         {LANGUAGES.map((language) => (
-          <div key={language} lang={language} className="flex w-full flex-col items-center gap-3">
+          <div key={language} lang={language} className="flex w-full flex-col items-start gap-4">
             <p className="max-w-xs text-lg text-navy">{GUEST_TEXT[language].errors.server}</p>
             <Button className="h-12 px-6 text-base" onClick={retry}>
               {GUEST_TEXT[language].tryAgain}

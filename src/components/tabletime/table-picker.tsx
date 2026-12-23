@@ -47,8 +47,8 @@ export function TablePicker({
   const confirmText = busy
     ? "Saving…"
     : chosen
-      ? `${actionLabel} ${partyName} · Table ${chosen.number}`
-      : `${actionLabel} ${partyName} · no table`;
+      ? `${actionLabel} ${partyName} at table ${chosen.number}`
+      : `${actionLabel} ${partyName} without a table`;
 
   return (
     <div
@@ -59,7 +59,7 @@ export function TablePicker({
         role="dialog"
         aria-modal="true"
         aria-labelledby="table-picker-title"
-        className="flex max-h-[85vh] w-full max-w-md flex-col rounded-3xl bg-surface p-6 shadow-lift animate-in fade-in slide-in-from-bottom-4 duration-200"
+        className="flex max-h-[85vh] w-full max-w-md flex-col rounded-2xl bg-surface p-6 shadow-lift animate-in fade-in slide-in-from-bottom-4 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="table-picker-title" className="text-2xl font-bold">
@@ -67,7 +67,7 @@ export function TablePicker({
         </h2>
         <p className="mt-1 text-muted-foreground">
           {partyName}, party of {partySize}
-          {options.length === 0 && " · no free table fits right now"}
+          {options.length === 0 && ". No free table fits right now."}
         </p>
 
         <div role="radiogroup" aria-label="Table" className="mt-5 flex flex-col gap-2 overflow-y-auto">
@@ -77,7 +77,7 @@ export function TablePicker({
               checked={selected === t.id}
               onSelect={() => onSelect(t.id)}
               title={`Table ${t.number}`}
-              detail={`${t.seats} seats${i === 0 ? " · best fit" : ""}${t.seats - partySize > 0 ? ` · ${t.seats - partySize} empty` : ""}`}
+              detail={`${t.seats} seats${t.seats - partySize > 0 ? `, ${t.seats - partySize} empty` : ""}${i === 0 ? ", best fit" : ""}`}
             />
           ))}
           <Choice
@@ -119,7 +119,7 @@ function Choice({
       aria-checked={checked}
       onClick={onSelect}
       className={cn(
-        "flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-colors duration-150",
+        "flex items-center justify-between gap-3 rounded-lg px-4 py-3 text-left transition-colors duration-150",
         checked ? "bg-sea-tint" : "bg-foam hover:bg-sea-tint/60",
       )}
     >

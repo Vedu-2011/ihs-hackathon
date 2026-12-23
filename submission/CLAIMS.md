@@ -4,12 +4,13 @@ For [DEVPOST.md](DEVPOST.md), the gallery and the video. Names in `code` can be 
 
 | Claim | Proof |
 | --- | --- |
-| 38 seconds to open a line | `e2e/human-pace.spec.ts`, run Dec 23, 2026 on a production build: 38.4 s at 375 px, 38.4 s at 1440 px. Dec 22: 39.4 s and 38.0 s. A script, not a person |
+| 38 seconds to open a line | `e2e/human-pace.spec.ts`, production builds, 375 px and 1440 px: 38.7 s and 38.1 s on the final build (Dec 23, 2026), 38.4 s and 38.4 s before the redesign, 39.4 s and 38.0 s on Dec 22. Middle of six: 38.4 s. A script, not a person |
 | One made-up restaurant at kickoff | `git show 6d1dd4b:src/lib/restaurants.ts` |
 | Other links said "Restaurant not found" | `git show 6d1dd4b:src/app/r/[slug]/join/page.tsx`, and the live old site on Dec 23 |
 | "Do NOT build" list | `git show 6d1dd4b:docs/ARCHITECTURE.md`, section 10 |
 | No commits from Nov 4 to Dec 22 | `git log --all --since="2026-11-05 00:00" --until="2026-12-22 00:00"` shows nothing |
-| 200 tests before, 399 now | `npm test` at 6d1dd4b (run Dec 23) and on v2 |
+| 200 tests before, 406 now | `npm test` at 6d1dd4b (run Dec 23) and on v2 |
+| One tap joins a sample line | `src/lib/sample-line.ts`, `src/components/tabletime/sample-line-button.tsx`, `e2e/one-tap.spec.ts` |
 | Name, tables, menu, PINs, QR sign | `src/app/start`, `src/app/sign`, `src/lib/create-restaurant.ts` |
 | Drag, tap or keyboard seating | `src/components/tabletime/floor-map.tsx`, `src/hooks/use-pointer-drag.ts`, `e2e/table-map.spec.ts` |
 | Spanish or English from the phone | `src/lib/i18n/`, `e2e/spanish-guest.spec.ts` |

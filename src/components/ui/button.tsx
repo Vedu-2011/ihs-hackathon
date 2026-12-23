@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-xl border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,transform] duration-150 ease-out outline-none select-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,transform] duration-150 ease-out outline-none select-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:not-aria-[haspopup]:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -11,11 +11,11 @@ const buttonVariants = cva(
         default: "bg-primary text-primary-foreground shadow-soft hover:bg-[color-mix(in_oklab,var(--coral),var(--navy)_8%)]",
         navy: "bg-navy text-surface shadow-soft hover:bg-navy-deep",
         sea: "bg-sea-deep text-surface shadow-soft hover:bg-sea-darker",
-        // "Outline" is a filled foam button now: no hairline borders anywhere.
+        // "Outline" is a filled button: no hairline borders anywhere.
         outline:
-          "bg-foam text-navy hover:bg-sea-tint aria-expanded:bg-sea-tint",
+          "bg-foam text-navy hover:bg-sand-deep aria-expanded:bg-sand-deep",
         secondary:
-          "bg-navy-tint text-navy hover:bg-sky aria-expanded:bg-sky",
+          "bg-sand-deep text-navy hover:bg-[color-mix(in_oklab,var(--sand-deep),var(--navy)_8%)] aria-expanded:bg-foam",
         ghost:
           "text-ink hover:bg-foam hover:text-navy aria-expanded:bg-foam",
         destructive:

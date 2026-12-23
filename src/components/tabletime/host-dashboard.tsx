@@ -306,17 +306,15 @@ function Dashboard({
   return (
     <main className="flex w-full flex-1 flex-col">
       {/* Navy top bar: who/where plus tonight's numbers, readable from the back of a room. */}
-      <header className="bg-linear-to-br from-navy to-navy-deep">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pt-6 pb-7 sm:px-6 2xl:max-w-[1600px] 2xl:pt-8 2xl:pb-9">
+      <header className="bg-navy">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-4 sm:px-6 lg:py-5 2xl:max-w-[1600px]">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold tracking-wide text-coral uppercase 2xl:text-base">Host stand</p>
-              <h1 className="text-3xl font-extrabold text-surface sm:text-4xl 2xl:text-5xl">{restaurantName}</h1>
+              <h1 className="text-3xl leading-tight font-extrabold text-surface 2xl:text-4xl">{restaurantName}</h1>
               <SignedInAs role={role} onSwitch={() => onLock(null)} />
             </div>
             <div className="flex flex-wrap gap-2">
               <Button
-                variant="secondary"
                 className="h-11 px-4 text-base"
                 onClick={() => {
                   setWalkInError(null);
@@ -329,28 +327,28 @@ function Dashboard({
                 href={`/staff/${slug}`}
                 className={cn(buttonVariants({ variant: "ghost" }), "h-11 px-4 text-base text-surface hover:bg-surface/10 hover:text-surface")}
               >
-                Staff →
+                Staff
               </Link>
               {isOwner && (
-                <Link href={`/insights/${slug}`} className={cn(buttonVariants(), "h-11 px-5 text-base")}>
-                  Insights →
+                <Link href={`/insights/${slug}`} className={cn(buttonVariants({ variant: "ghost" }), "h-11 px-4 text-base text-surface hover:bg-surface/10 hover:text-surface")}>
+                  Insights
                 </Link>
               )}
             </div>
           </div>
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 2xl:gap-4">
-          <Stat label="Waiting now" value={stats ? String(stats.waitingNow) : "–"} />
+          <dl className="grid grid-cols-4 gap-3 sm:gap-6">
+          <Stat label="Waiting" value={stats ? String(stats.waitingNow) : "–"} />
           <Stat
-            label="Avg wait tonight"
+            label="Avg wait"
             value={stats ? (stats.avgWaitMinutes === null ? "–" : `${stats.avgWaitMinutes} min`) : "–"}
           />
           <Stat
-            label="Walkaways tonight"
+            label="Walkaways"
             value={stats ? String(stats.walkaways) : "–"}
             detail={stats && stats.walkaways > 0 ? `≈ $${stats.lostRevenue.toLocaleString("en-US")} lost` : undefined}
             alert={!!stats && stats.walkaways > 0}
           />
-          <Stat label="Pre-orders tonight" value={stats ? formatPrice(stats.preorderRevenue) : "–"} />
+          <Stat label="Pre-orders" value={stats ? formatPrice(stats.preorderRevenue) : "–"} />
           </dl>
         </div>
       </header>
@@ -361,7 +359,7 @@ function Dashboard({
             {loadError} Retrying automatically…
           </p>
         )}
-        {data === null && !loadError && <div className="h-[28rem] animate-pulse rounded-3xl bg-sand-deep" />}
+        {data === null && !loadError && <div className="h-[28rem] rounded-2xl motion-safe:animate-pulse bg-sand-deep" />}
         {data && (
           <>
             <FloorMap
@@ -389,9 +387,9 @@ function Dashboard({
           <section aria-label="Parties in line" className="flex flex-col gap-3">
             {data === null && !loadError && <ListSkeleton />}
             {data?.parties.length === 0 && (
-              <div className="rounded-3xl bg-foam px-6 py-14 text-center">
-                <p className="font-display text-2xl font-bold text-navy">No one waiting — share the QR code to start the line</p>
-                <p className="mt-1 text-muted-foreground">
+              <div className="py-4">
+                <p className="max-w-lg font-display text-3xl leading-tight font-extrabold text-navy">No one waiting — share the QR code to start the line</p>
+                <p className="mt-2 max-w-lg text-ink">
                   Guests scan it to join from their phone. They&apos;ll show up here within seconds.
                 </p>
               </div>
@@ -409,21 +407,21 @@ function Dashboard({
           </section>
 
           <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
-            <div className="flex flex-col items-center gap-3 rounded-3xl bg-surface p-5 text-center shadow-soft">
-              <p className="font-display text-lg font-bold text-navy">Scan to join the line</p>
-              <div className="rounded-2xl bg-surface p-2">
+            <div className="flex flex-col items-start gap-3">
+              <p className="font-display text-xl font-bold text-navy">Scan to join the line</p>
+              <div className="rounded-lg bg-white p-3">
                 {joinUrl ? (
                   <QRCodeSVG value={joinUrl} size={180} title="QR code to join the line" />
                 ) : (
-                  <div className="size-[180px] animate-pulse rounded-2xl bg-foam" />
+                  <div className="size-[180px] rounded-md bg-foam motion-safe:animate-pulse" />
                 )}
               </div>
-              <p className="rounded-full bg-foam px-3 py-1 text-sm break-all text-navy">{joinUrl ?? " "}</p>
+              <p className="text-sm break-all text-ink">{joinUrl ?? " "}</p>
             </div>
             {/* Demo + owner only: the server refuses these for host PINs and other restaurants too. */}
             {isOwner && isDemo && (
               <>
-                <Button variant="outline" className="h-11 bg-surface shadow-soft hover:bg-foam" onClick={() => setConfirmSample(true)}>
+                <Button variant="outline" className="h-11 bg-foam hover:bg-sand-deep" onClick={() => setConfirmSample(true)}>
                   Add sample guests
                 </Button>
                 <Button variant="secondary" className="h-11" onClick={() => setConfirmReset(true)}>
@@ -432,7 +430,7 @@ function Dashboard({
               </>
             )}
             {!isDemo && (
-              <Link href={`/sign/${slug}`} className={cn(buttonVariants({ variant: "outline" }), "h-11 bg-surface shadow-soft hover:bg-foam")}>
+              <Link href={`/sign/${slug}`} className={cn(buttonVariants({ variant: "outline" }), "h-11 bg-foam hover:bg-sand-deep")}>
                 Print the QR sign
               </Link>
             )}
@@ -493,7 +491,7 @@ function Dashboard({
           <p
             key={toast.id}
             className={cn(
-              "rounded-3xl px-7 py-4 text-center font-display text-lg font-bold shadow-lift animate-in fade-in slide-in-from-top-4 duration-200 sm:text-2xl 2xl:text-3xl",
+              "rounded-2xl px-7 py-4 text-center font-display text-lg font-bold shadow-lift animate-in fade-in slide-in-from-top-4 duration-200 sm:text-2xl 2xl:text-3xl",
               toast.tone === "order" ? "bg-coral text-navy" : "bg-alert text-surface",
             )}
           >
@@ -518,12 +516,11 @@ function Stat({
   alert?: boolean;
 }) {
   return (
-    <div className="rounded-2xl bg-surface/10 px-3 py-2.5 sm:px-4 sm:py-3 2xl:px-5 2xl:py-4">
-      <dt className="text-xs font-medium text-sky sm:text-sm 2xl:text-base">{label}</dt>
-      <dd className={cn("font-display text-2xl font-extrabold text-surface tabular-nums sm:text-3xl 2xl:text-5xl", alert && "text-coral")}>
+    <div className="min-w-0">
+      <dt className="text-xs text-sky sm:text-sm 2xl:text-base">{label}</dt>
+      <dd className={cn("font-display text-xl font-extrabold text-surface tabular-nums sm:text-3xl 2xl:text-4xl", alert && "text-coral")}>
         {value}
       </dd>
-      {/* coral-tint, not coral: small coral text on the chip is only 3.9:1. */}
       {detail && <dd className="text-xs font-semibold text-coral-tint sm:text-sm 2xl:text-base">{detail}</dd>}
     </div>
   );
@@ -553,14 +550,14 @@ function PartyRow({
   return (
     <article
       className={cn(
-        "flex flex-col gap-3 rounded-3xl bg-surface p-4 shadow-soft transition-[background-color,box-shadow] duration-200 sm:flex-row sm:items-center 2xl:p-6",
+        "flex flex-col gap-3 rounded-2xl bg-surface p-4 transition-[background-color,box-shadow] duration-200 sm:flex-row sm:items-center 2xl:p-6",
         overdue && "bg-alert-tint",
         // New/changed pre-order: coral tint plus a pulsing coral halo (no outline line).
         glowing && "bg-coral-tint shadow-lift motion-safe:animate-preorder-glow",
       )}
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-navy font-display text-xl font-bold text-surface tabular-nums 2xl:size-14 2xl:text-2xl">
+        <span className="flex size-11 shrink-0 items-center justify-center font-display text-3xl font-extrabold text-navy tabular-nums 2xl:size-14 2xl:text-4xl">
           {party.position}
         </span>
         <div className="min-w-0">
@@ -569,38 +566,34 @@ function PartyRow({
             {notified ? (
               <span
                 className={cn(
-                  "rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums 2xl:text-sm",
+                  "rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums 2xl:text-sm",
                   overdue ? "bg-alert text-surface" : "bg-sea-tint text-sea-deep",
                 )}
               >
                 Notified {party.notifiedAt && now ? formatAgo(party.notifiedAt, now) : "just now"}
               </span>
-            ) : (
-              <span className="rounded-full bg-navy-tint px-2.5 py-0.5 text-xs font-semibold text-navy 2xl:text-sm">
-                Waiting
-              </span>
-            )}
+            ) : null}
             {party.walkIn && (
-              <span className="rounded-full bg-sand-deep px-2.5 py-0.5 text-xs font-semibold text-navy 2xl:text-sm">
+              <span className="rounded-md bg-sand-deep px-2 py-0.5 text-xs font-semibold text-navy 2xl:text-sm">
                 Walk-in
               </span>
             )}
             {tableNumber && (
-              <span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-semibold text-surface 2xl:text-sm">
+              <span className="rounded-md bg-navy px-2 py-0.5 text-xs font-semibold text-surface 2xl:text-sm">
                 Table {tableNumber}
               </span>
             )}
           </div>
           <p className="text-sm text-muted-foreground 2xl:text-lg">
-            Party of {party.size} · waited {now ? formatWaited(party.joinedAt, now) : "…"}
-            {!notified && <> · {formatRange(party.estimate)}</>}
+            Party of {party.size}, waited {now ? formatWaited(party.joinedAt, now) : "…"}
+            {!notified && <>, {formatRange(party.estimate)} to go</>}
           </p>
           {party.order.lines.length > 0 && (
             <p className={cn("mt-1.5 text-sm 2xl:text-lg", glowing && "font-medium")}>
-              <span className="mr-1.5 rounded-full bg-coral px-2.5 py-0.5 text-xs font-bold text-navy tabular-nums 2xl:text-sm">
+              <span className="mr-1.5 rounded-md bg-coral px-2 py-0.5 text-xs font-bold text-navy tabular-nums 2xl:text-sm">
                 Pre-order {formatPrice(party.order.total)}
               </span>
-              {party.order.lines.map((line) => `${line.qty}× ${line.name}`).join(" · ")}
+              {party.order.lines.map((line) => `${line.qty}× ${line.name}`).join(", ")}
             </p>
           )}
           {kitchenMinutes !== null && (
@@ -613,11 +606,11 @@ function PartyRow({
 
       <div className="grid grid-cols-3 gap-2 sm:flex">
         {notified ? (
-          <Button variant="sea" className="h-11 sm:px-4 2xl:h-12 2xl:px-5 2xl:text-base" disabled={busy} onClick={() => onAction("seat")}>
+          <Button variant="secondary" className="h-11 sm:px-4 2xl:h-12 2xl:px-5 2xl:text-base" disabled={busy} onClick={() => onAction("seat")}>
             {pending === "seat" ? "Seating…" : "Seated"}
           </Button>
         ) : (
-          <Button className="h-11 sm:px-4 2xl:h-12 2xl:px-5 2xl:text-base" disabled={busy} onClick={() => onAction("notify")}>
+          <Button variant="navy" className="h-11 sm:px-4 2xl:h-12 2xl:px-5 2xl:text-base" disabled={busy} onClick={() => onAction("notify")}>
             {pending === "notify" ? "Notifying…" : "Notify"}
           </Button>
         )}
@@ -631,11 +624,11 @@ function PartyRow({
             {pending === "no-show" ? "Saving…" : "No-show"}
           </Button>
         ) : (
-          <Button variant="sea" className="h-11 sm:px-4 2xl:h-12 2xl:px-5 2xl:text-base" disabled={busy} onClick={() => onAction("seat")}>
+          <Button variant="secondary" className="h-11 sm:px-4 2xl:h-12 2xl:px-5 2xl:text-base" disabled={busy} onClick={() => onAction("seat")}>
             {pending === "seat" ? "Seating…" : "Seated"}
           </Button>
         )}
-        <Button variant="secondary" className="h-11 sm:px-4 2xl:h-12 2xl:px-5 2xl:text-base" disabled={busy} onClick={() => onAction("remove")}>
+        <Button variant="ghost" className="h-11 sm:px-4 2xl:h-12 2xl:px-5 2xl:text-base" disabled={busy} onClick={() => onAction("remove")}>
           {pending === "remove" ? "Removing…" : "Remove"}
         </Button>
       </div>
@@ -647,7 +640,7 @@ function ListSkeleton() {
   return (
     <>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-24 animate-pulse rounded-3xl bg-sand-deep" />
+        <div key={i} className="h-24 rounded-2xl bg-sand-deep motion-safe:animate-pulse" />
       ))}
     </>
   );

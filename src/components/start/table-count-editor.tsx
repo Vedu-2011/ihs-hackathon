@@ -29,7 +29,7 @@ export function TableCountEditor({
         const count = counts[seats] ?? 0;
         const atMin = count <= (minimums[seats] ?? 0);
         return (
-          <div key={seats} className="flex items-center justify-between gap-3 rounded-2xl bg-foam px-4 py-3">
+          <div key={seats} className="flex items-center justify-between gap-3 py-1">
             <span className="font-semibold text-navy">{SIZE_LABEL[seats]}</span>
             <div className="flex items-center gap-3">
               <button
@@ -37,7 +37,7 @@ export function TableCountEditor({
                 onClick={() => step(seats, -1)}
                 disabled={atMin}
                 aria-label={`One fewer table for ${seats}`}
-                className="flex size-11 items-center justify-center rounded-full bg-surface text-navy shadow-soft transition-transform active:scale-95 disabled:opacity-40"
+                className="flex size-11 items-center justify-center rounded-lg bg-sand-deep text-navy transition-transform active:scale-[0.97] disabled:opacity-40"
               >
                 <Minus className="size-5" aria-hidden />
               </button>
@@ -49,7 +49,7 @@ export function TableCountEditor({
                 onClick={() => step(seats, 1)}
                 disabled={count >= LIMITS.tablesPerSizeMax || total >= LIMITS.tablesTotalMax}
                 aria-label={`One more table for ${seats}`}
-                className="flex size-11 items-center justify-center rounded-full bg-navy text-surface shadow-soft transition-transform active:scale-95 disabled:opacity-40"
+                className="flex size-11 items-center justify-center rounded-lg bg-navy text-surface transition-transform active:scale-[0.97] disabled:opacity-40"
               >
                 <Plus className="size-5" aria-hidden />
               </button>
@@ -58,7 +58,7 @@ export function TableCountEditor({
         );
       })}
       <p className="text-sm text-muted-foreground">
-        {total === 1 ? "1 table" : `${total} tables`} in all · up to {LIMITS.tablesTotalMax}
+        {total === 1 ? "1 table" : `${total} tables`} in all. You can have up to {LIMITS.tablesTotalMax}.
       </p>
     </div>
   );

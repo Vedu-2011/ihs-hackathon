@@ -45,7 +45,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby="confirm-message"
-        className="w-full max-w-sm rounded-3xl bg-surface p-6 shadow-lift animate-in fade-in slide-in-from-bottom-4 duration-200"
+        className="w-full max-w-sm rounded-2xl bg-surface p-6 shadow-lift animate-in fade-in slide-in-from-bottom-4 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="confirm-title" className="text-2xl font-bold">

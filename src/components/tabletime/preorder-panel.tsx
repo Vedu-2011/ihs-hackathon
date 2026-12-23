@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Minus, Plus, UtensilsCrossed } from "lucide-react";
+import { Check, ChevronDown, Minus, Plus } from "lucide-react";
 import { useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { postJson } from "@/lib/client-api";
@@ -96,13 +96,11 @@ export function PreorderPanel({
 
   if (!open && hasOrder) {
     return (
-      <section className="w-full rounded-3xl bg-surface p-5 text-left shadow-soft">
+      <section className="w-full rounded-2xl bg-surface p-5">
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-sea-deep text-surface">
-            <Check className="size-5" aria-hidden />
-          </span>
+          <Check className="mt-0.5 size-6 shrink-0 text-sea-deep" aria-hidden />
           <div>
-            <h2 className="text-lg leading-snug font-bold">{t.order.savedTitle}</h2>
+            <h2 className="text-xl leading-snug font-bold">{t.order.savedTitle}</h2>
             <p className="text-sm text-muted-foreground">
               {cookMinutes !== null && `${t.order.cookTime(cookMinutes)} `}
               {t.order.canChange}
@@ -111,7 +109,7 @@ export function PreorderPanel({
         </div>
         <OrderLines order={order} className="mt-4" />
         {error && (
-          <p role="alert" className="mt-4 rounded-xl bg-alert-tint px-3 py-2 text-center text-sm text-alert">
+          <p role="alert" className="mt-4 rounded-lg bg-alert-tint px-3 py-2 text-base text-alert">
             {guestError(error, language)}
           </p>
         )}
@@ -160,14 +158,11 @@ export function PreorderPanel({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-4 rounded-3xl bg-surface p-4 text-left shadow-soft transition-[box-shadow,transform] duration-150 ease-out hover:shadow-lift active:scale-[0.99]"
+        className="flex w-full items-center gap-4 rounded-2xl bg-surface p-5 text-left transition-transform duration-150 ease-out active:scale-[0.98]"
       >
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-coral text-navy">
-          <UtensilsCrossed className="size-5" aria-hidden />
-        </span>
         <span className="flex-1">
           <span className="block font-display text-xl font-bold text-navy">{t.order.title}</span>
-          <span className="block text-sm text-muted-foreground">{t.order.subtitle}</span>
+          <span className="block text-ink">{t.order.subtitle}</span>
         </span>
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foam text-navy">
           <ChevronDown className="size-5" aria-hidden />
@@ -187,18 +182,18 @@ export function PreorderPanel({
       <button
         type="button"
         onClick={() => setOpen(false)}
-        className="flex w-full items-center justify-between gap-3 rounded-2xl text-left"
+        className="flex w-full items-center justify-between gap-3 rounded-lg text-left"
         aria-expanded
       >
         <span className="font-display text-2xl font-bold text-navy">{t.order.title}</span>
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-navy shadow-soft">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foam text-navy">
           <ChevronDown className="size-5 rotate-180" aria-hidden />
         </span>
       </button>
 
       {MENU_GROUPS.filter((group) => menu.some((m) => m.group === group)).map((group) => (
         <div key={group} className="flex flex-col gap-2">
-          <h3 className="text-sm font-bold tracking-wide text-coral-deep uppercase">{t.order.groups[group]}</h3>
+          <h3 className="text-xl font-bold">{t.order.groups[group]}</h3>
           <ul className="flex flex-col gap-2">
             {menu
               .filter((m) => m.group === group)
@@ -210,9 +205,9 @@ export function PreorderPanel({
       ))}
 
       {/* Stays on screen while the guest scrolls the menu. */}
-      <div className="sticky bottom-3 flex flex-col gap-2 rounded-3xl bg-coral p-4 text-navy shadow-lift">
+      <div className="sticky bottom-3 flex flex-col gap-2 rounded-2xl bg-navy p-4 text-surface shadow-lift">
         {error && (
-          <p role="alert" className="rounded-xl bg-surface px-3 py-2 text-center text-sm text-alert">
+          <p role="alert" className="rounded-lg bg-surface px-3 py-2 text-base text-alert">
             {guestError(error, language)}
           </p>
         )}
@@ -223,7 +218,6 @@ export function PreorderPanel({
           </span>
         </div>
         <Button
-          variant="navy"
           className="h-12 text-base"
           disabled={sending || (items.length === 0 && !hasOrder)}
           onClick={send}
@@ -231,7 +225,7 @@ export function PreorderPanel({
           {sendLabel}
         </Button>
         {hasOrder && (
-          <Button variant="ghost" className="h-10 text-navy hover:bg-coral-tint" disabled={sending} onClick={() => setOpen(false)}>
+          <Button variant="ghost" className="h-10 text-surface hover:bg-surface/15 hover:text-surface" disabled={sending} onClick={() => setOpen(false)}>
             {t.order.keepCurrent}
           </Button>
         )}
@@ -251,7 +245,7 @@ function MenuRow({
 }) {
   const { t } = useGuestLanguage();
   return (
-    <li className="flex items-center gap-3 rounded-2xl bg-foam p-4">
+    <li className="flex items-center gap-3 py-2">
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-navy">{item.name}</p>
         <p className="text-sm text-muted-foreground">{item.description}</p>
@@ -289,7 +283,7 @@ function StepButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex size-11 items-center justify-center rounded-full bg-coral text-navy transition-[background-color,transform] duration-150 ease-out hover:bg-[color-mix(in_oklab,var(--coral),var(--navy)_10%)] active:scale-90 disabled:bg-sand-deep disabled:text-muted-foreground"
+      className="flex size-11 items-center justify-center rounded-lg bg-foam text-navy transition-[background-color,transform] duration-150 ease-out hover:bg-sand-deep active:scale-[0.94] disabled:opacity-40"
     >
       {children}
     </button>
@@ -319,7 +313,7 @@ export function OrderLines({
           </li>
         ))}
       </ul>
-      <div className={cn("mt-3 flex justify-between rounded-xl px-3 py-2 font-bold", inverted ? "bg-sea-darker" : "bg-foam text-navy")}>
+      <div className={cn("mt-3 flex justify-between rounded-lg px-3 py-2 font-bold", inverted ? "bg-sea-darker" : "bg-foam text-navy")}>
         <span>{t.order.total}</span>
         <span className="tabular-nums">{formatPrice(order.total)}</span>
       </div>

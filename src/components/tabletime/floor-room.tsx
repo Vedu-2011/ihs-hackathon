@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 // Shared by the live map and the editor, so a table stands in the same place in both.
 export function Room({ rows, className, style, ...props }: ComponentProps<"ul"> & { rows: number }) {
   return (
-    <div className="rounded-3xl bg-sand-deep p-2 sm:p-3">
+    <div className="rounded-2xl bg-sand-deep p-2 sm:p-3">
       <ul
         className={cn("relative [--cell:1.625rem] 2xl:[--cell:2.125rem]", className)}
         style={{ height: `calc(var(--cell) * ${rows})`, ...style }}
@@ -41,6 +41,8 @@ const LOOKS: Record<Look, { text: string; body: string; chair: string }> = {
   held: { text: "Held", body: "bg-sea-deep text-surface", chair: "bg-sea-deep" },
 };
 
+const YOURS = { text: "Yours", body: "bg-coral text-navy", chair: "bg-coral" };
+
 // "Table 5, 4 seats, held for Alex": what a screen reader hears.
 export function describeTable(table: TableView): string {
   const look = lookOf(table);
@@ -60,8 +62,19 @@ function Chairs({ count, className }: { count: number; className: string }) {
 
 // One table seen from above: chairs on two sides, its number and its state in words. Purely
 // visual (hidden from screen readers); the parent carries describeTable().
-export function TableFace({ table, plain = false, className }: { table: TableView; plain?: boolean; className?: string }) {
-  const look = LOOKS[lookOf(table)];
+// `yours` = the coral table on the home page: the one the reader is waiting for.
+export function TableFace({
+  table,
+  plain = false,
+  yours = false,
+  className,
+}: {
+  table: TableView;
+  plain?: boolean;
+  yours?: boolean;
+  className?: string;
+}) {
+  const look = yours ? YOURS : LOOKS[lookOf(table)];
   // In the editor the state doesn't matter, only where the table stands.
   const body = plain ? "bg-surface text-navy" : look.body;
   const chair = plain ? "bg-sky" : look.chair;

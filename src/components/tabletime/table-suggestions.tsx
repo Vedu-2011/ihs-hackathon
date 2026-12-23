@@ -69,7 +69,7 @@ function SuggestionBanner({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 rounded-3xl bg-sea-tint p-4 2xl:p-5",
+        "flex flex-col gap-3 rounded-2xl bg-sea-tint p-4 2xl:p-5",
         fresh && "shadow-lift motion-safe:animate-preorder-glow",
       )}
     >
@@ -78,13 +78,12 @@ function SuggestionBanner({
           Table {table.number} ({table.seats} seats) is ready{" "}
           {party ? (
             <>
-              <span aria-hidden>→</span>
-              <span className="sr-only">for</span> {party.name}, party of {party.size}
+              for {party.name}, party of {party.size}
               {picked && <span className="ml-2 font-sans text-sm font-semibold text-ink">(your pick)</span>}
             </>
           ) : (
             <span className="font-sans text-base font-semibold text-ink 2xl:text-lg">
-              · No one in line fits — keep for walk-ins
+              and no one in line fits it. Keep it for walk-ins.
             </span>
           )}
         </p>
@@ -132,7 +131,7 @@ function SuggestionBanner({
                     setOpen(false);
                   }}
                   className={cn(
-                    "flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-colors duration-150",
+                    "flex items-center justify-between gap-3 rounded-lg px-4 py-3 text-left transition-colors duration-150",
                     checked ? "bg-surface shadow-soft" : "bg-surface/60 hover:bg-surface",
                   )}
                 >
@@ -140,7 +139,7 @@ function SuggestionBanner({
                     <span className="block font-display text-lg font-bold text-navy">{p.name}</span>
                     <span className="block text-sm text-ink">
                       Party of {p.size}
-                      {empty > 0 ? ` · ${empty} empty` : " · exact fit"}
+                      {empty > 0 ? `, ${empty} ${empty === 1 ? "seat" : "seats"} empty` : ", an exact fit"}
                     </span>
                   </span>
                   {checked && <span className="text-sm font-semibold text-sea-deep">Chosen</span>}
