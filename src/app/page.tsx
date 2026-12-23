@@ -1,13 +1,13 @@
 import { BarChart3, Clock, UtensilsCrossed } from "lucide-react";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { JoinQrCode } from "@/components/tabletime/join-qr-code";
 import { buttonVariants } from "@/components/ui/button";
 import { APP_NAME, APP_PITCH } from "@/lib/brand";
+import { requestOrigin } from "@/lib/request-origin";
+import { DEMO_SLUG } from "@/lib/restaurants";
 import { cn } from "@/lib/utils";
 
-const DEMO_SLUG = "demo";
 
 // Each feature gets its own tint so the row reads as three ideas, not one repeated card.
 const FEATURES = [
@@ -45,33 +45,30 @@ export default function Home() {
               The restaurant line, without the guessing.
             </h1>
             <p className="max-w-2xl text-lg leading-relaxed text-sky sm:text-xl">{APP_PITCH}</p>
-            <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link href={`/r/${DEMO_SLUG}/join`} className={cn(buttonVariants(), "h-13 px-7 text-base")}>
-                Join the demo line
+            <div className="mt-2 flex flex-col gap-3">
+              <Link href="/start" className={cn(buttonVariants(), "h-14 w-full px-8 text-lg sm:w-fit")}>
+                Open your restaurant&apos;s line
               </Link>
-              <div className="flex gap-2">
-                <Link
-                  href={`/host/${DEMO_SLUG}`}
-                  className={cn(buttonVariants({ variant: "ghost" }), "h-13 flex-1 px-5 text-base text-surface hover:bg-surface/10 hover:text-surface")}
-                >
-                  Host dashboard
-                </Link>
-                <Link
-                  href={`/insights/${DEMO_SLUG}`}
-                  className={cn(buttonVariants({ variant: "ghost" }), "h-13 flex-1 px-5 text-base text-surface hover:bg-surface/10 hover:text-surface")}
-                >
-                  Owner insights
-                </Link>
-              </div>
+              <p className="text-sky">Free. About a minute to set up. Guests need no app.</p>
             </div>
+            <p className="text-sky">
+              Want to look around first?{" "}
+              <Link href={`/r/${DEMO_SLUG}/join`} className="font-semibold text-surface underline underline-offset-4 hover:text-coral">
+                Try the demo
+              </Link>
+              {" · "}
+              <Link href={`/host/${DEMO_SLUG}`} className="font-semibold text-surface underline underline-offset-4 hover:text-coral">
+                demo host stand
+              </Link>
+            </p>
           </div>
 
           <div className="flex flex-col items-center gap-3 rounded-3xl bg-surface p-6 text-center shadow-lift sm:p-8">
-            <p className="font-display text-xl font-bold text-navy">Scan to join the line</p>
+            <p className="font-display text-xl font-bold text-navy">Scan to join the demo line</p>
             <Suspense fallback={<div className="size-[220px] animate-pulse rounded-2xl bg-foam" />}>
               <JoinQr />
             </Suspense>
-            <p className="text-sm text-muted-foreground">No app, no sign-up.</p>
+            <p className="text-sm text-muted-foreground">This is what your guests will see.</p>
           </div>
         </div>
       </section>
@@ -91,14 +88,9 @@ export default function Home() {
   );
 }
 
-// Absolute join URL from the request's own host, so the QR works on localhost, preview
-// and production alike. Reads request headers, so it renders at request time (inside Suspense).
+// Absolute demo join URL from the request's own host. Request-time, so it sits inside Suspense.
 async function JoinQr() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const isLocal = host.startsWith("localhost") || host.startsWith("127.0.0.1");
-  const proto = h.get("x-forwarded-proto") ?? (isLocal ? "http" : "https");
-  const url = `${proto}://${host}/r/${DEMO_SLUG}/join`;
+  const url = `${await requestOrigin()}/r/${DEMO_SLUG}/join`;
 
   return (
     <>

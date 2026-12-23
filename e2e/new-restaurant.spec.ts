@@ -37,6 +37,12 @@ test("new restaurant: /start to first guest seated", async ({ browser }, info) =
   await staff.goto("/host/demo");
   await enterPin(staff, spot.pins.owner);
   await expect(staff.getByText("That PIN didn't work. Please try again.")).toBeVisible();
+
+  // The printable sign has the name and a QR code. (Same restaurant: new ones per IP are limited.)
+  await owner.goto(`/sign/${spot.slug}`);
+  await expect(owner.getByRole("heading", { name })).toBeVisible();
+  await expect(owner.locator("svg", { has: owner.locator("title", { hasText: `QR code to join the line at ${name}` }) })).toBeVisible();
+  await expect(owner.getByText("Scan to join the line")).toBeVisible();
 });
 
 // Two more restaurants side by side: guests and PINs never cross over.
@@ -67,12 +73,26 @@ test("second and third restaurants run side by side with no mixing", async ({ br
   await other.goto(`/host/${b.slug}`);
   await enterPin(other, a.pins.host);
   await expect(other.getByText("That PIN didn't work. Please try again.")).toBeVisible();
+
+  // Owner settings: rename A and add a table; B and the guest's page follow only for A.
+  await pageA.goto(`/settings/${a.slug}`);
+  const nameField = pageA.getByLabel("Restaurant name");
+  await expect(nameField).toHaveValue(`Blue Fern ${tag}`, { timeout: 10_000 });
+  await nameField.fill(`Blue Fern Cafe ${tag}`);
+  await pageA.getByRole("button", { name: "One more table for 8" }).click();
+  await pageA.getByRole("button", { name: "Save changes" }).click();
+  await expect(pageA.getByText("Saved.")).toBeVisible();
+  await guestA.goto(`/r/${a.slug}/join`);
+  await expect(guestA.getByText(`Blue Fern Cafe ${tag}`).first()).toBeVisible();
+  await guestB.goto(`/r/${b.slug}/join`);
+  await expect(guestB.getByText(`Red Lantern ${tag}`).first()).toBeVisible();
 });
 
-test("printable sign shows the name and a QR code", async ({ page }) => {
-  const spot = await openNewRestaurant(page, `Sign Test ${Date.now() % 100000}`);
-  await page.goto(`/sign/${spot.slug}`);
-  await expect(page.getByRole("heading", { name: /Sign Test/ })).toBeVisible();
-  await expect(page.locator("svg", { has: page.locator("title", { hasText: /QR code to join the line at Sign Test/ }) })).toBeVisible();
-  await expect(page.getByText("Scan to join the line")).toBeVisible();
+test("home page leads to /start first, the demo second", async ({ page }) => {
+  await page.goto("/");
+  const start = page.getByRole("link", { name: "Open your restaurant's line" });
+  await expect(start).toBeVisible();
+  await expect(page.getByRole("link", { name: "Try the demo" })).toHaveAttribute("href", "/r/demo/join");
+  await start.click();
+  await expect(page.getByRole("heading", { name: "Open your line" })).toBeVisible();
 });

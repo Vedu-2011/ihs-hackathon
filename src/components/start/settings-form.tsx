@@ -128,7 +128,8 @@ export function SettingsForm({
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-8">
       <div>
-        <h1 className="text-4xl leading-tight font-extrabold text-navy">Settings</h1>
+        <p className="text-sm font-semibold tracking-wide text-coral-deep uppercase">{settings.name}</p>
+        <h1 className="mt-1 text-4xl leading-tight font-extrabold text-navy">Settings</h1>
         <p className="mt-2 text-muted-foreground">
           {readOnly ? "The demo restaurant stays as it is, so everyone sees the same thing." : "Changes show up for guests right away."}
         </p>

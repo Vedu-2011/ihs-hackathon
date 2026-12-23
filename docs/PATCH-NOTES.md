@@ -1,0 +1,29 @@
+# LineLess patch notes
+
+## v2 A — any restaurant can open its own line (Dec 22–23, 2026, branch v2-app)
+
+- **/start** opens a new restaurant in three short steps: name (plus spend per guest and time zone),
+  tables counted by seat size, and an optional drinks-and-starters menu. It then shows the join link,
+  a printable QR sign, and three PINs (host, staff, owner) once, with an "I wrote down my PINs" step.
+- **PINs per restaurant.** Random 6 digits, stored only as salted scrypt hashes, checked per restaurant.
+  A PIN from one restaurant never opens another (tested on every protected route). 10 wrong tries from
+  one IP lock that restaurant for that IP for 15 minutes. The demo keeps its old PINs and never locks.
+- **New restaurants start empty.** Owner insights say "Not enough data yet" until 10 parties.
+  "Reset demo", "Add sample guests" and the sample week only exist on the demo.
+- **Owner settings** (`/settings/<slug>`, owner PIN): name, spend per guest, time zone, tables and menu.
+  A table with guests at it (or held for a party) can't be removed. The demo is read-only.
+- **Printable sign** (`/sign/<slug>`): one letter-size page with the name and a QR code.
+- **Home page** leads to /start first; the demo is the second link.
+- Limit: 10 new restaurants per IP per day.
+
+### Measured setup time (/start → PINs saved)
+
+| Run | 375 px | 1440 px |
+| --- | --- | --- |
+| Playwright at machine speed (`e2e/new-restaurant.spec.ts`) | 0.6 s | 0.8 s |
+| Playwright at a person's pace (`e2e/human-pace.spec.ts`) | 39.4 s | 38.0 s |
+
+"A person's pace" = typing 5 keys a second, 3 s to read each screen, 1 s per extra tap, 15 s to write
+down the PINs, a 19-letter name, 3 table taps and 2 menu items. It is an estimate, not a stopwatch on a
+real owner. Rerun with `npm run build && HUMAN_PACE=1 npx playwright test human-pace`.
+Measured Dec 22, 2026, production build, in-memory store, on a MacBook Pro.
