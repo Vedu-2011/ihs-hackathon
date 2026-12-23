@@ -175,9 +175,11 @@ describe("the public demo", () => {
 
 describe("guest links", () => {
   it("a guest link is one of about 853 billion: safe at ordinary speeds, not against a flood nobody stops", async () => {
-    const spot = await r.open();
     const ids = new Set<string>();
-    for (let i = 0; i < 40; i++) ids.add((await r.join(spot.slug, "Guest", 2)).id);
+    for (let place = 0; place < 4; place++) {
+      const spot = await r.open();
+      for (let i = 0; i < 10; i++) ids.add((await r.join(spot.slug, "Guest", 2)).id);
+    }
     expect(ids.size).toBe(40);
     for (const id of ids) expect(id).toMatch(/^[a-hj-kmnp-z2-9]{8}$/);
     const links = 31 ** 8;
