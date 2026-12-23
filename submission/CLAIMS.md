@@ -1,0 +1,36 @@
+# Where every claim comes from
+
+For [DEVPOST.md](DEVPOST.md), the gallery and the video. Names in `code` can be searched in the repo.
+
+| Claim | Proof |
+| --- | --- |
+| 38 seconds to open a line | `e2e/human-pace.spec.ts`, run Dec 23, 2026 on a production build: 38.4 s at 375 px, 38.4 s at 1440 px. Dec 22: 39.4 s and 38.0 s. A script, not a person |
+| One made-up restaurant at kickoff | `git show 6d1dd4b:src/lib/restaurants.ts` |
+| Other links said "Restaurant not found" | `git show 6d1dd4b:src/app/r/[slug]/join/page.tsx`, and the live old site on Dec 23 |
+| "Do NOT build" list | `git show 6d1dd4b:docs/ARCHITECTURE.md`, section 10 |
+| No commits from Nov 4 to Dec 22 | `git log --all --since=2026-11-05 --until=2026-12-22` |
+| 200 tests before, 399 now | `npm test` at 6d1dd4b (run Dec 23) and on v2 |
+| Name, tables, menu, PINs, QR sign | `src/app/start`, `src/app/sign`, `src/lib/create-restaurant.ts` |
+| Drag, tap or keyboard seating | `src/components/tabletime/floor-map.tsx`, `src/hooks/use-pointer-drag.ts`, `e2e/table-map.spec.ts` |
+| Spanish or English from the phone | `src/lib/i18n/`, `e2e/spanish-guest.spec.ts` |
+| Alert arrives with the page closed | `src/lib/push.ts`, `public/` service worker, `e2e/service-worker.spec.ts`; one real push, 0.6 s, in `docs/PATCH-NOTES.md` part 4 |
+| 50 restaurants, 400 simulated guests, 22,950 answers, 0 mix-ups | `e2e/many-restaurants.spec.ts`, `src/lib/many-restaurants.test.ts`, table in `docs/TESTING.md` |
+| The test can fail | `docs/TESTING.md`: the restaurant check was broken on purpose once and the test caught it |
+| Owner PIN hole found and fixed | commits b126f70 and 966f79e, `src/lib/break-it.test.ts` |
+| 10 tries, then 15 minutes | `src/lib/restaurant-access.test.ts`, `src/lib/access.ts`. The public demo has no lock on purpose |
+| Wait comes from recent seatings, shown as a range | `src/lib/estimate.ts`: average gap between the last 5 seatings, minus and plus 15% |
+| Two hosts, one table, one party | `src/lib/break-it.test.ts` |
+| Parties that gave up and the cost | `lostRevenue` in `src/lib/insights.ts`: people in parties that left x the owner's average spend |
+| "Not enough data yet" until about 10 parties | `ENOUGH_PARTIES` in `src/components/tabletime/insights-dashboard.tsx` |
+| Every change checks nobody else changed it | `replaceParty`, `updateParty` in `src/lib/store.ts` |
+| Salted PIN hashes | `src/lib/restaurant-pins.ts` (scrypt). The demo's public PINs are env settings |
+| Push address deleted when sent | `takePushTarget` in `src/lib/store.ts` |
+| Refresh every 2 seconds | `POLL_MS` in the guest, host and staff screens |
+| iPhone needs the Home Screen | `add-to-home` in `src/lib/table-alert.ts` |
+| Did not place, next hackathon started | From Vedhanth's own records, not in this repo |
+
+## True only after release
+
+The links to getlineless.vercel.app show the November app until v2 is released. Before submitting, check that `/start`
+opens there, that alerts can be turned on (the two VAPID keys must be set), and that the repo is public or shared with
+the judges. On Dec 23 it was private, so every commit link would be a dead page for them.

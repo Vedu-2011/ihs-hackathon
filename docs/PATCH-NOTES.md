@@ -31,16 +31,17 @@ The old demo still works, with the same PINs.
 - **Changing things later.** Before: tables and menu lived in the code. After: the owner edits the name, tables, menu,
   spend per guest and time zone. A table with guests at it can't be removed. [`2b27fe8`](https://github.com/Vedu-2011/ihs-hackathon/commit/2b27fe8)
 
-**Setup time, measured Dec 22, 2026** (from opening `/start` to ticking "I wrote down my PINs"):
+**Setup time, measured Dec 23, 2026** (from opening `/start` to ticking "I wrote down my PINs"):
 
 | A script did it | 375 px phone | 1440 px laptop |
 | --- | --- | --- |
-| At a person's pace | 39.4 s | 38.0 s |
-| As fast as it could | 0.6 s | 0.8 s |
+| At a person's pace | 38.4 s | 38.4 s |
+| As fast as it could (Dec 22) | 0.6 s | 0.8 s |
 
 "A person's pace" means typing 5 keys a second, 3 seconds to read each screen, 1 second for each extra tap and 15 seconds
-to write down the PINs, with a 19-letter name, 3 table taps and 2 menu items. It is an estimate. No restaurant owner has
-been timed. Run it again: `npm run build && HUMAN_PACE=1 npx playwright test human-pace`.
+to write down the PINs, with a 25-character name, 3 table taps and 2 menu items. The day before, the same script took
+39.4 s and 38.0 s. It is an estimate. No restaurant owner has been timed. Run it again:
+`npm run build && HUMAN_PACE=1 npx playwright test human-pace`.
 
 ## 2. The host seats people on a map of the room
 
