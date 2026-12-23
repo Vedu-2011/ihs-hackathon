@@ -1,6 +1,6 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { ACCESS } from "@/lib/roles";
-import { getRestaurant } from "@/lib/restaurants";
+import { getRestaurant } from "@/lib/restaurant-store";
 import { resetRestaurant, resetTables } from "@/lib/store";
 
 // Host "Reset demo" (owner PIN only): deletes every party for this restaurant and puts the
@@ -11,7 +11,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/re
     if (denied) return denied;
 
     const { slug } = await ctx.params;
-    const restaurant = getRestaurant(slug);
+    const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
     const deleted = await resetRestaurant(slug);

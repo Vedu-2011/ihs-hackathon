@@ -2,14 +2,14 @@ import { json, jsonError, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { estimateWait } from "@/lib/estimate";
 import { activeInOrder, currentTurnInterval } from "@/lib/line";
 import { validateJoin } from "@/lib/party";
-import { getRestaurant } from "@/lib/restaurants";
+import { getRestaurant } from "@/lib/restaurant-store";
 import { createParty, listParties } from "@/lib/store";
 
 // Guest joins the line. Body: { name, size }
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/parties">) {
   return safely(async () => {
     const { slug } = await ctx.params;
-    if (!getRestaurant(slug)) return jsonError(RESTAURANT_NOT_FOUND, 404);
+    if (!await getRestaurant(slug)) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
     let body: { name?: unknown; size?: unknown };
     try {

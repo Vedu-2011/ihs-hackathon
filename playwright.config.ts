@@ -1,0 +1,31 @@
+import { defineConfig } from "@playwright/test";
+
+// Runs against a production build on port 3140 with the in-memory store: Redis env is
+// blanked and the key prefix is set, so these tests can never touch live data.
+const PORT = 3140;
+
+export default defineConfig({
+  testDir: "./e2e",
+  timeout: 60_000,
+  workers: 1,
+  use: { baseURL: `http://localhost:${PORT}` },
+  projects: [
+    { name: "phone-375", use: { viewport: { width: 375, height: 812 } } },
+    { name: "desktop-1440", use: { viewport: { width: 1440, height: 900 } } },
+  ],
+  webServer: {
+    command: `npx next start -p ${PORT}`,
+    port: PORT,
+    reuseExistingServer: false,
+    env: {
+      LINELESS_KEY_PREFIX: "tt-e2e",
+      KV_REST_API_URL: "",
+      KV_REST_API_TOKEN: "",
+      UPSTASH_REDIS_REST_URL: "",
+      UPSTASH_REDIS_REST_TOKEN: "",
+      HOST_PIN: "713206",
+      STAFF_PIN: "482915",
+      OWNER_PIN: "359148",
+    },
+  },
+});

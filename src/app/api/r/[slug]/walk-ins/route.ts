@@ -2,7 +2,7 @@ import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/li
 import { estimateWait } from "@/lib/estimate";
 import { activeInOrder, currentTurnInterval } from "@/lib/line";
 import { validateJoin } from "@/lib/party";
-import { getRestaurant } from "@/lib/restaurants";
+import { getRestaurant } from "@/lib/restaurant-store";
 import { ACCESS } from "@/lib/roles";
 import { createParty, listParties } from "@/lib/store";
 
@@ -14,7 +14,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/wa
     if (denied) return denied;
 
     const { slug } = await ctx.params;
-    if (!getRestaurant(slug)) return jsonError(RESTAURANT_NOT_FOUND, 404);
+    if (!await getRestaurant(slug)) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
     let body: { name?: unknown; size?: unknown };
     try {

@@ -2,7 +2,7 @@ import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/li
 import { lineWithEstimates, tonightStats } from "@/lib/line";
 import { describePreorder } from "@/lib/preorder";
 import { ACCESS } from "@/lib/roles";
-import { getRestaurant } from "@/lib/restaurants";
+import { getRestaurant } from "@/lib/restaurant-store";
 import { getTableStates, listParties } from "@/lib/store";
 import { tableViews } from "@/lib/tables";
 
@@ -14,7 +14,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/que
     if (denied) return denied;
 
     const { slug } = await ctx.params;
-    const restaurant = getRestaurant(slug);
+    const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
     const [parties, states] = await Promise.all([listParties(slug), getTableStates(restaurant)]);

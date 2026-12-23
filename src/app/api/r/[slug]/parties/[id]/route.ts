@@ -2,7 +2,7 @@ import { json, jsonError, PARTY_NOT_FOUND, RESTAURANT_NOT_FOUND, safely } from "
 import { foodEtaMinutes } from "@/lib/food";
 import { lineWithEstimates, startPositionOf } from "@/lib/line";
 import { describePreorder } from "@/lib/preorder";
-import { getRestaurant } from "@/lib/restaurants";
+import { getRestaurant } from "@/lib/restaurant-store";
 import { getParty, listParties } from "@/lib/store";
 
 // Guest status page polls this: the party, its place in line, where it started
@@ -11,7 +11,7 @@ import { getParty, listParties } from "@/lib/store";
 export async function GET(_request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]">) {
   return safely(async () => {
     const { slug, id } = await ctx.params;
-    const restaurant = getRestaurant(slug);
+    const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
     const party = await getParty(slug, id);

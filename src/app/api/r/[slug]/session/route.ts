@@ -1,7 +1,7 @@
 import { json, jsonError, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { checkAccess } from "@/lib/pins";
 import { ROLE_LABEL, type Role } from "@/lib/roles";
-import { getRestaurant } from "@/lib/restaurants";
+import { getRestaurant } from "@/lib/restaurant-store";
 
 const ANY_ROLE: Role[] = ["staff", "host", "owner"];
 
@@ -9,7 +9,7 @@ const ANY_ROLE: Role[] = ["staff", "host", "owner"];
 export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/session">) {
   return safely(async () => {
     const { slug } = await ctx.params;
-    if (!getRestaurant(slug)) return jsonError(RESTAURANT_NOT_FOUND, 404);
+    if (!await getRestaurant(slug)) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
     const check = checkAccess(request, ANY_ROLE);
     if (!check.ok) return jsonError(check.error, check.status);

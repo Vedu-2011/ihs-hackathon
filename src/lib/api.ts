@@ -2,7 +2,7 @@
 
 import { checkAccess } from "./pins";
 import type { Access } from "./roles";
-import { getRestaurant } from "./restaurants";
+import { getRestaurant } from "./restaurant-store";
 import { updatePartyStatus, type StatusChange, type UpdateResult } from "./store";
 
 // Live data: never let a browser or CDN cache these responses.
@@ -56,7 +56,7 @@ export function partyAction(change: StatusChange, options: PartyActionOptions) {
       }
 
       const { slug, id } = await ctx.params;
-      if (!getRestaurant(slug)) return jsonError(RESTAURANT_NOT_FOUND, 404);
+      if (!await getRestaurant(slug)) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
       const result = await updatePartyStatus(slug, id, change, options.onlyFrom);
       if (result.ok) return json({ party: result.party });

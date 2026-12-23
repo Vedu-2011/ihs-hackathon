@@ -50,6 +50,12 @@ export function demoTableStates(tables: TableDef[], now: number): TableStates {
   );
 }
 
+// A real restaurant's first floor: every table free.
+export function freeTableStates(tables: TableDef[], now: number): TableStates {
+  const since = new Date(now).toISOString();
+  return Object.fromEntries(tables.map((t) => [t.id, { status: "available", partyId: null, since, heldFor: null, heldAt: null }]));
+}
+
 export type TableChange =
   | { kind: "guests-left" } // occupied → cleaning (staff)
   | { kind: "clean" } // cleaning → available (staff)

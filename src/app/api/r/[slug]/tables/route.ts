@@ -1,6 +1,6 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { ACCESS } from "@/lib/roles";
-import { getRestaurant } from "@/lib/restaurants";
+import { getRestaurant } from "@/lib/restaurant-store";
 import { getTableStates, listParties } from "@/lib/store";
 import { tableViews } from "@/lib/tables";
 
@@ -11,7 +11,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/tab
     if (denied) return denied;
 
     const { slug } = await ctx.params;
-    const restaurant = getRestaurant(slug);
+    const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
     const [states, parties] = await Promise.all([getTableStates(restaurant), listParties(slug)]);

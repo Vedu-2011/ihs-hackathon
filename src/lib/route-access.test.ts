@@ -188,8 +188,8 @@ describe("walk-ins", () => {
 
   it("counts in insights exactly like other parties", async () => {
     const { computeInsights } = await import("./insights");
-    const { getRestaurant } = await import("./restaurants");
-    const restaurant = getRestaurant(SLUG)!;
+    const { getRestaurant } = await import("./restaurant-store");
+    const restaurant = (await getRestaurant(SLUG))!;
     await call("reset", "owner", "/reset", {}, {});
     const walk = await (await call("walk-ins", "host", "/walk-ins", {}, { name: "Walker", size: 4 })).json();
     await store.updatePartyStatus(SLUG, walk.party.id, { status: "left", leftReason: "self" });

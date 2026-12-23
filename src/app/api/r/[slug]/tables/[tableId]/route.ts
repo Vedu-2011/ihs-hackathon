@@ -1,6 +1,6 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { ACCESS } from "@/lib/roles";
-import { getRestaurant } from "@/lib/restaurants";
+import { getRestaurant } from "@/lib/restaurant-store";
 import { updateTable } from "@/lib/store";
 
 const ACTIONS = { "guests-left": "Guests left", clean: "Mark clean" } as const;
@@ -13,7 +13,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/ta
     if (denied) return denied;
 
     const { slug, tableId } = await ctx.params;
-    const restaurant = getRestaurant(slug);
+    const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
     const body: { action?: unknown } | null = await request.json().catch(() => null);

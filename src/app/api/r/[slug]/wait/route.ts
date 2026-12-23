@@ -1,6 +1,6 @@
 import { json, jsonError, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { activeInOrder, currentTurnInterval } from "@/lib/line";
-import { getRestaurant } from "@/lib/restaurants";
+import { getRestaurant } from "@/lib/restaurant-store";
 import { listParties } from "@/lib/store";
 
 // Open to guests: what the join page needs to show "Current wait" before joining.
@@ -9,7 +9,7 @@ import { listParties } from "@/lib/store";
 export async function GET(_request: Request, ctx: RouteContext<"/api/r/[slug]/wait">) {
   return safely(async () => {
     const { slug } = await ctx.params;
-    if (!getRestaurant(slug)) return jsonError(RESTAURANT_NOT_FOUND, 404);
+    if (!await getRestaurant(slug)) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
     const parties = await listParties(slug);
     return json({

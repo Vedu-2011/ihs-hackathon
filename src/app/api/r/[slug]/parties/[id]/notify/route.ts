@@ -1,7 +1,7 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
 import { fireOrder } from "@/lib/food";
 import { ACCESS } from "@/lib/roles";
-import { getRestaurant } from "@/lib/restaurants";
+import { getRestaurant } from "@/lib/restaurant-store";
 import { getParty, getTableStates, listParties, updatePartyStatus, updateTable } from "@/lib/store";
 import { notifiedFor, waitingIds } from "@/lib/tables";
 
@@ -19,7 +19,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
     if (denied) return denied;
 
     const { slug, id } = await ctx.params;
-    const restaurant = getRestaurant(slug);
+    const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
     const body: { tableId?: unknown } | null = await request.json().catch(() => null);

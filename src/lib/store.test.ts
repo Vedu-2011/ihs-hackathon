@@ -53,8 +53,8 @@ describe("cancelling a pre-order (empty order)", () => {
 
 describe("tables in the store", () => {
   it("starts from the demo floor, walks a table through guests left → clean, and resets", async () => {
-    const { getRestaurant } = await import("./restaurants");
-    const restaurant = getRestaurant("demo")!;
+    const { DEMO_RESTAURANT } = await import("./restaurants");
+    const restaurant = DEMO_RESTAURANT;
 
     const initial = await store.getTableStates(restaurant);
     expect(initial.T6.status).toBe("cleaning");
@@ -85,8 +85,8 @@ describe("tables in the store", () => {
 
 describe("table holds under concurrency", () => {
   it("lets only one of two simultaneous holds win the same table", async () => {
-    const { getRestaurant } = await import("./restaurants");
-    const restaurant = getRestaurant("demo")!;
+    const { DEMO_RESTAURANT } = await import("./restaurants");
+    const restaurant = DEMO_RESTAURANT;
     await store.resetTables(restaurant);
     await store.updateTable(restaurant, "T6", { kind: "clean" });
     expect((await store.getTableStates(restaurant)).T6.status).toBe("available");

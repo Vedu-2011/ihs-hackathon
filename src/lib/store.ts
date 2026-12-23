@@ -5,14 +5,20 @@
 import { Redis } from "@upstash/redis";
 import { activeInOrder } from "./line";
 import { isActive, type LeftReason, type Party, type PreorderItem } from "./party";
-import type { Restaurant } from "./restaurants";
-import { changeTable, demoTableStates, type TableChange, type TableStates } from "./tables";
+import { DEMO_SLUG, type Restaurant } from "./restaurants";
+import { changeTable, demoTableStates, freeTableStates, type TableChange, type TableStates } from "./tables";
 
 // Vercel preview deployments share production's Redis, so each preview BRANCH gets its own
 // key namespace: testing a preview can never touch the live demo line or another branch.
 // (Per branch, not per deployment, so the data survives new pushes to the same branch.)
+// LINELESS_KEY_PREFIX overrides both (tests set it, so they can never touch live keys).
 const previewBranch = (process.env.VERCEL_GIT_COMMIT_REF ?? "unknown").replace(/[^a-zA-Z0-9-]/g, "-");
-const NS = process.env.VERCEL_ENV === "preview" ? `tt-preview-${previewBranch}` : "tt";
+const NS =
+  process.env.LINELESS_KEY_PREFIX?.trim() ||
+  (process.env.VERCEL_ENV === "preview" ? `tt-preview-${previewBranch}` : "tt");
+
+// Key for anything else kept per restaurant (restaurant records, PIN counters).
+export const storeKey = (...parts: string[]) => [NS, ...parts].join(":");
 
 // Keys: one JSON value per party, one sorted set per restaurant (member = party id,
 // score = join time) that keeps the line in order, and one JSON value with every table's state.
@@ -36,6 +42,13 @@ type Backend = {
   getTables(slug: string): Promise<TableStates | null>;
   // Compare-and-set like replaceParty; `prev` null = "only if nothing is saved yet".
   replaceTables(slug: string, prev: TableStates | null, next: TableStates): Promise<boolean>;
+  // Plain JSON values by full key (restaurant records). replaceJson is compare-and-set like
+  // replaceTables: `prev` null = "only if the key is empty".
+  getJson<T>(key: string): Promise<T | null>;
+  replaceJson(key: string, prev: unknown, next: unknown): Promise<boolean>;
+  // Counter that starts a fresh window of `ttlSeconds` on its first hit. Returns the new count.
+  increment(key: string, ttlSeconds: number): Promise<number>;
+  count(key: string): Promise<number>;
 };
 
 // Runs atomically inside Redis. Parties are stored as JSON.stringify(party), and reading
@@ -48,6 +61,11 @@ if current == ARGV[1] or (current == false and ARGV[1] == '') then
   return 1
 end
 return 0`;
+
+const INCREMENT_WITH_WINDOW = `
+local n = redis.call('INCR', KEYS[1])
+if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+return n`;
 
 function redisBackend(redis: Redis): Backend {
   return {
@@ -83,18 +101,42 @@ function redisBackend(redis: Redis): Backend {
       );
       return replaced === 1;
     },
+    getJson: (key) => redis.get(key),
+    replaceJson: async (key, prev, next) => {
+      const replaced = await redis.eval<string[], number>(
+        REPLACE_IF_UNCHANGED,
+        [key],
+        [prev === null ? "" : JSON.stringify(prev), JSON.stringify(next)],
+      );
+      return replaced === 1;
+    },
+    increment: (key, ttlSeconds) => redis.eval<string[], number>(INCREMENT_WITH_WINDOW, [key], [String(ttlSeconds)]),
+    count: async (key) => Number((await redis.get<number>(key)) ?? 0),
   };
 }
 
-type MemoryData = { parties: Map<string, Party>; queues: Map<string, string[]>; tables: Map<string, TableStates> };
+type Counter = { n: number; expiresAt: number };
+type MemoryData = {
+  parties: Map<string, Party>;
+  queues: Map<string, string[]>;
+  tables: Map<string, TableStates>;
+  json: Map<string, string>;
+  counters: Map<string, Counter>;
+};
 
 function memoryBackend(): Backend {
   // Kept on globalThis so the data survives hot reloads in `next dev`.
   const holder = globalThis as typeof globalThis & { __tableTimeMemory?: MemoryData };
-  holder.__tableTimeMemory ??= { parties: new Map(), queues: new Map(), tables: new Map() };
+  holder.__tableTimeMemory ??= { parties: new Map(), queues: new Map(), tables: new Map(), json: new Map(), counters: new Map() };
   const data = holder.__tableTimeMemory;
-  // A dev server started before tables existed has a memory store without them.
+  // A dev server started before these existed has a memory store without them.
   data.tables ??= new Map();
+  data.json ??= new Map();
+  data.counters ??= new Map();
+  const liveCounter = (key: string) => {
+    const counter = data.counters.get(key);
+    return counter && counter.expiresAt > Date.now() ? counter : null;
+  };
 
   return {
     getParty: async (id) => data.parties.get(id) ?? null,
@@ -125,6 +167,24 @@ function memoryBackend(): Backend {
       data.tables.set(slug, next);
       return true;
     },
+    // Stored as text and parsed on read, so callers get a fresh copy (like Redis).
+    getJson: async (key) => {
+      const text = data.json.get(key);
+      return text === undefined ? null : JSON.parse(text);
+    },
+    replaceJson: async (key, prev, next) => {
+      const current = data.json.get(key) ?? null;
+      if (current !== (prev === null ? null : JSON.stringify(prev))) return false;
+      data.json.set(key, JSON.stringify(next));
+      return true;
+    },
+    increment: async (key, ttlSeconds) => {
+      const counter = liveCounter(key) ?? { n: 0, expiresAt: Date.now() + ttlSeconds * 1000 };
+      const next = { ...counter, n: counter.n + 1 };
+      data.counters.set(key, next);
+      return next.n;
+    },
+    count: async (key) => liveCounter(key)?.n ?? 0,
   };
 }
 
@@ -290,15 +350,27 @@ export function setPreorder(slug: string, id: string, items: PreorderItem[]): Pr
   });
 }
 
+// ---- Plain JSON values + counters (used by restaurant-store.ts) ----
+
+export const readJson = <T>(key: string) => getBackend().getJson<T>(key);
+export const replaceJson = (key: string, prev: unknown, next: unknown) => getBackend().replaceJson(key, prev, next);
+export const increment = (key: string, ttlSeconds: number) => getBackend().increment(key, ttlSeconds);
+export const readCount = (key: string) => getBackend().count(key);
+
 // ---- Tables ----
 
-// Current state of every table. The first read saves the "Reset demo" floor so every
+// Starting floor: the busy "Reset demo" floor for the demo, every table free for a real restaurant.
+function initialTableStates(restaurant: Restaurant, now: number): TableStates {
+  return restaurant.slug === DEMO_SLUG ? demoTableStates(restaurant.tables, now) : freeTableStates(restaurant.tables, now);
+}
+
+// Current state of every table. The first read saves the starting floor so every
 // screen (and every serverless instance) sees the same starting point.
 export async function getTableStates(restaurant: Restaurant): Promise<TableStates> {
   const store = getBackend();
   const saved = await store.getTables(restaurant.slug);
   if (saved) return saved;
-  const initial = demoTableStates(restaurant.tables, Date.now());
+  const initial = initialTableStates(restaurant, Date.now());
   if (await store.replaceTables(restaurant.slug, null, initial)) return initial;
   return (await store.getTables(restaurant.slug)) ?? initial;
 }
@@ -327,13 +399,26 @@ export async function updateTable(
   return { ok: false, reason: "busy" };
 }
 
+// Drops the saved state of tables the owner removed, so a table added later with the same id
+// starts free. Best effort: a busy floor just keeps the harmless leftover entries.
+export async function pruneTables(restaurant: Restaurant): Promise<void> {
+  const store = getBackend();
+  const keep = new Set(restaurant.tables.map((t) => t.id));
+  for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
+    const current = await store.getTables(restaurant.slug);
+    if (!current || Object.keys(current).every((id) => keep.has(id))) return;
+    const next = Object.fromEntries(Object.entries(current).filter(([id]) => keep.has(id)));
+    if (await store.replaceTables(restaurant.slug, current, next)) return;
+  }
+}
+
 // "Reset demo": back to the realistic starting floor. false = the floor kept changing
 // under us (staff tapping during the reset) and wasn't reset.
 export async function resetTables(restaurant: Restaurant): Promise<boolean> {
   const store = getBackend();
   for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
     const current = await store.getTables(restaurant.slug);
-    if (await store.replaceTables(restaurant.slug, current, demoTableStates(restaurant.tables, Date.now()))) return true;
+    if (await store.replaceTables(restaurant.slug, current, initialTableStates(restaurant, Date.now()))) return true;
   }
   return false;
 }

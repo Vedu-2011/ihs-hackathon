@@ -1,7 +1,7 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { computeInsights } from "@/lib/insights";
 import { ACCESS } from "@/lib/roles";
-import { getRestaurant } from "@/lib/restaurants";
+import { getRestaurant } from "@/lib/restaurant-store";
 import { sampleWeek } from "@/lib/sample-week";
 import { listParties } from "@/lib/store";
 
@@ -14,7 +14,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/ins
     if (denied) return denied;
 
     const { slug } = await ctx.params;
-    const restaurant = getRestaurant(slug);
+    const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
     const includeSample = new URL(request.url).searchParams.get("sample") !== "0";

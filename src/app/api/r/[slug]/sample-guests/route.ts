@@ -3,7 +3,7 @@ import { estimateWait } from "@/lib/estimate";
 import { activeInOrder, currentTurnInterval } from "@/lib/line";
 import { validatePreorder } from "@/lib/preorder";
 import { ACCESS } from "@/lib/roles";
-import { getRestaurant } from "@/lib/restaurants";
+import { getRestaurant } from "@/lib/restaurant-store";
 import { SAMPLE_GUESTS } from "@/lib/sample-guests";
 import { createParty, listParties, setPreorder } from "@/lib/store";
 
@@ -15,7 +15,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/sa
     if (denied) return denied;
 
     const { slug } = await ctx.params;
-    const restaurant = getRestaurant(slug);
+    const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
     const now = Date.now();
