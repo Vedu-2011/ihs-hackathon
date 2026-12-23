@@ -52,6 +52,19 @@ The captions and the voice use the same words.
 | 50 rooms and 400 dots (17) | A drawing of the test, not a recording. The numbers are from `docs/TESTING.md` |
 | Names | Sunny Corner Cafe, White Crab, Alex, Lucia, Marlin and the rest are all made up |
 
+## Shots that no longer match the app
+
+Checked Dec 23, 2026 against commit `500a165`. Since filming, only the alert words and the Next.js version changed. The captions and the script
+make no locked-phone claim, but three shots show the old words on the phone screen:
+
+| Shot | Old words on screen | The app now says |
+| --- | --- | --- |
+| 02, about 0:09 | "It reaches you with your phone locked." | "It can reach you with this page closed." |
+| 09, about 1:05 | "Te llega aunque el teléfono esté bloqueado." | "Puede llegarte con esta página cerrada." |
+| 10, about 1:10 | "Puedes bloquear el teléfono. Te avisaremos cuando tu mesa esté lista." | That it works with the page closed, and is not tested on real phones yet |
+
+**Film these three again before uploading**, because that claim was never tested. Filming again also gives a new alert time (see the end).
+
 ## Music
 
 "Wholesome" by Kevin MacLeod, from incompetech.com, downloaded Dec 23, 2026. ISRC USUAN1900022. License: Creative Commons

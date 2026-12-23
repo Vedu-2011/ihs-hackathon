@@ -19,6 +19,22 @@ and captions in the middle 75% so Devpost's crop can't cut it. Upload them in th
 | `11-how-it-works.jpg` | How it works: every change to a table or a party is checked before it is saved. |
 | `12-limits-and-next.jpg` | What isn't proven yet, and what comes next. |
 
+## Cards that no longer match the app
+
+Checked Dec 23, 2026 against commit `500a165`, by taking the same screens again. **Retake these six before uploading**, 06 and 07 first:
+
+| Card | What is old |
+| --- | --- |
+| `07-alert.jpg` | The screen says "You can lock your phone". That was never tested on a real phone, and the app no longer says it. The text says MacBook; the push ran on a Mac mini |
+| `06-guest-journey.jpg` | The screen says "It reaches you with your phone locked". The app now says "It can reach you with this page closed" |
+| `02-same-link.jpg` | "Current wait: about 5–6 min" for an empty cafe. The app now says "A table is free now" |
+| `03-host-before-after.jpg` | No grip dots on the parties, and no "No free table fits Coral" note with its "Table 10 is clean" button |
+| `04-drag-to-seat.jpg` | Same as 03, and the party being dragged is now dark blue, not coral |
+| `12-limits-and-next.jpg` | Says 406 tests. It is 431 |
+
+Still matching: 01, 05, 08, 10 and 11. Card 09's numbers match, but it says "my laptop"; the newest run was on a Mac mini.
+The thumbnail's setup screen is unchanged too.
+
 ## What is real in them
 
 - Every app screen is a real screenshot of the code, run locally. Nothing is drawn. Restaurants and guests are made up.

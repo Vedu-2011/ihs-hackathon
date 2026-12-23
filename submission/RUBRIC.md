@@ -24,8 +24,8 @@ now exist: sign-up, many restaurants, a table map. Spanish and closed-page alert
 **Evidence.** 50 made-up restaurants and 400 simulated guests at once with 0 mix-ups. The holes found while trying to break
 it were fixed. The old demo flow still passes. Works at phone and laptop size, by touch, mouse and keyboard.
 
-**Gaps.** Alerts are untested on real phones. v2 has never run on the live database. Next.js 16.4.3 has known security
-advisories and an upgrade is waiting for a decision.
+**Gaps.** Alerts are untested on real phones. v2 has never run on the live database. Next.js is on 16.4.5, which
+fixes seven known notices. Eight newer ones need 16.5.2, and that choice is open (`docs/RELEASE.md`). Some cards and video shots show older screens.
 
 ## Usefulness, 15
 

@@ -19,7 +19,7 @@ other restaurant's marker, for PIN hashes and for push addresses.
 | Guests opened through another restaurant | 19,600 | same checks |
 | Host or guest actions on another restaurant's party | 450 | same checks |
 | Pages searched | 70 | none |
-| Alerts sent | none | 50, each to the right phone with the right restaurant |
+| Alerts sent | none | 50, each to the right made-up phone with the right restaurant |
 | **Things that crossed over** | **0** | **0** |
 
 Most requests in flight at one moment: 400. To make sure the test can fail, I broke the restaurant check on
@@ -56,6 +56,7 @@ Without a PIN, the staff screens' data is only an error message. A new restauran
 - **Real load on the live site.** Not tried on purpose.
 - **A real Redis.** None was installed here. A reviewer ran the real Redis client and its scripts against a stand-in server, and
   `src/lib/november-data.test.ts` reads November's saved keys through the same code. Neither is a real Redis.
+- **A real push since the Next.js update.** The two real ones (0.6 and 1.4 seconds) ran on 16.4.3. The browser tests use a stand-in.
 - **Real phones**, and alerts on real iPhones or Android phones.
 - **Attacks from many addresses at once.** Limits count per address, so a large network of machines gets more
   tries. A blind guess is right about 1 time in 333,000 (three 6-digit PINs). A tablet that is signed in can get
@@ -68,13 +69,13 @@ Without a PIN, the staff screens' data is only an error message. A new restauran
 
 ## Results of the last full run
 
-Dec 23, 2026, on the code of commit `49d5e09`. Type check, lint and build passed. Unit and route tests: 431 passed.
+Dec 23, 2026, on the code of commit `500a165` (Next.js 16.4.5). Type check and lint passed. Two builds from clean both passed the first time. Unit and route tests: 431 passed.
 Browser tests, old demo flow included: 53 passed, none failed, 3 skipped.
 
 - **1440 px:** 27 passed, 1 skipped.
 - **375 px:** 26 passed, 2 skipped.
 
-One browser test isn't fully steady. In the run before this one (commit `559664b`, 427 unit tests), the second push in
+One browser test isn't fully steady. In an earlier run (commit `559664b`, 427 unit tests), the second push in
 `service-worker.spec.ts` at 375 px didn't show within 5 seconds while the Mac was very busy. Run again by itself it passed
 10 out of 10. I don't know the exact cause.
 

@@ -1,19 +1,25 @@
 # Release LineLess v2
 
-**Verdict: GO, once the three checks in "Before you start" are done.** They need the Vercel and Upstash accounts, so I could not do them.
+**Verdict: GO, once checks 2 and 3 in "Before you start" are done.** They need the Vercel and Upstash accounts, so I could not do them.
+Check 1 is a choice, not a blocker.
 
-**Version to release:** branch `v2`, app code at commit `49d5e09` (it adds the alert address fix; without it some guests cannot turn alerts on); anything after it on `v2` is documents only. The live site runs `6d1dd4b` (Nov 4), which is a direct ancestor, so
+**Version to release:** branch `v2`, app code at commit `500a165af8e98336633c268b4432982afde6019d` (`500a165`). It has the Next.js 16.4.5 update, the softer alert words and
+the alert address fix from `49d5e09`. Anything after it on `v2` is documents only. The live site runs `6d1dd4b` (Nov 4), which is a direct ancestor, so
 nothing on `main` can conflict.
 
 Not done here: nothing was deployed, `main` was not touched, and no real Redis or real phone was used.
 
 ## Before you start
 
-1. **Decide the Next.js version.** v2 is on 16.4.3, which has 7 moderate security notices. One is about shared page caches on
-   addresses like `/r/<name>`, a setup this app uses. I did not check whether it can be exploited here. `next build` on this Mac also sometimes stops
-   with `SecurityFatalError`; running it again passes. The smallest fixed version is 16.4.6. I tried it in a throwaway copy:
-   the 418 tests of that hour, the build (no stop) and 11 phone browser tests passed, the old demo flow included. **My pick: yes.** Run
-   `npm install next@16.4.6 eslint-config-next@16.4.6` as its own commit, then the full gate.
+1. **Next.js: done for the seven November notices, one choice left.** v2 moved from 16.4.3 to 16.4.5, the smallest version that
+   fixes all seven (`b2ef2e1`). Next.js published eight more on Dec 15 (five high, three medium). No 16.4 version fixes those; 16.5.2
+   does. A reviewer and I read the code for each one: seven need something this app does not use or are not reachable that I can
+   see. The eighth is about how Google fonts are fetched during a build, which this app does. It needs someone to intercept the
+   build's own connection to Google. **My pick:** move to 16.5.2 or newer as its own job
+   with the full gate, if it fits before the Dec 25, 8 PM freeze. If it doesn't, release on 16.4.5.
+   The old `SecurityFatalError` stop came from Next.js's own check for these notices, which runs when an AI tool or a terminal starts the
+   build. On 16.4.5 two clean builds passed. It could stop a local build again once npm lists the December notices. From reading its
+   code, Vercel's build should not be stopped; I have not tested that.
 2. **Settings in Vercel, Production** (project `ihs-hackathon`). Names only; never put the values in the repo.
 
 | Name | Needed? | Note |
@@ -72,7 +78,8 @@ If 1, 2 or 3 fails, undo.
 - If a database reply is lost after a save, the retry can report "someone else changed this". The save is kept, but that guest's alert may not be sent.
 - Every refresh reads every party a restaurant has had, so a very busy restaurant gets slower over weeks. Fine for judging.
 - Not tested: real Redis, real iPhones or Android phones, heavy traffic on the live site, the Spanish by a Spanish speaker.
-- Gallery cards showing the home, join, sample and host screens are from before the last fixes.
+- Six gallery cards and three video shots show older screens. The lists are in `submission/GALLERY.md` and `submission/VIDEO.md`.
+- `npm audit` also lists notices in other packages (one critical, in `cross-spawn`, for Windows only). Not changed or studied further.
 
 ## Right after the release, before the video goes up
 

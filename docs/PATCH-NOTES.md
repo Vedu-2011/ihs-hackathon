@@ -130,6 +130,12 @@ Three AI reviewers used the app as strangers and scored it like judges. These ar
 - **Too little data, no advice.** Before: four parties were enough for staffing tips. After: tips and accuracy wait for 10 parties. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82)
 - **Old data.** A test starts from the line and tables the November version saved, and works them in v2. [`d4a9ff9`](https://github.com/Vedu-2011/ihs-hackathon/commit/d4a9ff9)
 
+## 8. Last safety pass
+
+- **Security update.** Before: Next.js 16.4.3, with seven moderate security notices. After: 16.4.5, which fixes all seven. [`b2ef2e1`](https://github.com/Vedu-2011/ihs-hackathon/commit/b2ef2e1)
+- **Alert words.** Before: the page said the alert reaches a locked phone, which was never tested. After: it says the alert can
+  reach you with the page closed, and that real phones are not tested yet. [`500a165`](https://github.com/Vedu-2011/ihs-hackathon/commit/500a165)
+
 ## Still missing
 
 - No real restaurant has used it.
