@@ -1,0 +1,54 @@
+// SERVER ONLY: opens a new restaurant from the /start form. Picks a free slug from the name,
+// makes three PINs (returned once, stored only as hashes) and limits new restaurants per IP.
+
+import { randomBytes } from "node:crypto";
+import { clientIp } from "./access";
+import { hashPins, makePins } from "./restaurant-pins";
+import { createRestaurant, MAX_SLUG_LENGTH } from "./restaurant-store";
+import { buildMenu, buildTables, slugWords, type RestaurantInput } from "./restaurant-input";
+import { DEMO_SLUG } from "./restaurants";
+import type { Role } from "./roles";
+import { increment, readCount, storeKey } from "./store";
+
+export const MAX_NEW_PER_IP = 10;
+const NEW_WINDOW_SECONDS = 24 * 60 * 60;
+const SLUG_TRIES = 6;
+const RESERVED = new Set([DEMO_SLUG, "start"]);
+
+export type CreateResult =
+  | { ok: true; slug: string; name: string; pins: Record<Role, string> }
+  | { ok: false; reason: "too_many" | "no_slug" };
+
+const suffix = () => randomBytes(3).toString("hex").slice(0, 4);
+
+// "Rosa's Tacos" → "rosa-s-tacos", then "rosa-s-tacos-3f9a" if that's taken.
+export function slugCandidate(name: string, attempt: number): string {
+  const base = slugWords(name).slice(0, MAX_SLUG_LENGTH - 5).replace(/-+$/, "") || "restaurant";
+  return attempt === 0 && !RESERVED.has(base) ? base : `${base}-${suffix()}`;
+}
+
+export async function openRestaurant(request: Request, input: RestaurantInput): Promise<CreateResult> {
+  const limitKey = storeKey("created", clientIp(request));
+  if ((await readCount(limitKey)) >= MAX_NEW_PER_IP) return { ok: false, reason: "too_many" };
+
+  const pins = makePins();
+  const hashes = await hashPins(pins);
+  const record = {
+    name: input.name,
+    avgCheckPerPerson: input.avgCheckPerPerson,
+    timeZone: input.timeZone,
+    tables: buildTables(input.tables),
+    menu: buildMenu(input.menu),
+    createdAt: new Date().toISOString(),
+    pins: hashes,
+  };
+
+  for (let attempt = 0; attempt < SLUG_TRIES; attempt++) {
+    const slug = slugCandidate(input.name, attempt);
+    if (await createRestaurant({ ...record, slug })) {
+      await increment(limitKey, NEW_WINDOW_SECONDS);
+      return { ok: true, slug, name: input.name, pins };
+    }
+  }
+  return { ok: false, reason: "no_slug" };
+}

@@ -214,3 +214,16 @@
     }
   }
 }
+
+/* Printable QR sign (/sign/<slug>): one US Letter page. */
+@page {
+  size: letter;
+  margin: 0.5in;
+}
+
+@media print {
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
