@@ -132,6 +132,17 @@ export function waitingIds(parties: Party[]): Set<string> {
   return new Set(activeInOrder(parties).filter((p) => p.status === "waiting").map((p) => p.id));
 }
 
+// Tables with guests at them, or held for a party that is still coming. A hold left behind by a
+// party who cancelled doesn't count, so the owner can still remove that table.
+export function busyTableIds(states: TableStates, parties: Party[], now: string): Set<string> {
+  const waiting = waitingIds(parties);
+  const busy = Object.entries(states).filter(
+    ([id, state]) =>
+      state.status === "occupied" || liveHolder(state, "", notifiedFor(id, parties), waiting, now) !== null,
+  );
+  return new Set(busy.map(([id]) => id));
+}
+
 // Joins definitions with state, and marks available tables held for a party that was
 // notified for them and is still in line.
 export function tableViews(tables: TableDef[], states: TableStates, parties: Party[], now: number): TableView[] {
@@ -228,7 +239,8 @@ export function tableOptionsFor(size: number, partyId: string, views: TableView[
 export function whyNotHere(party: Party, table: TableView, views: TableView[]): string | null {
   if (party.tableId && party.tableId !== table.id) {
     const told = views.find((t) => t.id === party.tableId);
-    return told ? `${party.name} was already told Table ${told.number}.` : `${party.name} already has a table.`;
+    // No such table = the owner removed it after they were told, so any free table will do.
+    if (told) return `${party.name} was already told Table ${told.number}.`;
   }
   if (table.status === "occupied") return `Table ${table.number} is taken.`;
   if (table.status === "cleaning") return `Table ${table.number} is still being cleaned.`;

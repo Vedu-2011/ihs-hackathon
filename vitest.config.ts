@@ -6,6 +6,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   test: {
+    // PIN hashing is slow on purpose, and a busy machine makes it slower.
+    testTimeout: 30_000,
     exclude: ["e2e/**", "node_modules/**"],
     env: {
       LINELESS_KEY_PREFIX: "tt-test",

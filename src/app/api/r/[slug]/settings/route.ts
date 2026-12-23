@@ -3,17 +3,18 @@ import { checkRestaurantInput, buildMenu, resizeTables, tableCounts } from "@/li
 import { getRestaurant, publicRestaurant, updateRestaurant } from "@/lib/restaurant-store";
 import { DEMO_SLUG, type Restaurant } from "@/lib/restaurants";
 import { ACCESS } from "@/lib/roles";
-import { getTableStates, pruneTables } from "@/lib/store";
-import type { TableStates } from "@/lib/tables";
+import { getTableStates, listParties, pruneTables } from "@/lib/store";
+import { busyTableIds, type TableStates } from "@/lib/tables";
 
 const DEMO_READ_ONLY = "The demo restaurant can't be changed. Open your own line at /start.";
 
-// Tables with a party sitting there or held for one can't be removed.
-const busyTableIds = (states: TableStates) =>
-  new Set(Object.entries(states).filter(([, s]) => s.status === "occupied" || s.heldFor).map(([id]) => id));
+// Tables with a party sitting there or still coming to one can't be removed.
+async function floorOf(restaurant: Restaurant): Promise<{ states: TableStates; busy: Set<string> }> {
+  const states = await getTableStates(restaurant);
+  return { states, busy: busyTableIds(states, await listParties(restaurant.slug), new Date().toISOString()) };
+}
 
-function settingsOf(restaurant: Restaurant, states: TableStates) {
-  const busy = busyTableIds(states);
+function settingsOf(restaurant: Restaurant, busy: Set<string>) {
   // The lowest count each size can go to right now.
   const minimums = Object.fromEntries(
     tableCounts(restaurant.tables).map(({ seats }) => [seats, restaurant.tables.filter((t) => t.seats === seats && busy.has(t.id)).length]),
@@ -37,7 +38,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/set
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
     const denied = await requireRole(request, slug, ACCESS.owner);
     if (denied) return denied;
-    return json(settingsOf(restaurant, await getTableStates(restaurant)));
+    return json(settingsOf(restaurant, (await floorOf(restaurant)).busy));
   });
 }
 
@@ -59,8 +60,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/se
     const input = checkRestaurantInput(body);
     if (!input.ok) return jsonError(input.error, 400);
 
-    const states = await getTableStates(restaurant);
-    const busy = busyTableIds(states);
+    const { states, busy } = await floorOf(restaurant);
     const result = await updateRestaurant<string>(slug, (current) => {
       const resized = resizeTables(current.tables, input.value.tables, busy, Object.keys(states));
       if (!resized.ok) return resized.error;
@@ -80,6 +80,6 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/se
     }
     await pruneTables(result.restaurant);
     const saved = publicRestaurant(result.restaurant);
-    return json(settingsOf(saved, await getTableStates(saved)));
+    return json(settingsOf(saved, (await floorOf(saved)).busy));
   });
 }

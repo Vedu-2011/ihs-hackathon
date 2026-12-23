@@ -36,6 +36,7 @@ describe("whyNotHere (dropping a party on a table)", () => {
     const own = heldFor("p1", "Dana");
     expect(whyNotHere(told, own, [own, other])).toBeNull();
     expect(whyNotHere(told, other, [own, other])).toBe("Dana was already told Table 1.");
-    expect(whyNotHere(told, other, [other])).toBe("Dana already has a table.");
+    // The owner removed Table 1 after they were told: any free table will do now.
+    expect(whyNotHere(told, other, [other])).toBeNull();
   });
 });

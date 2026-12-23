@@ -1,6 +1,7 @@
 // Checks what an owner types in /start or settings (name, spend, tables, menu, time zone).
 // Pure and browser-safe, so the wizard and the server use the same limits and messages.
 
+import { cleanLine } from "./clean-text";
 import { MENU_GROUPS, type MenuGroup, type MenuItem, type TableDef } from "./restaurants";
 
 export const LIMITS = {
@@ -35,7 +36,7 @@ export type RestaurantInput = {
 export type Checked<T> = { ok: true; value: T } | { ok: false; error: string };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const cleanText = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+const cleanText = (v: unknown, max: number) => (typeof v === "string" ? cleanLine(v).slice(0, max) : "");
 
 export function checkName(value: unknown): Checked<string> {
   const name = cleanText(value, LIMITS.nameMax + 1);
