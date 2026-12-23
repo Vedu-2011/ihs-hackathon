@@ -18,7 +18,8 @@ export default function Home() {
   return (
     <main className="flex flex-1 flex-col overflow-x-clip">
       {/* First screen: the name, one line, one thing to do, and the room. Everything else is below. */}
-      <section className="relative mx-auto flex h-svh min-h-[40rem] w-full max-w-[90rem] flex-col overflow-hidden px-5 pt-4 sm:px-10 lg:pt-6">
+      <section className="h-svh min-h-[40rem] overflow-hidden">
+        <div className="mx-auto flex w-full max-w-[90rem] flex-col px-5 pt-4 sm:px-10 lg:pt-6">
         <p className="w-fit rounded-lg bg-navy px-4 py-2 font-display text-lg font-extrabold tracking-tight text-surface">
           {APP_NAME}
         </p>
@@ -30,6 +31,7 @@ export default function Home() {
           <p className="text-muted-foreground">Sample restaurant. No sign-up.</p>
         </div>
         <HomeRoom className="mx-auto mt-10 w-[112%] max-w-[72rem] self-center sm:w-full lg:-mt-20 lg:mr-0 lg:ml-auto lg:w-[72%] lg:self-end" />
+        </div>
       </section>
 
       <section className="bg-navy text-sky">
