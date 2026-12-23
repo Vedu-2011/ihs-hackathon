@@ -61,11 +61,11 @@ beforeAll(async () => {
 let ipCounter = 0;
 const freshIp = () => `10.9.${Math.floor(++ipCounter / 250)}.${ipCounter % 250}`;
 
-async function call(name: string, slug: string, pin: string, ip = freshIp(), params: Record<string, string> = {}) {
+async function call(name: string, slug: string, pin: string, ip = freshIp(), params: Record<string, string> = {}, cookie = "") {
   const method = ["session", "tables", "queue", "insights"].includes(name) ? "GET" : "POST";
   const request = new Request(`http://localhost/api/r/${slug}/${name}`, {
     method,
-    headers: { "Content-Type": "application/json", "x-host-pin": pin, "x-forwarded-for": ip },
+    headers: { "Content-Type": "application/json", "x-host-pin": pin, "x-forwarded-for": ip, ...(cookie ? { cookie } : {}) },
     body: method === "POST" ? JSON.stringify(name === "walk-ins" ? { name: "Walk-in", size: 2 } : name === "table action" ? { action: "clean" } : {}) : undefined,
   });
   return handlers[name](request, { params: Promise.resolve({ slug, ...params }) });
@@ -188,5 +188,42 @@ describe("wrong-PIN limit", () => {
     const answers = await Promise.all(Array.from({ length: 40 }, () => call("session", b.slug, wrong, ip)));
     expect(answers.filter((r) => r.status === 401)).toHaveLength(10);
     expect(answers.filter((r) => r.status === 429)).toHaveLength(30);
+  });
+
+});
+
+describe("trusted devices (a guest on the same Wi-Fi can't lock out the host stand)", () => {
+  const cookieOf = (response: Response) => response.headers.get("set-cookie")?.split(";")[0] ?? "";
+  const lockOut = async (slug: string, ip: string) => {
+    for (let i = 0; i < 10; i++) await call("session", slug, "000000", ip);
+  };
+
+  it("a device that already used a right PIN keeps working through a lockout", async () => {
+    const ip = freshIp();
+    const signIn = await call("session", a.slug, a.pins.host, ip);
+    const cookie = cookieOf(signIn);
+    expect(cookie).toMatch(new RegExp(`^ll_dev_${a.slug}=\\d+\\.`));
+    expect(signIn.headers.get("set-cookie")).toMatch(/HttpOnly; SameSite=Strict/);
+
+    await lockOut(a.slug, ip);
+    expect((await call("session", a.slug, a.pins.host, ip)).status).toBe(429);
+    expect((await call("queue", a.slug, a.pins.host, ip, {}, cookie)).status).toBe(200);
+    // A trusted device still needs the right PIN and the right role.
+    expect((await call("queue", a.slug, "000000", ip, {}, cookie)).status).toBe(401);
+    expect((await call("insights", a.slug, a.pins.host, ip, {}, cookie)).status).toBe(403);
+  });
+
+  it("a forged cookie, or one from another restaurant, doesn't skip the lock", async () => {
+    const ip = freshIp();
+    const fromA = cookieOf(await call("session", a.slug, a.pins.owner, freshIp()));
+    await lockOut(b.slug, ip);
+    const forged = `ll_dev_${b.slug}=${Date.now() + 3_600_000}.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`;
+    expect((await call("session", b.slug, b.pins.owner, ip, {}, forged)).status).toBe(429);
+    expect((await call("session", b.slug, b.pins.owner, ip, {}, fromA.replace(a.slug, b.slug))).status).toBe(429);
+    expect((await call("session", b.slug, b.pins.owner, ip, {}, fromA)).status).toBe(429);
+  });
+
+  it("the demo never sets the cookie (it never locks anyway)", async () => {
+    expect((await call("session", "demo", DEMO_PINS.host)).headers.get("set-cookie")).toBeNull();
   });
 });
