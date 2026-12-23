@@ -101,8 +101,8 @@ The alert uses the browser's own notifications, so there is no text message to p
 
 Restaurant waitlists are not a new idea. [Bzz](https://peerpush.com/p/bzz) lists QR check-in, a drag-and-drop floor plan and a free plan.
 [TablesReady](https://www.tablesready.com/restaurant-waitlist-software/) lets guests join by QR code and texts them, and [Waitwhile](https://waitwhile.com/pricing/)
-has a free plan for 50 visits a month. They do more than LineLess, and they are finished products. LineLess is my own small version with open code:
-an owner opens a line without talking to anyone, guests get English or Spanish, and the wait is plain arithmetic you can read.
+has a free plan for 50 visits a month. All three list more features than LineLess. LineLess is my own small version with open code.
+In it, an owner opens a line without talking to anyone, guests get English or Spanish, and the wait is plain arithmetic you can read.
 
 ### What I learned
 
