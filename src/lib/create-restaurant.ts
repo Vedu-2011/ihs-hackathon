@@ -32,23 +32,28 @@ export async function openRestaurant(request: Request, input: RestaurantInput): 
   // Counted first so many requests sent at once can't all pass; given back if nothing was saved.
   if ((await increment(limitKey, NEW_WINDOW_SECONDS)) > MAX_NEW_PER_IP) return { ok: false, reason: "too_many" };
 
-  const pins = makePins();
-  const hashes = await hashPins(pins);
-  const record = {
-    name: input.name,
-    avgCheckPerPerson: input.avgCheckPerPerson,
-    timeZone: input.timeZone,
-    tables: buildTables(input.tables),
-    menu: buildMenu(input.menu),
-    createdAt: new Date().toISOString(),
-    pins: hashes,
-  };
+  try {
+    const pins = makePins();
+    const hashes = await hashPins(pins);
+    const record = {
+      name: input.name,
+      avgCheckPerPerson: input.avgCheckPerPerson,
+      timeZone: input.timeZone,
+      tables: buildTables(input.tables),
+      menu: buildMenu(input.menu),
+      createdAt: new Date().toISOString(),
+      pins: hashes,
+    };
 
-  for (let attempt = 0; attempt < SLUG_TRIES; attempt++) {
-    const slug = slugCandidate(input.name, attempt);
-    if (await createRestaurant({ ...record, slug })) {
-      return { ok: true, slug, name: input.name, pins };
+    for (let attempt = 0; attempt < SLUG_TRIES; attempt++) {
+      const slug = slugCandidate(input.name, attempt);
+      if (await createRestaurant({ ...record, slug })) {
+        return { ok: true, slug, name: input.name, pins };
+      }
     }
+  } catch (error) {
+    await decrement(limitKey); // nothing was opened: give the count back
+    throw error;
   }
   await decrement(limitKey);
   return { ok: false, reason: "no_slug" };

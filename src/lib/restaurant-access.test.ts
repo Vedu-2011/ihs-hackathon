@@ -213,6 +213,16 @@ describe("trusted devices (a guest on the same Wi-Fi can't lock out the host sta
     expect((await call("insights", a.slug, a.pins.host, ip, {}, cookie)).status).toBe(403);
   });
 
+  it("a trusted device has its own wrong-PIN limit (a staff tablet can't guess the owner PIN forever)", async () => {
+    const ip = freshIp();
+    const cookie = cookieOf(await call("session", b.slug, b.pins.staff, ip));
+    const wrong = b.pins.owner === "111111" ? "222222" : "111111";
+    for (let i = 0; i < 10; i++) expect((await call("insights", b.slug, wrong, ip, {}, cookie)).status).toBe(401);
+    expect((await call("insights", b.slug, b.pins.owner, ip, {}, cookie)).status).toBe(429);
+    // Its guesses didn't lock the other devices on that Wi-Fi.
+    expect((await call("session", b.slug, b.pins.host, ip)).status).toBe(200);
+  });
+
   it("a forged cookie, or one from another restaurant, doesn't skip the lock", async () => {
     const ip = freshIp();
     const fromA = cookieOf(await call("session", a.slug, a.pins.owner, freshIp()));

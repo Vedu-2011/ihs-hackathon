@@ -27,8 +27,9 @@ const failKey = (slug: string, ip: string) => storeKey("pinfail", slug, ip);
 // ---- Trusted devices ----
 // A restaurant's tablets usually share one Wi-Fi IP with its guests, so a guest typing wrong PINs
 // could lock the host stand mid-service. A device that has already used a right PIN gets a signed
-// cookie and skips the IP lock. Signed with the restaurant's own PIN hashes (server-only), so it
-// can't be forged and stops working as soon as the PINs change. Lasts one long shift.
+// cookie and counts wrong tries on its own counter instead of the shared IP one. The cookie is
+// signed with the restaurant's own PIN hashes (server-only), so it can't be forged and stops
+// working as soon as the PINs change. Lasts one long shift.
 export const DEVICE_COOKIE_HOURS = 16;
 const deviceCookieName = (slug: string) => `ll_dev_${slug}`;
 const deviceMac = (slug: string, hashes: Record<Role, string>, expires: number) =>
@@ -42,13 +43,14 @@ function readCookie(request: Request, name: string): string | null {
   return null;
 }
 
-function isTrustedDevice(request: Request, slug: string, hashes: Record<Role, string>): boolean {
+// The device's signature if its cookie is real and current, else null.
+function trustedDevice(request: Request, slug: string, hashes: Record<Role, string>): string | null {
   const [expiresText, mac] = (readCookie(request, deviceCookieName(slug)) ?? "").split(".");
   const expires = Number(expiresText);
-  if (!mac || !Number.isFinite(expires) || expires < Date.now()) return false;
+  if (!mac || !Number.isFinite(expires) || expires < Date.now()) return null;
   const want = Buffer.from(deviceMac(slug, hashes, expires));
   const got = Buffer.from(mac);
-  return want.length === got.length && timingSafeEqual(want, got);
+  return want.length === got.length && timingSafeEqual(want, got) ? mac : null;
 }
 
 // Set-Cookie value for a device that just used a right PIN (not for the demo, which never locks).
@@ -78,9 +80,11 @@ export async function checkRestaurantAccess(
 
   const stored = await getStoredRestaurant(slug);
   if (!stored) return { ok: false, status: 401, error: WRONG_PIN };
-  if (isTrustedDevice(request, slug, stored.pins)) return roleCheck(await roleForStoredPin(slug, stored.pins, pin), allowed);
 
-  const key = failKey(slug, clientIp(request));
+  // A trusted device counts its wrong tries on its own counter (so a staff tablet can't guess the
+  // owner PIN without limit either); everyone else counts per IP.
+  const device = trustedDevice(request, slug, stored.pins);
+  const key = device ? storeKey("pinfail-dev", slug, device) : failKey(slug, clientIp(request));
   // Count the try BEFORE the slow PIN check, so many guesses sent at once can't all slip in under
   // the limit. A right PIN gives its count back. Over the limit, the PIN isn't even checked.
   if ((await increment(key, WRONG_PIN_WINDOW_SECONDS)) > MAX_WRONG_PINS) {

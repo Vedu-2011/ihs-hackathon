@@ -44,7 +44,8 @@ so a test can never touch live data.
   window ends. Each try is counted before the PIN check (a right PIN gives it back), so a burst of guesses
   can't slip past. The demo is NOT locked: its PINs are public, and judges share one Wi-Fi.
   A device that already used a right PIN gets a signed cookie (HMAC keyed by the restaurant's PIN hashes,
-  16 h) and skips the IP lock, so a guest on the restaurant's Wi-Fi can't lock out its signed-in tablets.
+  16 h) and counts wrong tries on its own counter instead of the IP one, so a guest on the restaurant's
+  Wi-Fi can't lock out its signed-in tablets, and a staff tablet still can't guess the owner PIN forever.
   New restaurants: 10 per IP per 24 hours, counted the same way.
 - Sample tools ("Add sample guests", "Reset demo") and the sample week in insights: demo only. Other
   restaurants get 403 from those routes, the buttons are hidden, and insights says "Not enough data yet"
