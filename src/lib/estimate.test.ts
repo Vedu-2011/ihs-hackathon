@@ -55,6 +55,20 @@ describe("turnIntervalMinutes with the room", () => {
   it("leaves out the quiet hours between lunch and dinner", () => {
     const seated = [200, 190, 20, 10].map(minutesAgo);
     expect(turnIntervalMinutes(seated, NOW, room(11))).toBe(10);
+    // The first dinner guest came just before being seated: still a quiet gap.
+    const stays = [{ joinedAt: minutesAgo(22), seatedAt: minutesAgo(20) }];
+    expect(turnIntervalMinutes(seated, NOW, { ...room(11), stays })).toBe(10);
+  });
+
+  it("keeps a long gap when someone was in line for it", () => {
+    const seated = [130, 65, 0].map(minutesAgo);
+    const stays = seated.map((seatedAt) => ({ joinedAt: minutesAgo(135), seatedAt }));
+    expect(turnIntervalMinutes(seated, NOW, { ...room(11), stays })).toBe(65);
+  });
+
+  it("grows from the first guess too, when nobody has been seated yet", () => {
+    expect(turnIntervalMinutes([], NOW, room(11, 5))).toBe(6);
+    expect(turnIntervalMinutes([], NOW, room(11, 40))).toBe(23);
   });
 });
 

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/r/[slug]/sample-join/route";
 import { POST as openRestaurant } from "@/app/api/restaurants/route";
 import { MAX_SAMPLE_JOINS, SAMPLE_MAX_AGE_MS } from "./sample-line";
-import { createParty, getParty, listParties, resetRestaurant, updatePartyStatus } from "./store";
+import { getRestaurant } from "./restaurant-store";
+import { createParty, getParty, getTableStates, listParties, resetRestaurant, resetTables, updatePartyStatus, updateTable } from "./store";
 import { tonightStats } from "./line";
 import type { Party } from "./party";
 
@@ -21,6 +22,7 @@ async function join(slug = "demo", from = visitor(), body: unknown = {}) {
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   await resetRestaurant("demo");
+  await resetTables((await getRestaurant("demo"))!);
   // Past the lock that stops two visitors from adding the sample guests twice.
   vi.setSystemTime(Date.now() + 60_000 * ++ip);
 });
@@ -91,5 +93,23 @@ describe("POST /api/r/[slug]/sample-join", () => {
     const refused = await join("demo", from);
     expect(refused.status).toBe(429);
     expect(refused.body.error).toMatch(/try again/i);
+  });
+});
+
+describe("the sample floor", () => {
+  it("never runs out of tables, however many visitors seat themselves", async () => {
+    const demo = (await getRestaurant("demo"))!;
+    for (let i = 0; i < 14; i++) {
+      const { body } = await join();
+      const states = await getTableStates(demo);
+      const table = demo.tables.find((t) => states[t.id].status === "cleaning" && t.seats >= 2);
+      expect(table, `visitor ${i + 1}`).toBeDefined();
+      expect((await updateTable(demo, table!.id, { kind: "clean" })).ok).toBe(true);
+      const party = body.party.id;
+      const waiting = new Set([party]);
+      expect((await updateTable(demo, table!.id, { kind: "seat", partyId: party, notifiedHere: new Set(), waiting })).ok).toBe(true);
+      await updatePartyStatus("demo", party, { status: "seated", tableId: table!.id });
+      vi.setSystemTime(Date.now() + 60_000);
+    }
   });
 });

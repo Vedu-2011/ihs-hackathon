@@ -41,12 +41,12 @@ describe("a free table", () => {
   it("held for a called party is neither free nor counted twice", () => {
     const called = party("a", { status: "notified", notifiedAt: minutesAgo(1), tableId: "T1" });
     const held = { ...free, T1: { ...free.T1, heldFor: "a", heldAt: minutesAgo(1) } };
-    expect(waitInfo([called], room, held, NOW).openTables).toEqual([4]);
+    expect(waitInfo([called], room, held, NOW).spots.filter((s) => s.open).map((s) => s.seats)).toEqual([4]);
   });
 
   it("is not promised when the host seats people without the map", () => {
     const seated = party("a", { status: "seated", seatedAt: minutesAgo(2) });
-    expect(waitInfo([seated], room, free, NOW).openTables).toEqual([]);
+    expect(waitInfo([seated], room, free, NOW).spots).toEqual([]);
   });
 });
 
@@ -61,9 +61,44 @@ it("a room filled in seconds quotes the eighth party a real wait, not one minute
   expect(quoteFor(waitInfo([...seated, ...waiting], room, states, NOW), 2).low).toBeGreaterThan(30);
 });
 
+describe("a full room", () => {
+  const room = tables(2, 4);
+  const full = (sat: number[]) => {
+    let states = freeTableStates(room, NOW);
+    const seated = room.map((t, i) => {
+      states = seat(states, t.id, `s${i}`);
+      states[t.id].since = minutesAgo(sat[i]);
+      return party(`s${i}`, { status: "seated", tableId: t.id, joinedAt: minutesAgo(sat[i] + 1), seatedAt: minutesAgo(sat[i]) });
+    });
+    return { states, seated };
+  };
+
+  it("with nobody in line quotes until the first table that fits could be done, not two minutes", () => {
+    const { states, seated } = full([4, 10]);
+    const info = waitInfo(seated, room, states, NOW);
+    expect(quoteFor(info, 2).low).toBeGreaterThanOrEqual(20);
+    const { states: later, seated: sat } = full([25, 5]);
+    expect(quoteFor(waitInfo(sat, room, later, NOW), 4).low).toBeGreaterThanOrEqual(25); // only T2 fits four
+  });
+
+  it("gives each party in line its own table to wait for", () => {
+    const { states, seated } = full([10, 10]);
+    const line = [party("a"), party("b", { joinedAt: minutesAgo(4) }), party("c", { joinedAt: minutesAgo(3) })];
+    const lows = lineWithEstimates([...seated, ...line], room, states, NOW).map((e) => e.estimate.low);
+    expect(lows[0]).toBeGreaterThanOrEqual(20);
+    expect(lows[2]).toBeGreaterThanOrEqual(50);
+  });
+
+  it("still counts a called party whose table was removed", () => {
+    const free = freeTableStates(tables(2), NOW);
+    const called = party("a", { status: "notified", notifiedAt: minutesAgo(1), tableId: "T9" });
+    expect(waitInfo([called], tables(2), free, NOW).spots.some((s) => s.open)).toBe(false);
+  });
+});
+
 it("the demo's opening line is quoted exactly as in November", () => {
   const room = tables(2, 2, 2, 2, 4, 4, 4, 4, 6, 6, 8);
-  const line = [party("early", { joinedAt: minutesAgo(17) }), party("late", { joinedAt: minutesAgo(5) })];
+  const line = [party("early", { joinedAt: minutesAgo(17), restaurantSlug: "demo" }), party("late", { joinedAt: minutesAgo(5), restaurantSlug: "demo" })];
   const entries = lineWithEstimates(line, room, demoTableStates(room, NOW), NOW);
   expect(entries.map((e) => [e.id, e.position])).toEqual([["early", 1], ["late", 2]]);
   expect(entries[0].estimate).toEqual({ low: 5, high: 6, mid: 6 });

@@ -80,11 +80,14 @@ export function FloorMap({
 
   const fits = party ? tables.filter((t) => whyNotHere(party, t, tables) === null).length : 0;
 
-  // Guests are waiting and every table is taken: the quickest way out is a table being cleaned.
-  const nextClean =
-    parties.some((p) => p.status === "waiting") && !tables.some((t) => t.status === "available" && !t.reservedFor)
-      ? tables.find((t) => t.status === "cleaning")
-      : undefined;
+  // The first party no free table fits, and the smallest table being cleaned that would.
+  const free = tables.filter((t) => t.status === "available" && !t.reservedFor);
+  const nextClean = parties
+    .filter((p) => p.status === "waiting" && !free.some((t) => t.seats >= p.size))
+    .flatMap((p) => {
+      const [table] = tables.filter((t) => t.status === "cleaning" && t.seats >= p.size).sort((a, b) => a.seats - b.seats);
+      return table ? [{ party: p, table }] : [];
+    })[0];
 
   async function finishCleaning(table: TableView) {
     setCleaning(true);
@@ -208,9 +211,12 @@ export function FloorMap({
             </div>
             {nextClean && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-sand-deep px-4 py-3">
-                <p className="text-base text-navy 2xl:text-lg">Every table is taken. Table {nextClean.number} is being cleaned.</p>
-                <Button variant="navy" className="h-11 px-4 text-base" disabled={cleaning} onClick={() => void finishCleaning(nextClean)}>
-                  {cleaning ? "Saving…" : `Table ${nextClean.number} is clean`}
+                <p className="text-base text-navy 2xl:text-lg">
+                  {free.length === 0 ? "Every table is taken." : `No free table fits ${nextClean.party.name}, party of ${nextClean.party.size}.`} Table{" "}
+                  {nextClean.table.number} is being cleaned.
+                </p>
+                <Button variant="navy" className="h-11 px-4 text-base" disabled={cleaning} onClick={() => void finishCleaning(nextClean.table)}>
+                  {cleaning ? "Saving…" : `Table ${nextClean.table.number} is clean`}
                 </Button>
               </div>
             )}

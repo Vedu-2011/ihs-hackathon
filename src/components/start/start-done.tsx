@@ -100,6 +100,10 @@ export function StartDone({ opened }: { opened: Opened }) {
           <Link href={`/host/${opened.slug}`} className={cn(buttonVariants(), "h-13 text-lg")}>
             Open the host stand
           </Link>
+          <p className="text-navy">
+            Every table starts out free. If guests are already eating, add each party with Add walk-in and seat them first, so
+            nobody in line is told a table is free when it isn&apos;t.
+          </p>
           <div className="grid grid-cols-2 gap-2">
             <Link href={`/sign/${opened.slug}`} className={cn(buttonVariants({ variant: "outline" }), "h-12 gap-2 text-base")}>
               <Printer className="size-4" aria-hidden /> Print QR sign

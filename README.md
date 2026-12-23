@@ -41,7 +41,7 @@ npm run build && npx playwright test      # browser tests, phone and laptop size
 
 ## How it works
 
-Next.js and TypeScript, with Upstash Redis for the shared state. Screens refresh every 2 seconds. Every change to a party or
+Next.js and TypeScript, with Upstash Redis for the shared state. The guest, host and staff screens refresh every 2 seconds, the join page every 5. Every change to a party or
 a table is saved only if nobody else changed it first, so two hosts can't give one table to two parties. The wait is plain
 arithmetic you can read in [`src/lib/wait.ts`](src/lib/wait.ts) and [`src/lib/estimate.ts`](src/lib/estimate.ts). There is no AI in the app.
 

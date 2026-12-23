@@ -7,7 +7,7 @@ test("home page: one tap shows your place in a sample line within 10 seconds", a
   await page.goto("/");
   await page.getByRole("button", { name: "Join the sample line" }).click();
   await expect(page.getByText(/^#\d+$/)).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText(/about \d+–\d+ min|less than/i).first()).toBeVisible();
+  await expect(page.getByText(/about \d+(–\d+)? min|less than|table is free/i).first()).toBeVisible();
   const seconds = (Date.now() - started) / 1000;
   console.log(`page load to place in line: ${seconds.toFixed(1)} s`);
   expect(seconds).toBeLessThan(10);
