@@ -1,5 +1,6 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
 import { fireOrder } from "@/lib/food";
+import { afterResponse, sendTableReady } from "@/lib/push";
 import { ACCESS } from "@/lib/roles";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { getParty, getTableStates, listParties, updatePartyStatus, updateTable } from "@/lib/store";
@@ -61,7 +62,12 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
       { status: "notified", tableId, fireOrder: (latest) => fireOrder(latest.preorder, restaurant.menu, parties, now, id) },
       "waiting",
     );
-    if (result.ok) return json({ party: result.party });
+    if (result.ok) {
+      // Sent once the host already has their answer, so a slow or broken push can't hold them up.
+      const number = restaurant.tables.find((t) => t.id === tableId)?.number ?? null;
+      afterResponse(() => sendTableReady({ slug, partyId: id, restaurantName: restaurant.name, tableNumber: number }));
+      return json({ party: result.party });
+    }
     // Give the table back, unless this party did get notified for it (a second host tab
     // notifying the same party at the same moment must not undo the first one's hold).
     if (tableId) {

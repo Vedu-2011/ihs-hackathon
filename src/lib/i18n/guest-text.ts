@@ -57,6 +57,28 @@ const en = {
     keepOpen: "Keep this page open. It updates automatically.",
   },
 
+  alert: {
+    title: "Get an alert when it's your turn",
+    body: "It reaches you with your phone locked.",
+    button: "Alert me when my table is ready",
+    turningOn: "Turning on…",
+    onTitle: "Alert is on",
+    onBody: "You can lock your phone. We'll send an alert when your table is ready.",
+    iphoneIntro: "On iPhone and iPad this only works from the Home Screen, so add this page there first:",
+    iphoneSteps: [
+      "In Safari, tap Share. It may be under the ••• button.",
+      "Tap “Add to Home Screen”, then “Add”.",
+      "Open the new icon and tap “Alert me when my table is ready” there.",
+    ],
+    iphoneElse: "Rather not? Keep this page open with your sound on, and it will chime.",
+    denied: "Alerts are blocked for this site. Keep this page open with your sound on, and it will chime.",
+    unsupported: "This browser can't send alerts. Keep this page open with your sound on, and it will chime.",
+    failed: "We couldn't turn on the alert. Try again, or keep this page open and it will chime.",
+    // The alert itself, on the lock screen.
+    push: (restaurant: string, table: number | null) =>
+      `${restaurant}${table === null ? "" : ` · Table ${table}`}. Please head to the host stand.`,
+  },
+
   leave: {
     button: "I can't wait anymore",
     title: "Leave the line?",
@@ -198,6 +220,27 @@ const es: GuestText = {
     next: "¡Sigues tú!",
     frontOfLine: "Frente de la fila",
     keepOpen: "Deja esta página abierta. Se actualiza sola.",
+  },
+
+  alert: {
+    title: "Recibe un aviso cuando sea tu turno",
+    body: "Te llega aunque el teléfono esté bloqueado.",
+    button: "Avísame cuando mi mesa esté lista",
+    turningOn: "Activando…",
+    onTitle: "Aviso activado",
+    onBody: "Puedes bloquear el teléfono. Te avisaremos cuando tu mesa esté lista.",
+    iphoneIntro: "En iPhone y iPad solo funciona desde la pantalla de inicio, así que primero agrega esta página ahí:",
+    iphoneSteps: [
+      "En Safari, toca Compartir. Puede estar en el botón •••.",
+      "Toca “Agregar a Inicio” y luego “Agregar”.",
+      "Abre el nuevo ícono y toca ahí “Avísame cuando mi mesa esté lista”.",
+    ],
+    iphoneElse: "¿Prefieres no hacerlo? Deja esta página abierta con el sonido activado y sonará.",
+    denied: "Los avisos están bloqueados para este sitio. Deja esta página abierta con el sonido activado y sonará.",
+    unsupported: "Este navegador no puede enviar avisos. Deja esta página abierta con el sonido activado y sonará.",
+    failed: "No pudimos activar el aviso. Inténtalo de nuevo o deja esta página abierta y sonará.",
+    push: (restaurant, table) =>
+      `${restaurant}${table === null ? "" : ` · Mesa ${table}`}. Acércate a la recepción, por favor.`,
   },
 
   leave: {
