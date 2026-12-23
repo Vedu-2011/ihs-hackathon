@@ -69,7 +69,8 @@ describe("restaurant store", () => {
   });
 
   it("starts a new restaurant with every table free (the demo keeps its busy floor)", async () => {
-    const r = (await mod.getRestaurant("blue-door"))!;
+    await mod.createRestaurant(record("fresh-floor"));
+    const r = (await mod.getRestaurant("fresh-floor"))!;
     expect(Object.values(await store.getTableStates(r)).map((t) => t.status)).toEqual(["available"]);
     expect((await store.getTableStates(DEMO_RESTAURANT)).T6.status).toBe("cleaning");
   });
