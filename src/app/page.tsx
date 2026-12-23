@@ -29,8 +29,9 @@ export default function Home() {
         <div className="relative z-10 mt-7 flex flex-col gap-3 lg:mt-10">
           <SampleLineButton />
           <p className="text-muted-foreground">
-            Sample restaurant. No sign-up.{" "}
-            <Link href="/start" className={cn(textLink, "inline-block py-1 text-navy")}>
+            Sample restaurant. No sign-up.
+            {/* Its own line, so it never runs under the room map on a laptop. */}
+            <Link href="/start" className={cn(textLink, "block w-fit py-1 text-navy")}>
               Or open a line for your own restaurant
             </Link>
           </p>

@@ -23,7 +23,8 @@ test("a guest joins, orders, is called and is seated in Spanish; another leaves"
   const phone = await browser.newContext({ locale: "es-US", viewport: info.project.use.viewport });
   const guest = await phone.newPage();
   await guest.goto(`/r/${spot.slug}/join`);
-  await expect(guest.getByText(/^Espera: /)).toBeVisible({ timeout: 10_000 });
+  // A new restaurant is empty, so the page says a table is free.
+  await expect(guest.getByText("Hay una mesa libre ahora")).toBeVisible({ timeout: 10_000 });
   await expect(guest).toHaveTitle(/Únete a la fila|Unirse a la fila/);
   await expectSpanish(guest, own);
   await shot(guest, "1-join");
