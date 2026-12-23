@@ -92,3 +92,14 @@ Dec 23, 2026, production build on a MacBook, in-memory store, Playwright's own C
 alert on, closed the page, notified the party from the host API. The notification appeared 0.6 s after the tap,
 while no LineLess page was open (one run). Turning the alert on took 31 s in that run, because Chrome's first
 sign-up with Google's push service failed and Chrome retried by itself. **Not tested yet: real iPhones and Android phones.**
+
+## v2 — trying to break it (Dec 23, 2026, branch v2-guest)
+
+- **Checked:** 50 made-up restaurants and 400 simulated guests at once, locally. Nothing crossed over.
+- **PIN guesses.** Before: a staff tablet could sign in again and get 10 new guesses at the owner PIN.
+  After: 10 per 15 minutes, however often it signs in. A signed-in tablet's own PIN never locks.
+- **Joining in a loop.** Before: no limit. After: 60 joins per restaurant and Wi-Fi in 15 minutes. English and Spanish.
+- **Names.** Before: a name could be invisible or flip the text next to it. After: refused or cleaned.
+- **Tables.** Before: a table held for a guest who left couldn't be removed, and a guest told a table that was
+  removed at that moment couldn't be seated. After: both work.
+- What was run, the counts and what wasn't tested: `docs/TESTING.md`.

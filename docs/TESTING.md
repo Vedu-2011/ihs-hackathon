@@ -1,0 +1,68 @@
+# What was tested, and what wasn't
+
+Dec 23, 2026, branch `v2-guest`. Everything ran on one MacBook against a **local** server or the route handlers
+themselves, with the in-memory store. The live site and the live database were never touched.
+
+## Simulated load: 50 restaurants at once
+
+The guests are a script, not people, and the server is one local process. This checks that restaurants never mix.
+It says nothing about how many real guests the live site can take.
+
+Every made-up restaurant puts its own marker in its name, menu and guests' names. Every answer is searched for any
+other restaurant's marker, for PIN hashes and for push addresses.
+
+| | Over HTTP, production build | Route handlers, push service faked |
+| --- | --- | --- |
+| Restaurants / guests | 50 / 400 | 50 / 400 |
+| Requests, every answer searched | 22,950 | not counted here |
+| Wrong-restaurant PIN tries | 600 | 300 |
+| Guests opened through another restaurant | 19,600 | same checks |
+| Host or guest actions on another restaurant's party | 450 | same checks |
+| Pages searched | 70 | none |
+| Alerts sent | none | 50, each to the right phone with the right restaurant |
+| **Things that crossed over** | **0** | **0** |
+
+Most requests in flight at one moment: 400. To make sure the test can fail, I broke the restaurant check on
+purpose once: the test caught it.
+
+## Attacks and odd moments
+
+`src/lib/break-it.test.ts` (route handlers) and `e2e/break-it.spec.ts` (browser, 375 and 1440 px).
+
+| What was tried | What happens |
+| --- | --- |
+| Guessing PINs in a loop, one at a time or 40 at once | 10 are checked, the rest get "wait 15 minutes" |
+| A staff tablet guessing the owner PIN, signing in again for more tries | **Was a hole. Fixed**: 10 tries, however often it signs in |
+| 30 requests at once from a signed-in tablet with the right PIN | **Was wrongly locked out. Fixed** |
+| One phone joining in a loop | **Had no limit. Fixed**: 60 joins per restaurant and Wi-Fi in 15 minutes, then "ask the host to add you" |
+| Script tags in restaurant, guest and menu names | Shown as text, never run |
+| Names made of invisible characters, or that flip the text around them | **Were accepted. Fixed**: refused, or cleaned |
+| Names in Spanish, Chinese, Hebrew, Hindi and Persian, and emoji | Kept as typed |
+| Names of a million letters, numbers instead of names, broken JSON | A friendly 400 |
+| Menus of 50,000 items, prices like 1e99, a billion tables | A friendly 400 |
+| Odd ids in links and requests (`__proto__`, `../../queue`, 5,000 letters, emoji) | "Not found", never a crash |
+| Four hosts giving one table to four parties at the same moment | Exactly one party gets it |
+| Double taps on Join, Notify, Seated and Leave | Counted once |
+| Removing a table held for a guest who already left | **Was refused forever. Fixed** |
+| Owner removes a table in the same moment a guest is told to go there | **The guest could never be seated. Fixed**: any free table works |
+| Guest closes the tab, gets called, scans the code again | Finds their own spot, and "Your table is ready!" |
+
+What answers give away: a guest's answers never name another guest. No answer has a PIN hash or a push address.
+Without a PIN, the staff screens' data is only an error message. A new restaurant's PINs are shown once, when it opens.
+
+## Not tested
+
+- **Real load on the live site.** Not tried on purpose.
+- **A real Redis.** None was installed here, so its scripts were read, not run, in this round.
+- **Real phones**, and alerts on real iPhones or Android phones.
+- **Attacks from many addresses at once.** Limits count per address, so a large network of machines gets more
+  tries. A guess is still 1 in about 300,000, because a restaurant has three 6-digit PINs.
+- **Vercel's own handling of the visitor's address**, which the limits rely on.
+- A phone that loses signal right after tapping Join can end up in line twice. The host can remove the extra one.
+
+## Run it again
+
+```bash
+npm test
+npm run build && E2E_PORT=3141 npx playwright test
+```

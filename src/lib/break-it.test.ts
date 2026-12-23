@@ -25,6 +25,7 @@ beforeAll(async () => {
     ["tables", import("@/app/api/r/[slug]/tables/route")],
     ["settings", import("@/app/api/r/[slug]/settings/route")],
     ["insights", import("@/app/api/r/[slug]/insights/route")],
+    ["wait", import("@/app/api/r/[slug]/wait/route")],
     ["walk-ins", import("@/app/api/r/[slug]/walk-ins/route")],
     ["join", import("@/app/api/r/[slug]/parties/route")],
     ["party", import("@/app/api/r/[slug]/parties/[id]/route")],
@@ -280,6 +281,33 @@ describe("a table the owner removes", () => {
       ]);
       const seated = await call("POST seat", spot.slug, { id: guest.id, pin: spot.pins.host });
       expect(seated.status).toBe(200);
+    }
+  });
+});
+
+describe("what an answer gives away inside one restaurant", () => {
+  it("a guest's answers never name another guest, and no answer carries a PIN hash", async () => {
+    const spot = await open();
+    const [ana] = [await join(spot.slug, "Anaq"), await join(spot.slug, "Benq")];
+    const text = async (response: Response) => (await response.text()) + (response.headers.get("set-cookie") ?? "");
+    const guest = [
+      await text(await call("GET party", spot.slug, { id: ana.id })),
+      await text(await call("POST preorder", spot.slug, { id: ana.id, body: { items: [] } })),
+      await text(await call("GET wait", spot.slug)),
+      await text(await call("POST join", spot.slug, { body: { name: "Cyq", size: 2 } })),
+      await text(await call("POST leave", spot.slug, { id: ana.id })),
+    ];
+    for (const answer of guest) expect(answer).not.toContain("Benq");
+    const staff = await Promise.all(["session", "queue", "tables", "insights", "settings"].map(async (r) => text(await call(`GET ${r}`, spot.slug, { pin: spot.pins.owner }))));
+    for (const answer of [...guest, ...staff]) {
+      expect(answer).not.toMatch(/scrypt|endpoint|p256dh/);
+      for (const pin of Object.values(spot.pins)) expect(answer).not.toMatch(new RegExp(`(?<!\\d)${pin}(?!\\d)`));
+    }
+    // Without a PIN, the staff screens' data says nothing at all.
+    for (const route of ["queue", "tables", "insights", "settings"]) {
+      const response = await call(`GET ${route}`, spot.slug);
+      expect(response.status).toBe(401);
+      expect(Object.keys(await response.json())).toEqual(["error"]);
     }
   });
 });
