@@ -28,6 +28,29 @@ down the PINs, a 19-letter name, 3 table taps and 2 menu items. It is an estimat
 real owner. Rerun with `npm run build && HUMAN_PACE=1 npx playwright test human-pace`.
 Measured Dec 22, 2026, production build, in-memory store, on a MacBook Pro.
 
+## v2 B: a table map you can drag guests onto (Dec 23, 2026, branch v2-app)
+
+Before: the host saw tables as a plain strip and seated people from a menu.
+After: the host sees the room.
+
+- **Live room.** Every table stands where it really is, with chairs, its number and its state in color
+  and in words: Free, Seated, Cleaning or "Held: name". It updates with the same 2-second refresh as before.
+- **Seat by drag.** Drag a party from the list onto a free table. The app asks "Seat them now" or "Tell
+  them it's ready and hold it", because a message to a guest can't be taken back. A party that was
+  already told to come is seated right away. Tables that don't fit fade, and a wrong drop says why.
+- **Or without dragging.** Tap the party, then the table. On a keyboard, Enter on a party jumps to the
+  best free table, Enter puts them there, Escape goes back.
+- **Shape your room** (host or owner PIN). Drag tables on a snap grid, or tap one and use the arrow
+  buttons or an empty spot, or use the arrow keys. Tables can't overlap. "Tidy rows" starts over.
+- **Two hosts at once.** If someone else saved the room first, you choose "Keep my room" or "Use their
+  room". If two hosts drop guests on one table, only the first one gets it.
+- **Tables change?** A new table gets the next open spot, and a removed one disappears from the map.
+- Seating by drag uses the same Seat and Notify checks as the buttons. The server now also remembers
+  which table a party sat at, and refuses to seat a party somewhere other than the table they were told.
+- "Table N is ready" suggestions now sit under the map, and only show when someone in line fits.
+- The host stand's top bar no longer runs off the side of a 375 px phone.
+- No new packages. "Reset demo" also puts the demo room back in tidy rows.
+
 ## v2 C1 — guest pages in Spanish (Dec 23, 2026, branch v2-guest)
 
 - **Before:** every guest screen was English only, even on a phone set to Spanish.

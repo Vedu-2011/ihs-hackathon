@@ -7,6 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { usePolling, useReconnecting } from "@/hooks/use-polling";
 import { apiRequest, isConnectionProblem } from "@/lib/client-api";
 import { formatRange } from "@/lib/estimate";
+import type { FloorLayout, Places } from "@/lib/floor";
 import type { LineEntry, TonightStats } from "@/lib/line";
 import { formatAgo, formatWaited, type Party } from "@/lib/party";
 import { ACCESS, type Role } from "@/lib/roles";
@@ -15,15 +16,17 @@ import { formatPrice, preorderToastText, type PreorderSummary } from "@/lib/preo
 import { tableOptionsFor, tableSuggestions, withPick, type TablePicks, type TableView } from "@/lib/tables";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
+import type { SaveRoomResult } from "./floor-editor";
+import { FloorMap } from "./floor-map";
 import { HostGate, pinHeaders, SignedInAs } from "./host-gate";
 import { ReconnectingPill } from "./reconnecting-pill";
 import { TablePicker, type TableChoice } from "./table-picker";
-import { TablesStrip } from "./tables-strip";
+import { TableSuggestions } from "./table-suggestions";
 import { WalkInDialog, type WalkIn } from "./walk-in-dialog";
 
 type HostAction = "notify" | "seat" | "no-show" | "remove";
 type HostEntry = LineEntry & { order: PreorderSummary };
-type QueueData = { parties: HostEntry[]; tables: TableView[]; stats: TonightStats };
+type QueueData = { parties: HostEntry[]; tables: TableView[]; layout: FloorLayout; stats: TonightStats };
 type Toast = { id: number; text: string; tone: "order" | "error" };
 
 const POLL_MS = 2000;
@@ -33,6 +36,10 @@ const NOTIFIED_WARN_MINUTES = 10;
 const PREORDER_HIGHLIGHT_MS = 4000;
 // Error toasts stay a little longer so there's time to read them.
 const ERROR_TOAST_MS = 6000;
+
+// A slow poll that started before a room was saved must not put the old room back on screen.
+const withNewestRoom = (next: QueueData, shown: FloorLayout | undefined): QueueData =>
+  shown && shown.version > next.layout.version ? { ...next, layout: shown } : next;
 
 // The page origin is only known in the browser; null while rendering on the server.
 const subscribeNever = () => () => {};
@@ -158,7 +165,7 @@ function Dashboard({
     if (result.ok) {
       checkForNewPreorders(result.data.parties);
       checkForFreedTables(result.data.tables);
-      setData(result.data);
+      setData((old) => withNewestRoom(result.data, old?.layout));
       setLoadError(null);
       return result.data;
     } else if (result.status === 401 || result.status === 403) {
@@ -207,7 +214,7 @@ function Dashboard({
   }, []);
 
   // `tableId`: the table for this party (Notify holds it; Seat occupies it).
-  async function runAction(partyId: string, action: HostAction, tableId?: string) {
+  async function runAction(partyId: string, action: HostAction, tableId?: string): Promise<boolean> {
     setPending((p) => ({ ...p, [partyId]: action }));
     const result = await apiRequest(`/api/r/${slug}/parties/${partyId}/${action}`, {
       method: "POST",
@@ -221,6 +228,22 @@ function Dashboard({
       delete rest[partyId];
       return rest;
     });
+    return result.ok;
+  }
+
+  // Saves the room map. A conflict means someone else saved first: load theirs, let the host decide.
+  async function saveRoom(version: number, places: Places): Promise<SaveRoomResult> {
+    const result = await apiRequest<{ layout: FloorLayout }>(`/api/r/${slug}/layout`, {
+      method: "POST",
+      headers: { ...pinHeaders(pin), "Content-Type": "application/json" },
+      body: JSON.stringify({ version, places }),
+    });
+    if (result.ok) {
+      setData((old) => old && withNewestRoom({ ...old, layout: result.data.layout }, old.layout));
+      return { ok: true };
+    }
+    const newest = await refresh();
+    return { ok: false, error: result.error, theirs: result.status === 409 && newest ? newest.layout.version : null };
   }
 
   async function resetDemo() {
@@ -246,6 +269,7 @@ function Dashboard({
   const joinUrl = origin ? `${origin}/r/${slug}/join` : null;
   const stats = data?.stats;
   const isOwner = role === "owner";
+  const busyPartyIds = new Set(Object.keys(pending));
   const suggestions = data ? tableSuggestions(data.tables, data.parties, picks) : [];
 
   // Notify / Seated from a party card. A party that already has a table just goes ahead.
@@ -282,13 +306,13 @@ function Dashboard({
       {/* Navy top bar: who/where plus tonight's numbers, readable from the back of a room. */}
       <header className="bg-linear-to-br from-navy to-navy-deep">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pt-6 pb-7 sm:px-6 2xl:max-w-[1600px] 2xl:pt-8 2xl:pb-9">
-          <div className="flex items-end justify-between gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-sm font-semibold tracking-wide text-coral uppercase 2xl:text-base">Host stand</p>
               <h1 className="text-3xl font-extrabold text-surface sm:text-4xl 2xl:text-5xl">{restaurantName}</h1>
               <SignedInAs role={role} onSwitch={() => onLock(null)} />
             </div>
-            <div className="flex shrink-0 flex-wrap justify-end gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
                 className="h-11 px-4 text-base"
@@ -335,17 +359,28 @@ function Dashboard({
             {loadError} Retrying automatically…
           </p>
         )}
-
+        {data === null && !loadError && <div className="h-[28rem] animate-pulse rounded-3xl bg-sand-deep" />}
         {data && (
-          <TablesStrip
-            tables={data.tables}
-            parties={data.parties}
-            suggestions={suggestions}
-            fresh={freshTables}
-            busyPartyIds={new Set(Object.keys(pending))}
-            onPick={(tableId, partyId) => setPicks((p) => withPick(p, tableId, partyId))}
-            onNotifyFor={(party, table) => runAction(party.id, "notify", table.id)}
-          />
+          <>
+            <FloorMap
+              tables={data.tables}
+              parties={data.parties}
+              layout={data.layout}
+              fresh={freshTables}
+              busyPartyIds={busyPartyIds}
+              onAction={runAction}
+              onRefused={(why) => showToast(why, "error", ERROR_TOAST_MS)}
+              onSaveRoom={saveRoom}
+            />
+            <TableSuggestions
+              parties={data.parties}
+              suggestions={suggestions}
+              fresh={freshTables}
+              busyPartyIds={busyPartyIds}
+              onPick={(tableId, partyId) => setPicks((p) => withPick(p, tableId, partyId))}
+              onNotifyFor={(party, table) => runAction(party.id, "notify", table.id)}
+            />
+          </>
         )}
 
         <div className="grid gap-6 lg:grid-cols-[1fr_300px] lg:items-start 2xl:grid-cols-[1fr_340px]">

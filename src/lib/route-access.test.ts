@@ -31,6 +31,7 @@ beforeAll(async () => {
     load("tables", import("@/app/api/r/[slug]/tables/route"), "GET"),
     load("table action", import("@/app/api/r/[slug]/tables/[tableId]/route"), "POST"),
     load("queue", import("@/app/api/r/[slug]/queue/route"), "GET"),
+    load("layout", import("@/app/api/r/[slug]/layout/route"), "POST"),
     load("notify", import("@/app/api/r/[slug]/parties/[id]/notify/route"), "POST"),
     load("seat", import("@/app/api/r/[slug]/parties/[id]/seat/route"), "POST"),
     load("remove", import("@/app/api/r/[slug]/parties/[id]/remove/route"), "POST"),
@@ -90,6 +91,7 @@ const PROTECTED: Route[] = [
   { name: "tables", allowed: ALL, call: (c) => call("tables", c, "/tables", {}) },
   { name: "table action", allowed: ALL, call: (c) => call("table action", c, "/tables/T6", { tableId: "T6" }, { action: "clean" }) },
   { name: "queue", allowed: HOST_UP, call: (c) => call("queue", c, "/queue", {}) },
+  { name: "layout", allowed: HOST_UP, call: (c) => call("layout", c, "/layout", {}, { version: 0, places: {} }) },
   {
     name: "notify",
     allowed: HOST_UP,
