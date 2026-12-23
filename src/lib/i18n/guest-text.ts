@@ -65,11 +65,11 @@ const en = {
 
   alert: {
     title: "Get an alert when it's your turn",
-    body: "It reaches you with your phone locked.",
+    body: "It can reach you with this page closed.",
     button: "Alert me when my table is ready",
     turningOn: "Turning on…",
     onTitle: "Alert is on",
-    onBody: "You can lock your phone. We'll send an alert when your table is ready.",
+    onBody: "We'll send one when your table is ready, even with this page closed. Alerts aren't tested on real phones yet, so look back here now and then.",
     iphoneIntro: "On iPhone and iPad this only works from the Home Screen, so add this page there first:",
     iphoneSteps: [
       "In Safari, tap Share. It may be under the ••• button.",
@@ -80,7 +80,7 @@ const en = {
     denied: "Alerts are blocked for this site. Keep this page open with your sound on, and it will chime.",
     unsupported: "This browser can't send alerts. Keep this page open with your sound on, and it will chime.",
     failed: "We couldn't turn on the alert. Try again, or keep this page open and it will chime.",
-    // The alert itself, on the lock screen.
+    // The alert itself.
     push: (restaurant: string, table: number | null) =>
       `${restaurant}${table === null ? "" : ` · Table ${table}`}. Please head to the host stand.`,
   },
@@ -238,11 +238,11 @@ const es: GuestText = {
 
   alert: {
     title: "Recibe un aviso cuando sea tu turno",
-    body: "Te llega aunque el teléfono esté bloqueado.",
+    body: "Puede llegarte con esta página cerrada.",
     button: "Avísame cuando mi mesa esté lista",
     turningOn: "Activando…",
     onTitle: "Aviso activado",
-    onBody: "Puedes bloquear el teléfono. Te avisaremos cuando tu mesa esté lista.",
+    onBody: "Te avisaremos cuando tu mesa esté lista, aunque cierres esta página. Los avisos aún no se han probado en teléfonos reales, así que vuelve a mirar aquí de vez en cuando.",
     iphoneIntro: "En iPhone y iPad solo funciona desde la pantalla de inicio, así que primero agrega esta página ahí:",
     iphoneSteps: [
       "En Safari, toca Compartir. Puede estar en el botón •••.",

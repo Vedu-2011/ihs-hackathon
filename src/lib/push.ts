@@ -1,4 +1,4 @@
-// SERVER ONLY: the "table ready" alert that reaches a locked phone (Web Push).
+// SERVER ONLY: the "table ready" alert that arrives with the page closed (Web Push).
 // Off unless both VAPID keys are set; the app then works exactly as it did without alerts.
 
 import { createECDH } from "node:crypto";

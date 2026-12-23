@@ -61,7 +61,7 @@ It didn't place. My next hackathon started and I left it there.
 | **Who can use it** | One made-up restaurant | Any restaurant: name, tables, short menu, its own PINs and a QR sign to print |
 | **Seating guests** | Take the suggested table, or pick from a list | Drag the party onto a map of the room, or tap, or use the keyboard |
 | **Guest's language** | English | English or Spanish, picked from the phone's settings |
-| **"Your table is ready"** | A chime, if the page is still open | An alert that arrives with the page closed |
+| **"Your table is ready"** | A chime, if the page is still open | An alert that arrives with the page closed (tested on a Mac, not on a phone yet) |
 | **Trying it out** | Type a name first | One tap on the home page, and a new look on every screen |
 | **Automated tests** | 200 | 431, plus browser tests at phone and laptop size |
 
@@ -93,8 +93,8 @@ Next.js and TypeScript on Vercel, with Upstash Redis for the shared state. The g
 The hard part, in November and again now, was two people acting at the same moment. Every change to a table or a party checks that nobody else changed
 it first. If somebody did, the change is tried again on the new state or refused with a plain message.
 
-PINs are stored only as salted hashes. The alert uses the phone's own notifications, so there is no text message to pay
-for, and the phone's push address is deleted when the alert is sent.
+PINs are stored only as salted hashes. The alert uses the browser's own notifications, so there is no text message to pay
+for, and the guest's push address is deleted when the alert is sent.
 
 ### What I learned
 

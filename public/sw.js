@@ -1,4 +1,4 @@
-// Shows the "table ready" alert, even with the page closed or the phone locked.
+// Shows the "table ready" alert, even with the page closed. Not tested on a real phone yet.
 // It does nothing else: no caching, no offline pages.
 
 self.addEventListener("install", () => self.skipWaiting());

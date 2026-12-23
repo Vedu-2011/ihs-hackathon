@@ -11,7 +11,7 @@ in between.
 | Who can use it | One made-up restaurant | Any restaurant can open its own line at `/start` |
 | Seating guests | Take the suggested table, or pick from a list | Drag the party onto a map of the room, or tap, or use the keyboard |
 | Guest's language | English only | English or Spanish, picked from the phone |
-| "Table ready" | A chime, only while the page is open | An alert that arrives with the page closed |
+| "Table ready" | A chime, only while the page is open | An alert that arrives with the page closed (tested on a Mac, not on a phone yet) |
 | Trying it out | Type a name first | One tap on the home page |
 | Staff PINs | One set, for the demo | Three per restaurant, stored scrambled, with a limit on wrong tries |
 | Automated tests | 200 | 431, plus browser tests at phone and laptop size |
@@ -70,7 +70,7 @@ to write down the PINs, with a 25-character name, 3 table taps and 2 menu items.
 ## 4. "Your table is ready" reaches a closed page
 
 - **The alert.** Before: the guest had to keep the page open to hear a chime. After: one tap on "Alert me when my table
-  is ready", and the alert comes through the phone's own notifications. [`86fe350`](https://github.com/Vedu-2011/ihs-hackathon/commit/86fe350) [`571d3fa`](https://github.com/Vedu-2011/ihs-hackathon/commit/571d3fa)
+  is ready", and the alert comes through the browser's own notifications. [`86fe350`](https://github.com/Vedu-2011/ihs-hackathon/commit/86fe350) [`571d3fa`](https://github.com/Vedu-2011/ihs-hackathon/commit/571d3fa)
 - **iPhone.** Apple only allows this after the page is added to the Home Screen. Safari guests see the three steps, and
   the page says why. If alerts are blocked, the page says so and still chimes while it is open. [`571d3fa`](https://github.com/Vedu-2011/ihs-hackathon/commit/571d3fa)
 - **Privacy.** The phone's push address is kept apart from the party, never appears in an answer from the server, and is

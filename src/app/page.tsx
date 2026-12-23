@@ -48,7 +48,7 @@ export default function Home() {
               Scan the code at the door and type a name. The page shows your number and an honest wait, worked out from
               the free tables and how fast guests are being seated tonight. Order a drink while you wait, in English or Spanish.
             </p>
-            <p className="text-lg leading-relaxed">Turn on the alert and it can reach you with the phone locked. No app to download.</p>
+            <p className="text-lg leading-relaxed">Turn on the alert and it can reach you with the page closed. No app to download.</p>
           </div>
           <Image
             src={guestScreen}
