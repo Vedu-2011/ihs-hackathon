@@ -222,3 +222,19 @@ export function tableOptionsFor(size: number, partyId: string, views: TableView[
     )
     .sort((a, b) => a.seats - size - (b.seats - size) || a.number - b.number);
 }
+
+// Why a party can't be dropped on this table right now, in words for the host; null = they can.
+// Only spares a pointless request: the Seat and Notify routes check all of this again.
+export function whyNotHere(party: Party, table: TableView, views: TableView[]): string | null {
+  if (party.tableId && party.tableId !== table.id) {
+    const told = views.find((t) => t.id === party.tableId);
+    return told ? `${party.name} was already told Table ${told.number}.` : `${party.name} already has a table.`;
+  }
+  if (table.status === "occupied") return `Table ${table.number} is taken.`;
+  if (table.status === "cleaning") return `Table ${table.number} is still being cleaned.`;
+  if (table.reservedFor && table.reservedFor.partyId !== party.id) {
+    return `Table ${table.number} is held for ${table.reservedFor.name}.`;
+  }
+  if (party.size > table.seats) return `Table ${table.number} seats ${table.seats}, too small for a party of ${party.size}.`;
+  return null;
+}
