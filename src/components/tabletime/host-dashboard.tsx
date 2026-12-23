@@ -272,11 +272,13 @@ function Dashboard({
   const busyPartyIds = new Set(Object.keys(pending));
   const suggestions = data ? tableSuggestions(data.tables, data.parties, picks) : [];
 
-  // Notify / Seated from a party card. A party that already has a table just goes ahead.
+  // Notify / Seated from a party card. A party that already has a table just goes ahead (unless the
+  // owner has removed that table since: then the host picks another).
   // Plain Notify uses the party's table suggestion when there is one; otherwise (and for
   // Seated without a table) the host picks in "Which table?", best fit pre-selected.
   function requestAction(party: HostEntry, action: HostAction) {
-    if ((action !== "notify" && action !== "seat") || party.tableId || !data) {
+    const hasTable = data?.tables.some((t) => t.id === party.tableId);
+    if ((action !== "notify" && action !== "seat") || hasTable || !data) {
       void runAction(party.id, action);
       return;
     }

@@ -72,6 +72,10 @@ async function join(slug: string, name = "Ana", size = 2): Promise<Party> {
   return (await response.json()).party;
 }
 const tablesOf = async (spot: Spot): Promise<TableView[]> => (await (await call("GET tables", spot.slug, { pin: spot.pins.staff })).json()).tables;
+async function savedTables(slug: string) {
+  const [{ getTableStates }, { getRestaurant }] = await Promise.all([import("./store"), import("./restaurant-store")]);
+  return { readTables: Object.keys(await getTableStates((await getRestaurant(slug))!)) };
+}
 const wrongFor = (spot: Spot) => ["111111", "222222", "333333", "444444"].find((pin) => !Object.values(spot.pins).includes(pin))!;
 const cookieOf = (response: Response) => response.headers.get("set-cookie")?.split(";")[0] ?? "";
 
@@ -100,6 +104,26 @@ describe("PIN guessing", () => {
     expect((await call("GET insights", spot.slug, { pin: spot.pins.staff, ip, cookie: edited })).status).toBe(403);
   });
 
+  it("an owner cookie left on a shared tablet can't be used to find the owner PIN", async () => {
+    const spot = await open();
+    const ip = freshIp();
+    const cookie = cookieOf(await call("GET session", spot.slug, { pin: spot.pins.owner, ip }));
+    const wrong = wrongFor(spot);
+    for (let i = 0; i < 12; i++) await call("GET insights", spot.slug, { pin: wrong, ip, cookie });
+    // The right PIN has to look exactly like a wrong one by now.
+    expect((await call("GET insights", spot.slug, { pin: spot.pins.owner, ip, cookie })).status).toBe(429);
+    // Other devices still work.
+    expect((await call("GET insights", spot.slug, { pin: spot.pins.owner, ip })).status).toBe(200);
+  });
+
+  it("a host tablet where the owner signs in properly doesn't use up its tries", async () => {
+    const spot = await open();
+    const ip = freshIp();
+    const cookie = cookieOf(await call("GET session", spot.slug, { pin: spot.pins.host, ip }));
+    for (let i = 0; i < 12; i++) expect((await call("GET insights", spot.slug, { pin: spot.pins.owner, ip, cookie })).status).toBe(200);
+    expect((await call("GET queue", spot.slug, { pin: spot.pins.host, ip, cookie })).status).toBe(200);
+  });
+
   it("a signed-in device sending 30 requests at once is never told 'too many wrong PINs'", async () => {
     const spot = await open();
     const ip = freshIp();
@@ -123,6 +147,13 @@ describe("a flood of joins", () => {
 });
 
 describe("odd names", () => {
+  it("hidden tag characters can't make two names look the same, and flag emoji survive", async () => {
+    const spot = await open();
+    expect((await join(spot.slug, "Ana\u{e0041}\u034f\u180e")).name).toBe("Ana");
+    const wales = "\u{1f3f4}\u{e0067}\u{e0062}\u{e0077}\u{e006c}\u{e0073}\u{e007f} Lee";
+    expect((await join(spot.slug, wales)).name).toBe(wales);
+  });
+
   const INVISIBLE = ["\u200b\u200b", "\u2060", "\ufeff", "\u202e\u202d", "\u0000\u0007", "\u00ad", "\u3164", "\u200d"];
   it.each(INVISIBLE)("an invisible name (%j) is refused for guests, walk-ins and restaurants", async (name) => {
     const spot = await open();
@@ -190,6 +221,16 @@ describe("odd ids", () => {
     expect((await tablesOf(spot))[0]).toMatchObject({ status: "available", reservedFor: null });
   });
 
+  it("a flood of notifies for made-up parties never blocks the real one", async () => {
+    const spot = await open();
+    const guest = await join(spot.slug);
+    const notify = (id: string) => call("POST notify", spot.slug, { id, pin: spot.pins.host, body: { tableId: "T1" } });
+    const ghosts = Array.from({ length: 5 }, (_, i) => notify(`ghost${i}`));
+    const [real, ...rest] = await Promise.all([notify(guest.id), ...ghosts]);
+    expect(real.status).toBe(200);
+    expect(rest.map((r) => r.status)).toEqual(Array(5).fill(404));
+  });
+
   it("an odd restaurant or table id is a 404 too", async () => {
     for (const slug of [...IDS.filter((id) => id !== "demo" && id !== "null" && id !== "undefined"), "DEMO", "demo ", "a--b", "-a"]) {
       expect((await call("GET party", slug, { id: "x" })).status).toBe(404);
@@ -252,6 +293,21 @@ describe("a table the owner removes", () => {
     expect((await (await call("GET settings", spot.slug, { pin: spot.pins.owner })).json()).minimums[4]).toBe(0);
     expect((await call("POST settings", spot.slug, { pin: spot.pins.owner, body: noFour })).status).toBe(200);
     expect(await tablesOf(spot)).toHaveLength(1);
+    // Nothing is left behind for the removed table.
+    const { readTables } = await savedTables(spot.slug);
+    expect(readTables).not.toContain(table.id);
+  });
+
+  it("a table a held party sat down at while the owner was saving still counts as taken", async () => {
+    const { busyTableIds } = await import("./tables");
+    const spot = await open();
+    const guest = await join(spot.slug);
+    const now = new Date().toISOString();
+    // The floor was read just before they sat down, the party just after.
+    const before = { T1: { status: "available" as const, partyId: null, since: now, heldFor: guest.id, heldAt: now } };
+    const seated: Party = { ...guest, status: "seated", tableId: "T1", seatedAt: now };
+    expect([...busyTableIds(before, [seated], now)]).toEqual(["T1"]);
+    expect([...busyTableIds(before, [{ ...seated, tableId: "T2" }], now)]).toEqual([]);
   });
 
   it("a party told a table that vanished in the same moment can still be seated", async () => {

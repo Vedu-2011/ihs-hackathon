@@ -137,3 +137,18 @@ test("odd links show a friendly page, not a crash", async ({ page, request }) =>
     }
   }
 });
+
+test("a party whose table was removed: the host gets to pick another one", async ({ page, request }) => {
+  const spot = await open(request, "Gone Table Grill");
+  const { party } = await (await request.post(`/api/r/${spot.slug}/parties`, { data: { name: "Dee", size: 2 } })).json();
+  await request.post(`/api/r/${spot.slug}/parties/${party.id}/notify`, { headers: { "x-host-pin": spot.pins.host }, data: { tableId: "T3" } });
+  // Stands in for a settings save in that same moment: the host's screen no longer has Table 3.
+  await page.route("**/queue", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    await route.fulfill({ response, json: data.tables ? { ...data, tables: data.tables.filter((t: { id: string }) => t.id !== "T3") } : data });
+  });
+  await hostScreen(page, spot);
+  await page.getByLabel("Parties in line").getByRole("button", { name: "Seated" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Table 1");
+});

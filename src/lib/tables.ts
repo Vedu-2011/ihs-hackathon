@@ -136,9 +136,13 @@ export function waitingIds(parties: Party[]): Set<string> {
 // party who cancelled doesn't count, so the owner can still remove that table.
 export function busyTableIds(states: TableStates, parties: Party[], now: string): Set<string> {
   const waiting = waitingIds(parties);
+  // They sat down between the floor being read and the parties being read.
+  const justSat = (id: string, holder: string) =>
+    parties.some((p) => p.id === holder && p.status === "seated" && p.tableId === id);
   const busy = Object.entries(states).filter(
     ([id, state]) =>
-      state.status === "occupied" || liveHolder(state, "", notifiedFor(id, parties), waiting, now) !== null,
+      state.status === "occupied" ||
+      (state.heldFor && justSat(id, state.heldFor)) || liveHolder(state, "", notifiedFor(id, parties), waiting, now) !== null,
   );
   return new Set(busy.map(([id]) => id));
 }

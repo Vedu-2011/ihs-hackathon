@@ -33,8 +33,9 @@ purpose once: the test caught it.
 | --- | --- |
 | Guessing PINs in a loop, one at a time or 40 at once | 10 are checked, the rest get "wait 15 minutes" |
 | A staff tablet guessing the owner PIN, signing in again for more tries | **Was a hole. Fixed**: 10 tries, however often it signs in |
+| Using an owner's sign-in left on a shared tablet to find the owner PIN | Closed too: after 10 wrong PINs that sign-in stops answering. A reviewer found this in my first fix |
 | 30 requests at once from a signed-in tablet with the right PIN | **Was wrongly locked out. Fixed** |
-| One phone joining in a loop | **Had no limit. Fixed**: 60 joins per restaurant and Wi-Fi in 15 minutes, then "ask the host to add you" |
+| One phone joining in a loop | **Had no limit. Fixed**: 60 joins per restaurant and Wi-Fi in 15 minutes, then "ask the host to add you" (300 on the demo) |
 | Script tags in restaurant, guest and menu names | Shown as text, never run |
 | Names made of invisible characters, or that flip the text around them | **Were accepted. Fixed**: refused, or cleaned |
 | Names in Spanish, Chinese, Hebrew, Hindi and Persian, and emoji | Kept as typed |
@@ -56,7 +57,8 @@ Without a PIN, the staff screens' data is only an error message. A new restauran
 - **A real Redis.** None was installed here, so its scripts were read, not run, in this round.
 - **Real phones**, and alerts on real iPhones or Android phones.
 - **Attacks from many addresses at once.** Limits count per address, so a large network of machines gets more
-  tries. A guess is still 1 in about 300,000, because a restaurant has three 6-digit PINs.
+  tries. A blind guess is right about 1 time in 333,000 (three 6-digit PINs). A tablet that is signed in can get
+  10 tries as itself and 10 more as a stranger every 15 minutes.
 - **Vercel's own handling of the visitor's address**, which the limits rely on.
 - A phone that loses signal right after tapping Join can end up in line twice. The host can remove the extra one.
 
