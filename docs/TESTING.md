@@ -60,7 +60,15 @@ Without a PIN, the staff screens' data is only an error message. A new restauran
   tries. A blind guess is right about 1 time in 333,000 (three 6-digit PINs). A tablet that is signed in can get
   10 tries as itself and 10 more as a stranger every 15 minutes.
 - **Vercel's own handling of the visitor's address**, which the limits rely on.
+- **Known small gaps, not fixed:** hidden characters placed right after a black flag emoji are kept. If the owner
+  removes a free table in the same instant a host seats someone there, the table can vanish from the map while the
+  party stays seated. Ten wrong PINs on one signed-in tablet lock that tablet for up to 15 minutes.
 - A phone that loses signal right after tapping Join can end up in line twice. The host can remove the extra one.
+
+## Results of the last full run
+
+Unit and route tests: 399 passed. Browser tests at 375 and 1440 px, old demo flow included: 45 passed, 3 skipped
+(the person's-pace timing twice, and the 50-restaurant run at the second screen size).
 
 ## Run it again
 
