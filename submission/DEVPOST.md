@@ -104,8 +104,8 @@ screens were wrong in ways one restaurant could never show.
 
 ### Honest limits
 
-- **No real restaurant has used it yet.** Every restaurant and guest in my tests was made up.
-- **38 seconds is an estimate.** It is a script typing 5 keys a second with time added to read each screen and write down the PINs. It is the middle of six runs, which took 38.0 to 39.4 seconds. I have not timed an owner.
+- **No real restaurant has used it yet.** Every restaurant and guest in my tests was made up, so I don't know yet how close the wait times are on a real night.
+- **38 seconds is an estimate.** It is a script. About 37 of the 38 seconds are typing speed and pauses I set: 5 keys a second, 3 seconds to read each screen, 1 second for each of 3 table taps, and 15 seconds to write down the PINs. It used a 25-character name and 2 menu items, so a longer menu takes longer. It is the middle of six runs, which took 38.0 to 39.4 seconds. I have not timed an owner.
 - **On an iPhone, the alert only works after the guest adds the page to the Home Screen.** Apple requires it. The page shows the steps, and it still chimes while it is open. I haven't tested alerts on a real iPhone or Android phone. [[ALERTS LIVE?]]
 - **The Spanish is machine-translated** and no Spanish speaker has checked it. Host, staff and owner screens are in English only.
 - **I haven't tested heavy traffic on the live site.** The 50-restaurant test ran on my own computer with data kept in memory, not on the live database.
