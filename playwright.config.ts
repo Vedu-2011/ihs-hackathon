@@ -1,7 +1,10 @@
 import { defineConfig } from "@playwright/test";
+import { generateVAPIDKeys } from "web-push";
 
 // Runs against a production build on port 3140 (or E2E_PORT, for a second worktree) with the in-memory store: Redis env is
 // blanked and the key prefix is set, so these tests can never touch live data.
+// Alerts get throwaway keys, so the tests don't depend on this machine's .env.local.
+const vapid = generateVAPIDKeys();
 const PORT = Number(process.env.E2E_PORT ?? 3140);
 
 export default defineConfig({
@@ -26,6 +29,8 @@ export default defineConfig({
       HOST_PIN: "713206",
       STAFF_PIN: "482915",
       OWNER_PIN: "359148",
+      VAPID_PUBLIC_KEY: vapid.publicKey,
+      VAPID_PRIVATE_KEY: vapid.privateKey,
     },
   },
 });

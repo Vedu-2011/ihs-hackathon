@@ -17,6 +17,7 @@ import { LanguageSwitch, useGuestLanguage } from "./guest-language";
 import { FriendlyMessage, LoadingBlocks } from "./guest-screen";
 import { OrderLines, PreorderPanel } from "./preorder-panel";
 import { ReconnectingPill } from "./reconnecting-pill";
+import { TableAlert, useTableAlert } from "./table-alert";
 
 type StatusData = {
   party: Party;
@@ -34,7 +35,18 @@ const POLL_MS = 2000;
 // After seating, polling stops; keep the food countdown moving with a local clock.
 const FOOD_TICK_MS = 15_000;
 
-export function StatusView({ slug, partyId, menu }: { slug: string; partyId: string; menu: MenuItem[] }) {
+export function StatusView({
+  slug,
+  partyId,
+  menu,
+  pushKey,
+}: {
+  slug: string;
+  partyId: string;
+  menu: MenuItem[];
+  // Public key for "table ready" alerts; null = alerts aren't set up, so they're never offered.
+  pushKey: string | null;
+}) {
   const { language, t } = useGuestLanguage();
   const [data, setData] = useState<StatusData | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -132,7 +144,7 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
     <div className="flex flex-1 flex-col">
       {party.status === "waiting" && (
         <>
-          <WaitingState data={data}>
+          <WaitingState data={data} slug={slug} pushKey={pushKey}>
             <PreorderPanel
               slug={slug}
               partyId={partyId}
@@ -198,8 +210,19 @@ export function StatusView({ slug, partyId, menu }: { slug: string; partyId: str
   );
 }
 
-function WaitingState({ data, children }: { data: StatusData; children: React.ReactNode }) {
+function WaitingState({
+  data,
+  slug,
+  pushKey,
+  children,
+}: {
+  data: StatusData;
+  slug: string;
+  pushKey: string | null;
+  children: React.ReactNode;
+}) {
   const { t } = useGuestLanguage();
+  const alert = useTableAlert(slug, data.party.id, pushKey);
   const { party, position, startPosition, estimate } = data;
   // How far the party has moved from where it started toward #1.
   const progress =
@@ -244,6 +267,8 @@ function WaitingState({ data, children }: { data: StatusData; children: React.Re
         </div>
       </div>
 
+      <TableAlert alert={alert} />
+
       {children}
 
       <div className="w-full rounded-2xl bg-surface px-4 py-3 shadow-soft">
@@ -251,7 +276,8 @@ function WaitingState({ data, children }: { data: StatusData; children: React.Re
         <p className="text-sm text-muted-foreground">{t.partyOf(party.size)}</p>
       </div>
 
-      <p className="text-sm text-muted-foreground">{t.status.keepOpen}</p>
+      {/* With the alert on, they don't have to. */}
+      {alert.state !== "on" && <p className="text-sm text-muted-foreground">{t.status.keepOpen}</p>}
     </div>
   );
 }

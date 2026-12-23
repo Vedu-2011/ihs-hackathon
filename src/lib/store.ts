@@ -3,6 +3,7 @@
 // so local dev works with no setup.
 
 import { Redis } from "@upstash/redis";
+import type { Language } from "./i18n/language";
 import { activeInOrder } from "./line";
 import { isActive, type LeftReason, type Party, type PreorderItem } from "./party";
 import { DEMO_SLUG, type Restaurant } from "./restaurants";
@@ -50,6 +51,9 @@ type Backend = {
   increment(key: string, ttlSeconds: number): Promise<number>;
   count(key: string): Promise<number>;
   decrement(key: string): Promise<void>;
+  // Plain JSON value that expires by itself.
+  setJson(key: string, value: unknown, ttlSeconds: number): Promise<void>;
+  deleteKeys(keys: string[]): Promise<void>;
 };
 
 // Runs atomically inside Redis. Parties are stored as JSON.stringify(party), and reading
@@ -120,6 +124,12 @@ function redisBackend(redis: Redis): Backend {
     count: async (key) => Number((await redis.get<number>(key)) ?? 0),
     decrement: async (key) => {
       await redis.eval<string[], number>(DECREMENT_IF_LIVE, [key], []);
+    },
+    setJson: async (key, value, ttlSeconds) => {
+      await redis.set(key, value, { ex: ttlSeconds });
+    },
+    deleteKeys: async (keys) => {
+      if (keys.length > 0) await redis.del(...keys);
     },
   };
 }
@@ -197,6 +207,13 @@ function memoryBackend(): Backend {
     decrement: async (key) => {
       const counter = liveCounter(key);
       if (counter) data.counters.set(key, { ...counter, n: counter.n - 1 });
+    },
+    // The in-memory store only lives as long as the server, so it skips the expiry.
+    setJson: async (key, value) => {
+      data.json.set(key, JSON.stringify(value));
+    },
+    deleteKeys: async (keys) => {
+      keys.forEach((key) => data.json.delete(key));
     },
   };
 }
@@ -292,6 +309,7 @@ export async function resetRestaurant(slug: string): Promise<number> {
   const store = getBackend();
   const ids = await store.queueIds(slug);
   await store.deleteParties(slug, ids);
+  await dropPushTargets(ids);
   return ids.length;
 }
 
@@ -329,13 +347,13 @@ async function updateParty(
 
 // Only parties still in line can change status. `onlyFrom` narrows that further
 // (e.g. a no-show only makes sense for a party that was notified).
-export function updatePartyStatus(
+export async function updatePartyStatus(
   slug: string,
   id: string,
   change: StatusChange,
   onlyFrom?: "waiting" | "notified",
 ): Promise<UpdateResult> {
-  return updateParty(slug, id, (party, now) => {
+  const result = await updateParty(slug, id, (party, now) => {
     if (!isActive(party)) return "not_in_line";
     if (onlyFrom && party.status !== onlyFrom) return "wrong_status";
 
@@ -357,6 +375,9 @@ export function updatePartyStatus(
     }
     return updated;
   });
+  // Seated, left or removed: there's nothing left to alert them about. (Notify still needs it.)
+  if (result.ok && change.status !== "notified") await dropPushTargets([id]);
+  return result;
 }
 
 // Replaces the party's pre-order (guests can edit it). Only while still waiting:
@@ -367,6 +388,58 @@ export function setPreorder(slug: string, id: string, items: PreorderItem[]): Pr
     if (party.status !== "waiting") return "wrong_status";
     return { ...party, preorder: items, preorderUpdatedAt: now };
   });
+}
+
+// ---- "Table ready" push address ----
+// Kept under its own key, never on the Party: parties go out in API responses, this must not.
+
+export type PushTarget = {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  language: Language;
+};
+
+// Longer than any wait, so an address nobody cleaned up still goes away by itself.
+const PUSH_TARGET_TTL_SECONDS = 12 * 60 * 60;
+const pushKey = (partyId: string) => storeKey("push", partyId);
+
+// Only for a party that is still waiting. It is checked again AFTER saving, so an address can't be
+// left behind when the host seats or notifies them at the same moment.
+export async function savePushTarget(slug: string, id: string, target: PushTarget): Promise<"saved" | UpdateFailure> {
+  const problem = async (): Promise<UpdateFailure | null> => {
+    const party = await getParty(slug, id);
+    if (!party) return "not_found";
+    if (!isActive(party)) return "not_in_line";
+    return party.status === "waiting" ? null : "wrong_status";
+  };
+  const before = await problem();
+  if (before) return before;
+  try {
+    await getBackend().setJson(pushKey(id), target, PUSH_TARGET_TTL_SECONDS);
+  } catch {
+    // A new error on purpose: Upstash's own message repeats the command, address included, into the logs.
+    throw new Error("Couldn't save a push address.");
+  }
+  const after = await problem();
+  if (after) await dropPushTargets([id]);
+  return after ?? "saved";
+}
+
+// Reads the address and deletes it: a party is notified once, so it's used once.
+export async function takePushTarget(id: string): Promise<PushTarget | null> {
+  const target = await getBackend().getJson<PushTarget>(pushKey(id));
+  if (target) await dropPushTargets([id]);
+  return target;
+}
+
+// Never throws: the party was already seated or removed, and a failed cleanup must not turn that
+// into an error for the host. The key expires on its own.
+async function dropPushTargets(ids: string[]): Promise<void> {
+  try {
+    await getBackend().deleteKeys(ids.map(pushKey));
+  } catch (error) {
+    console.error("[LineLess] Couldn't delete a push address:", error);
+  }
 }
 
 // ---- Plain JSON values + counters (used by restaurant-store.ts) ----
