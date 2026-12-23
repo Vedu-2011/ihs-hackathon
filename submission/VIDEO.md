@@ -56,9 +56,9 @@ Lines 11 to 14 start 7.5 seconds earlier, and 17, 18, 20 and 22 come 15 to 21 se
 line, and the last screen says "Know your wait. Right on your phone."
 
 What is real in it: every "Now" clip was filmed again on Dec 23, 2026 with the alert settings missing, like the live site, so no "Alert me" button
-appears. The guest's page stayed open and changed by itself 1.8 seconds after the host's tap (one run, on my own Mac). The app code is `v2`'s, with one
-difference: the home page already has the new words from [IF-ALERTS-OFF.md](IF-ALERTS-OFF.md). **Put those words on the live site before
-uploading this version**, or its home page shot won't match. Everything in the table below about the November pages, the web address, 38 seconds,
+appears. The guest's page stayed open and changed by itself 1.8 seconds after the host's tap (one run, on my own Mac). The app code is `v2`'s, with two
+differences: the home page and the door sign already have the new words from [IF-ALERTS-OFF.md](IF-ALERTS-OFF.md). **Put those words on the live site before
+uploading this version**, or those two shots won't match. Everything in the table below about the November pages, the web address, 38 seconds,
 the 50 rooms and the names is true here too.
 
 ## What is real, and what is not
@@ -119,7 +119,7 @@ node $V/scripts/cut.mjs video $V/out/picture.mp4   # draws it
 bash $V/scripts/sound.sh "" $V/out/lineless-v2-captions.mp4
 ```
 
-The version without alerts, from a built folder that has the new home page words, on a freshly started server with **no** alert settings:
+The version without alerts, from a built folder that has the new home page and door sign words, on a freshly started server with **no** alert settings:
 
 ```
 node $V/scripts/record-off.mjs $V/clips-off        # stops if an "Alert me" button shows up

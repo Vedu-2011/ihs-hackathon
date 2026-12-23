@@ -52,7 +52,7 @@ The repo is public, and the links open while signed out.
 
 ## Before submitting, biggest gain first
 
-1. Add the two alert settings to the live site, or follow [IF-ALERTS-OFF.md](IF-ALERTS-OFF.md), which has every changed line, three cards and a second video ready.
+1. Add the two alert settings to the live site, or follow [IF-ALERTS-OFF.md](IF-ALERTS-OFF.md), which has every changed line, four cards and a second video ready.
 2. Open "Sunny Corner Cafe" on the live site, so the link in the video works. On Dec 23 it said "Restaurant not found".
 3. Watch the video, add your voice if you can ([RECORDING.md](RECORDING.md)), upload it.
 4. Make the Lineage report.

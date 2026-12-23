@@ -1,6 +1,6 @@
 # If alerts stay off (or go on)
 
-On Dec 23, 2026 the live site had no "Alert me" button, because its two alert settings are missing. The page, the write-up, four cards and the
+On Dec 23, 2026 the live site had no "Alert me" button, because its two alert settings are missing. The page, the write-up, the door sign, five cards and the
 first video still talk about the alert. Pick one path. Both end with zero `[[ALERTS LIVE?]]` marks in [DEVPOST.md](DEVPOST.md).
 
 ## Path A: alerts go on
@@ -11,13 +11,16 @@ first video still talk about the alert. Pick one path. Both end with zero `[[ALE
 4. Add to the end of the Execution paragraph that starts "For the alert, a script ran one real push": `Turning the alert on was slower: 31 to 78 seconds in three tries on a Mac.`
    (31 is in `docs/PATCH-NOTES.md` part 4, 61 and 78 are in [VIDEO.md](VIDEO.md).)
 5. Use the 12 cards and thumbnail in [GALLERY.md](GALLERY.md), and the video `lineless-v2-captions.mp4`.
+6. These lines then say something old. Change them to "alerts are on", with the date and what you saw arrive: `docs/RELEASE.md` "Still open" 1, `docs/TESTING.md` "Not tested"
+   (a real push since the Next.js update), CLAIMS.md "On the live site", RUBRIC.md (Progress, Execution and Presentation gaps, and "Before submitting" 1), GALLERY.md
+   "Cards ... mention the alert", and VIDEO.md "Before uploading" 3.
 
 ## Path B: alerts stay off
 
 1. Make the text changes below. This does all of them at once and stops if any old text doesn't match:
    `node ~/Hackathons/_data/lineless/alerts-off/apply.mjs <repo folder>`
-2. The home page change needs a deploy, which means the usual gate and a merge.
-3. **Cards:** leave out `07-alert.jpg`. Take 06, 11 and 12 from `~/Hackathons/_data/lineless/gallery/alerts-off/`. That makes 11 cards and the thumbnail. All captions stay as they are.
+2. The home page and door sign changes need a deploy, which means the usual gate and a merge.
+3. **Cards:** leave out `07-alert.jpg`. Take 06, 08, 11 and 12 from `~/Hackathons/_data/lineless/gallery/alerts-off/`. That makes 11 cards and the thumbnail. All captions stay as they are.
 4. **Video:** upload `lineless-v2-captions-alerts-off.mp4` (2:15), not the first one. The music credit in [VIDEO.md](VIDEO.md) still goes in its description.
 5. **Voice, if recorded:** skip lines 10 and 15, and use 03b, 16b, 19b and 21b ([RECORDING.md](RECORDING.md)).
 
@@ -29,6 +32,7 @@ first video still talk about the alert. Pick one path. Both end with zero `[[ALE
 | 06 | When it's time, the whole screen says so and names the table. | Keep the page open. When it's time, the whole screen says so and names the table. |
 | 06 | Picture with the "Alert me" button | Picture without it, as the live site shows it |
 | 07 | The alert, 0.6 s | Not used |
+| 08 | The sign says: Wait anywhere. We'll update your phone when your table is ready. | The sign says: Keep the page open. It tells you when your table is ready. |
 | 11 | The alert goes out as a web push. | Cut |
 | 12 | Alerts are untested on real phones. Next: try iPhones and Android phones. | The guest's page has to stay open. Next: switch on alerts and try real phones. |
 
@@ -148,7 +152,7 @@ New:
 - **A guest has to keep the page open.** It changes by itself and chimes when the table is ready. I built an alert for a closed page and tested it on a Mac, but it is switched off on the live site.
 ```
 
-**9.** What's next. Delete number 3.
+**9.** What's next, number 3.
 
 Old:
 
@@ -159,6 +163,7 @@ Old:
 New:
 
 ```text
+3. Switch on the alert for a closed page and test it on real iPhones and Android phones.
 ```
 
 ### README: `README.md`
@@ -223,7 +228,23 @@ New:
 Built, but switched off on the live site: an alert that arrives with the page closed (tested on a Mac, not on a phone yet) |
 ```
 
-**14.** Still missing.
+**14.** Heading of part 4, with one new line under it.
+
+Old:
+
+```text
+## 4. "Your table is ready" reaches a closed page
+```
+
+New:
+
+```text
+## 4. An alert for a closed page (built, switched off on the live site)
+
+The live site hides the "Alert me" button, so guests there have to keep the page open. Everything below was tested on my own Mac.
+```
+
+**15.** Still missing.
 
 Old:
 
@@ -240,7 +261,7 @@ New:
 
 ### Home page: `src/app/page.tsx`
 
-**15.** Headline, line 27.
+**16.** Headline, line 27.
 
 Old:
 
@@ -254,7 +275,7 @@ New:
 Right on your phone.
 ```
 
-**16.** Second section, line 51.
+**17.** Second section, line 51.
 
 Old:
 
@@ -266,4 +287,36 @@ New:
 
 ```text
 Keep the page open and it tells you when your table is ready. No app to download.
+```
+
+### Door sign: `src/app/sign/[slug]/page.tsx`
+
+**18.** The line under the QR code.
+
+Old:
+
+```text
+Wait anywhere. We&apos;ll update your phone when your table is ready. No app needed.
+```
+
+New:
+
+```text
+Keep the page open. It tells you when your table is ready. No app needed.
+```
+
+### Release notes: `docs/RELEASE.md`
+
+**19.** The home page no longer says this.
+
+Old:
+
+```text
+button is hidden, but the home page still says "Turn on the alert and it can reach you with the page closed."
+```
+
+New:
+
+```text
+button is hidden.
 ```

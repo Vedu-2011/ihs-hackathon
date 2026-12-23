@@ -74,7 +74,7 @@ Every other line is the same recording. Not decided yet? Record all 26 and eithe
 
 ## For the builder
 
-First move 01.m4a to 22.m4a from Downloads into `~/Hackathons/_data/lineless/video/voice/`.
+First move every recording (01 to 22, plus 03b, 16b, 19b and 21b if recorded) from Downloads into `~/Hackathons/_data/lineless/video/voice/`.
 
 `bash ~/Hackathons/_data/lineless/video/scripts/sound.sh ~/Hackathons/_data/lineless/video/voice ~/Hackathons/_data/lineless/video/out/lineless-v2-voice.mp4`
 
