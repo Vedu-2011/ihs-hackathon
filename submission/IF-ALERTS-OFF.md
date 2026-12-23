@@ -10,7 +10,7 @@ The exact edits for steps 3, 4 and 6, and one command that makes them, are in [A
 1. Add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in Vercel and deploy again (`docs/RELEASE.md`).
 2. On the live site, turn on one alert, close the page, call that party and see it arrive. If it doesn't, use path B.
 3. In DEVPOST.md, delete every ` [[ALERTS LIVE?]]` and the note at the top. Change no other words.
-4. Add to the end of the Execution paragraph that starts "For the alert, a script ran one real push": `Turning the alert on was slower: 31 to 78 seconds in three tries on a Mac.`
+4. Add to the end of the Execution paragraph that starts "For the alert, a script ran one real push": `Turning the alert on was slower: 31 to 78 seconds in three timed tries on a Mac.`
    (31 is in `docs/PATCH-NOTES.md` part 4, 61 and 78 are in [VIDEO.md](VIDEO.md).)
 5. Use the 12 cards and thumbnail in [GALLERY.md](GALLERY.md), and the video `lineless-v2-voice.mp4` (2:38).
 6. These lines then say something old. Change them to "alerts are on", with the date and what you saw arrive: `docs/RELEASE.md` "Still open" 1, `docs/TESTING.md` "Not tested"
@@ -21,6 +21,7 @@ The exact edits for steps 3, 4 and 6, and one command that makes them, are in [A
 
 1. Make the text changes below. This does all of them at once and stops if any old text doesn't match:
    `node ~/Hackathons/_data/lineless/alerts-off/apply.mjs <repo folder>`
+   Run it before writing down that Sunny Corner Cafe is open: change 20 names the cafe, and still says it is not.
 2. The home page and door sign changes need a deploy, which means the usual gate and a merge.
 3. **Cards:** leave out `07-alert.jpg`. Take 06, 08, 11 and 12 from `~/Hackathons/_data/lineless/gallery/alerts-off/`. That makes 11 cards and the thumbnail. All captions stay as they are.
 4. **Video:** upload `lineless-v2-voice-alerts-off.mp4` (2:14), not the first one. The music credit in [VIDEO.md](VIDEO.md) still goes in its description.
@@ -325,18 +326,18 @@ button is hidden.
 
 ### Rubric check: `submission/RUBRIC.md`
 
-**20.** The video without alerts is shorter.
+**20.** The cards and video without alerts don't show the button, and the video is shorter.
 
 Old:
 
 ```text
-The video is cut (2:38, captions and my own voice)
+Two things in them can't be tried on the live site yet: the "Alert me" button and the Sunny Corner Cafe link. The video is cut (2:38, captions and my own voice)
 ```
 
 New:
 
 ```text
-The video is cut (2:14, captions and my own voice)
+One thing in them can't be tried on the live site yet: the Sunny Corner Cafe link. The video is cut (2:14, captions and my own voice)
 ```
 
 **21.** Same, in the table.
@@ -351,4 +352,108 @@ New:
 
 ```text
 Made, 2:14, with my own voice.
+```
+
+**22.** One card is left out.
+
+Old:
+
+```text
+**Evidence.** 12 designed cards
+```
+
+New:
+
+```text
+**Evidence.** 11 designed cards
+```
+
+**23.** "Before submitting" 1.
+
+Old:
+
+```text
+1. Add the two alert settings to the live site, or follow [IF-ALERTS-OFF.md](IF-ALERTS-OFF.md), which has every changed line, four cards and a second video ready.
+```
+
+New:
+
+```text
+1. Put the new home page and door sign words on the live site, before the video goes up.
+```
+
+### Video notes: `submission/VIDEO.md`
+
+**24.** Heading.
+
+Old:
+
+```text
+# Video: before and after, 2:38 (or 2:14 without alerts)
+```
+
+New:
+
+```text
+# Video: before and after, 2:14, without alerts
+```
+
+**25.** The file.
+
+Old:
+
+```text
+- **File:** `lineless-v2-voice.mp4`,
+```
+
+New:
+
+```text
+- **File:** `lineless-v2-voice-alerts-off.mp4`,
+```
+
+**26.** The story.
+
+Old:
+
+```text
+the host drags the party to a
+  table, and the alert arrives.
+```
+
+New:
+
+```text
+the host drags the party to a
+  table, and her open page says it is ready.
+```
+
+**27.** Which one.
+
+Old:
+
+```text
+**Two versions, upload only one.** The first shows the alert. If alerts are still off on the live site, upload
+`lineless-v2-voice-alerts-off.mp4` instead: see "The version without alerts" and "The versions with my voice" below.
+```
+
+New:
+
+```text
+**Two versions, upload only this one.** `lineless-v2-voice.mp4` (2:38) shows the alert, which is switched off on the live site.
+See "The version without alerts" and "The versions with my voice" below.
+```
+
+**28.** "Before uploading" 3.
+
+Old:
+
+```text
+3. Add the two alert settings (`docs/RELEASE.md`). Until then the live site has no "Alert me" button, and shots 10 and 15 show something a judge can't try. If they stay off, use the other version.
+```
+
+New:
+
+```text
+3. Alerts stay off, so put the new home page and door sign words on the live site. This video shows them.
 ```
