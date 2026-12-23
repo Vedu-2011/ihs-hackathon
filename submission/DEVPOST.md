@@ -31,7 +31,7 @@ own line. A script typing at a person's pace did it in **38 seconds**.
 ### Try it
 
 **One tap:** open [getlineless.vercel.app](https://getlineless.vercel.app) and tap **Join the sample line**. You get a place in line
-and a wait at a made-up restaurant. No typing.
+and a wait at a made-up restaurant. No typing. Then tap **Open the host stand**, use the PIN it shows, and call yourself to a table.
 
 **The whole thing:**
 
@@ -40,7 +40,8 @@ and a wait at a made-up restaurant. No typing.
 3. Open the host stand with the host PIN and drag your party onto a free table. Your phone changes within a few seconds.
 
 The old demo still works too: join at [/r/demo/join](https://getlineless.vercel.app/r/demo/join),
-then seat yourself at [/host/demo](https://getlineless.vercel.app/host/demo) with PIN **713206**.
+then seat yourself at [/host/demo](https://getlineless.vercel.app/host/demo) with PIN **713206**. If every table is taken, tap
+"Table 6 is clean" first.
 
 ### Where it was, and why it stopped
 
@@ -62,7 +63,7 @@ It didn't place. My next hackathon started and I left it there.
 | **Guest's language** | English | English or Spanish, picked from the phone's settings |
 | **"Your table is ready"** | A chime, if the page is still open | An alert that arrives with the page closed |
 | **Trying it out** | Type a name first | One tap on the home page, and a new look on every screen |
-| **Automated tests** | 200 | 406, plus browser tests at phone and laptop size |
+| **Automated tests** | 200 | 418, plus browser tests at phone and laptop size |
 
 Each change has a before, an after and its commit in the [patch notes](https://github.com/Vedu-2011/ihs-hackathon/blob/v2/docs/PATCH-NOTES.md).
 
@@ -80,7 +81,7 @@ host stand sends. The notification showed up 0.6 seconds later, in Chromium on a
 
 ### Usefulness: who it helps
 
-- **Guests** don't have to stand at the door guessing. The wait comes from how fast tables have really been turning, and it is shown as a range. Until two parties have been seated, it starts from a 6-minute guess per party.
+- **Guests** don't have to stand at the door guessing. If a table that fits is free, the page says so. If not, the wait comes from how fast the last few parties were seated, shown as a range. It never assumes meals shorter than 30 minutes. Until two parties have been seated, it starts from a 6-minute guess per party.
 - **Hosts** see the line and the room together. A table promised to one party can't be given to another by a late tap.
 - **Owners** see how many parties gave up and an estimate of what that cost. A new restaurant sees "Not enough data yet" until about 10 parties, never made-up numbers.
 
@@ -105,7 +106,7 @@ screens were wrong in ways one restaurant could never show.
 - **38 seconds is an estimate.** It is a script typing 5 keys a second with time added to read each screen and write down the PINs. It is the middle of six runs, which took 38.0 to 39.4 seconds. I have not timed an owner.
 - **On an iPhone, the alert only works after the guest adds the page to the Home Screen.** Apple requires it. The page shows the steps, and it still chimes while it is open. I haven't tested alerts on a real iPhone or Android phone.
 - **The Spanish is machine-translated** and no Spanish speaker has checked it. Host, staff and owner screens are in English only.
-- **I haven't tested heavy traffic on the live site.**
+- **I haven't tested heavy traffic on the live site.** The 50-restaurant test ran on my laptop with data kept in memory, not on the live database.
 
 ### What's next
 

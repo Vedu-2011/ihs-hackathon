@@ -15,7 +15,7 @@ the planner's copy, read live on Dec 22, 2026 at 8:30 PM PT. **Read the live pag
 ## Progress, 35
 
 **Evidence.** Started from commit 6d1dd4b, Nov 4. No commits on any branch until Dec 22. Three things the old plan ruled out
-now exist: sign-up, many restaurants, a table map. Spanish and closed-page alerts are new too. 200 tests became 406.
+now exist: sign-up, many restaurants, a table map. Spanish and closed-page alerts are new too. 200 tests became 418.
 
 **Gaps.** The live link still shows the November app, so a judge can't see the progress yet. The Lineage report isn't made.
 
@@ -38,7 +38,7 @@ together, the owner sees what waits cost. Setup is short and nothing needs an ap
 
 **Evidence.** 12 designed cards and a thumbnail, true before and after pairs, a number first, limits stated plainly.
 
-**Gaps.** The before and after video isn't made yet, and it is required. The README is still the default Next.js page.
+**Gaps.** The before and after video isn't made yet, and it is required.
 
 ## Patch notes, 10
 
@@ -52,7 +52,7 @@ together, the owner sees what waits cost. Setup is short and nothing needs an ap
 2. Make the repo public, or share it with the judges. Open the commit links while signed out.
 3. Finish the 2 to 3 minute before and after video.
 4. Make the Lineage report.
-5. Replace the default README.
+5. Re-shoot the gallery cards that show the home, join, sample and host screens: they changed on Dec 23.
 6. Turn the alert on with one real iPhone and one Android phone. If it works, update the write-up. If not, say so.
 7. Ask one Spanish speaker to read the guest pages.
 8. Read the live rules and criteria again, line by line.

@@ -1,6 +1,6 @@
 # What was tested, and what wasn't
 
-Dec 23, 2026, branch `v2-guest`. Everything ran on one MacBook against a **local** server or the route handlers
+Dec 23, 2026, branches `v2-guest` and `v2-app`. Everything ran on one MacBook against a **local** server or the route handlers
 themselves, with the in-memory store. The live site and the live database were never touched.
 
 ## Simulated load: 50 restaurants at once
@@ -54,7 +54,8 @@ Without a PIN, the staff screens' data is only an error message. A new restauran
 ## Not tested
 
 - **Real load on the live site.** Not tried on purpose.
-- **A real Redis.** None was installed here, so its scripts were read, not run, in this round.
+- **A real Redis.** None was installed here. A reviewer ran the real Redis client and its scripts against a stand-in server, and
+  `src/lib/november-data.test.ts` reads November's saved keys through the same code. Neither is a real Redis.
 - **Real phones**, and alerts on real iPhones or Android phones.
 - **Attacks from many addresses at once.** Limits count per address, so a large network of machines gets more
   tries. A blind guess is right about 1 time in 333,000 (three 6-digit PINs). A tablet that is signed in can get
@@ -67,8 +68,7 @@ Without a PIN, the staff screens' data is only an error message. A new restauran
 
 ## Results of the last full run
 
-After the redesign was merged (Dec 23, 2026). Unit and route tests: 406 passed. Browser tests at 375 and 1440 px, old demo flow included: 51 passed, 3 skipped
-(the person's-pace timing twice, and the 50-restaurant run at the second screen size).
+@@RUN@@
 
 ## Run it again
 
