@@ -10,11 +10,10 @@ import { createParty, listParties } from "@/lib/store";
 // wait quote as a guest joining by phone; joins at the back of the line now, marked walkIn.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/walk-ins">) {
   return safely(async () => {
-    const denied = requireRole(request, ACCESS.host);
-    if (denied) return denied;
-
     const { slug } = await ctx.params;
     if (!await getRestaurant(slug)) return jsonError(RESTAURANT_NOT_FOUND, 404);
+    const denied = await requireRole(request, slug, ACCESS.host);
+    if (denied) return denied;
 
     let body: { name?: unknown; size?: unknown };
     try {

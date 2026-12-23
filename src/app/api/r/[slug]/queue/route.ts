@@ -10,12 +10,11 @@ import { tableViews } from "@/lib/tables";
 // pre-orders (priced on the server), every table, plus tonight's stats.
 export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/queue">) {
   return safely(async () => {
-    const denied = requireRole(request, ACCESS.host);
-    if (denied) return denied;
-
     const { slug } = await ctx.params;
     const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
+    const denied = await requireRole(request, slug, ACCESS.host);
+    if (denied) return denied;
 
     const [parties, states] = await Promise.all([listParties(slug), getTableStates(restaurant)]);
     const now = Date.now();

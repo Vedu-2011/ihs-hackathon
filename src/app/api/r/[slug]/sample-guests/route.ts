@@ -11,12 +11,11 @@ import { createParty, listParties, setPreorder } from "@/lib/store";
 // quoted like a real join. Reset demo removes them like any other party.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/sample-guests">) {
   return safely(async () => {
-    const denied = requireRole(request, ACCESS.owner);
-    if (denied) return denied;
-
     const { slug } = await ctx.params;
     const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
+    const denied = await requireRole(request, slug, ACCESS.owner);
+    if (denied) return denied;
 
     const now = Date.now();
     let added = 0;

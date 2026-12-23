@@ -1,6 +1,6 @@
 // Helpers for the API route handlers: consistent JSON responses and friendly errors.
 
-import { checkAccess } from "./pins";
+import { checkRestaurantAccess } from "./access";
 import type { Access } from "./roles";
 import { getRestaurant } from "./restaurant-store";
 import { updatePartyStatus, type StatusChange, type UpdateResult } from "./store";
@@ -28,10 +28,11 @@ export async function safely(handler: () => Promise<Response>): Promise<Response
   }
 }
 
-// Error response when the request's PIN is missing, wrong (401) or its role isn't allowed
-// here (403); null when it may go ahead. `access` is one of ACCESS.staff / host / owner.
-export function requireRole(request: Request, access: Access): Response | null {
-  const check = checkAccess(request, access);
+// Error response when the request's PIN is missing or wrong for THIS restaurant (401), its role
+// isn't allowed here (403) or there were too many wrong tries (429); null when it may go ahead.
+// `access` is one of ACCESS.staff / host / owner. Call it after the restaurant is known to exist.
+export async function requireRole(request: Request, slug: string, access: Access): Promise<Response | null> {
+  const check = await checkRestaurantAccess(request, slug, access);
   return check.ok ? null : jsonError(check.error, check.status);
 }
 
@@ -50,13 +51,12 @@ export function partyAction(change: StatusChange, options: PartyActionOptions) {
     ctx: { params: Promise<{ slug: string; id: string }> },
   ): Promise<Response> =>
     safely(async () => {
-      if (options.access) {
-        const denied = requireRole(request, options.access);
-        if (denied) return denied;
-      }
-
       const { slug, id } = await ctx.params;
       if (!await getRestaurant(slug)) return jsonError(RESTAURANT_NOT_FOUND, 404);
+      if (options.access) {
+        const denied = await requireRole(request, slug, options.access);
+        if (denied) return denied;
+      }
 
       const result = await updatePartyStatus(slug, id, change, options.onlyFrom);
       if (result.ok) return json({ party: result.party });

@@ -15,12 +15,11 @@ const GIVEN_AWAY = "This table was just given to someone else. Pick again.";
 // reset notifiedAt, or the 10-minute no-show warning would keep restarting.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]/notify">) {
   return safely(async () => {
-    const denied = requireRole(request, ACCESS.host);
-    if (denied) return denied;
-
     const { slug, id } = await ctx.params;
     const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
+    const denied = await requireRole(request, slug, ACCESS.host);
+    if (denied) return denied;
 
     const body: { tableId?: unknown } | null = await request.json().catch(() => null);
     const tableId = typeof body?.tableId === "string" ? body.tableId : null;

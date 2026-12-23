@@ -1,5 +1,5 @@
 import { json, jsonError, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
-import { checkAccess } from "@/lib/pins";
+import { checkRestaurantAccess } from "@/lib/access";
 import { ROLE_LABEL, type Role } from "@/lib/roles";
 import { getRestaurant } from "@/lib/restaurant-store";
 
@@ -11,7 +11,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/ses
     const { slug } = await ctx.params;
     if (!await getRestaurant(slug)) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
-    const check = checkAccess(request, ANY_ROLE);
+    const check = await checkRestaurantAccess(request, slug, ANY_ROLE);
     if (!check.ok) return jsonError(check.error, check.status);
     return json({ role: check.role, label: ROLE_LABEL[check.role] });
   });

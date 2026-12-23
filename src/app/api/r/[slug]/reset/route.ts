@@ -7,12 +7,11 @@ import { resetRestaurant, resetTables } from "@/lib/store";
 // tables back to the realistic starting floor.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/reset">) {
   return safely(async () => {
-    const denied = requireRole(request, ACCESS.owner);
-    if (denied) return denied;
-
     const { slug } = await ctx.params;
     const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
+    const denied = await requireRole(request, slug, ACCESS.owner);
+    if (denied) return denied;
 
     const deleted = await resetRestaurant(slug);
     if (!(await resetTables(restaurant))) {

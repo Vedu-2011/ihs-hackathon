@@ -11,12 +11,11 @@ import { notifiedFor, waitingIds } from "@/lib/tables";
 // failure leaves nothing half-done; if seating the party then fails, the table is put back.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]/seat">) {
   return safely(async () => {
-    const denied = requireRole(request, ACCESS.host);
-    if (denied) return denied;
-
     const { slug, id } = await ctx.params;
     const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
+    const denied = await requireRole(request, slug, ACCESS.host);
+    if (denied) return denied;
 
     const body: { tableId?: unknown } | null = await request.json().catch(() => null);
     const picked = typeof body?.tableId === "string" ? body.tableId : null;

@@ -47,9 +47,15 @@ beforeAll(async () => {
   ]);
 });
 
+// Wrong PINs are rate limited per IP (access.ts), so each wrong try comes from its own made-up IP.
+let wrongTry = 0;
+
 function headersFor(caller: Caller): HeadersInit {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (caller === "wrong PIN") headers["x-host-pin"] = "000000";
+  if (caller === "wrong PIN") {
+    headers["x-host-pin"] = "000000";
+    headers["x-forwarded-for"] = `10.0.${Math.floor(++wrongTry / 250)}.${wrongTry % 250}`;
+  }
   else if (caller !== "no PIN") headers["x-host-pin"] = PINS[caller];
   return headers;
 }

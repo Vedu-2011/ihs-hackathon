@@ -10,12 +10,11 @@ import { listParties } from "@/lib/store";
 // memory and never stored.
 export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/insights">) {
   return safely(async () => {
-    const denied = requireRole(request, ACCESS.owner);
-    if (denied) return denied;
-
     const { slug } = await ctx.params;
     const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
+    const denied = await requireRole(request, slug, ACCESS.owner);
+    if (denied) return denied;
 
     const includeSample = new URL(request.url).searchParams.get("sample") !== "0";
     const now = Date.now();
