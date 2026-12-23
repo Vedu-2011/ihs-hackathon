@@ -28,13 +28,14 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
     const parties = await listParties(slug);
 
     const party = await getParty(slug, id);
+    if (!party) return updateFailure("not_found"); // before any table is held for nobody
     // Claim the table first (compare-and-set on the floor), so two hosts can't promise
     // the same table to two parties. Released again below if the notify doesn't go through.
     if (tableId) {
       const table = restaurant.tables.find((t) => t.id === tableId);
       if (!table) return jsonError("We couldn't find that table.", 404);
       const { number } = table;
-      if (party && party.size > table.seats) {
+      if (party.size > table.seats) {
         return jsonError(`Table ${number} seats ${table.seats}, too small for a party of ${party.size}.`, 409);
       }
       const hold = await updateTable(restaurant, tableId, {

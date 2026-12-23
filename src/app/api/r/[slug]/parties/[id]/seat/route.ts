@@ -24,7 +24,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
 
     const party = await getParty(slug, id);
     const active = party !== null && isActive(party);
-    const tableId = active ? (party.tableId ?? picked) : null;
+    const told = active ? (party.tableId ?? null) : null;
+    // The owner removed the table they were told (a settings save that raced the Notify): that
+    // promise can't be kept, so they can be seated anywhere, or with no table.
+    const goneTableId = told && !restaurant.tables.some((t) => t.id === told) ? told : undefined;
+    const tableId = active ? (goneTableId ? picked : (told ?? picked)) : null;
     const table = tableId ? restaurant.tables.find((t) => t.id === tableId) : undefined;
     if (tableId && !table) return jsonError("We couldn't find that table.", 404);
 
@@ -53,7 +57,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
         return jsonError(message, 409);
       }
 
-      const result = await updatePartyStatus(slug, id, { status: "seated", tableId: table.id });
+      const result = await updatePartyStatus(slug, id, { status: "seated", tableId: table.id, goneTableId });
       if (result.ok) return json({ party: result.party });
       // Put the table back unless the party did end up seated HERE: a second host tab may have
       // seated them at this same table (keep it) or at another one (this table is empty again).
@@ -66,7 +70,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
       return updateFailure(result.reason);
     }
 
-    const result = await updatePartyStatus(slug, id, { status: "seated" });
+    const result = await updatePartyStatus(slug, id, { status: "seated", goneTableId });
     if (!result.ok) return updateFailure(result.reason);
     return json({ party: result.party });
   });

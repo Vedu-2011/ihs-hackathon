@@ -1,5 +1,7 @@
 // Party types and helpers shared by the server (store, API) and the browser (pages).
 
+import { cleanLine } from "./clean-text";
+
 export type PartyStatus = "waiting" | "notified" | "seated" | "left";
 
 export type LeftReason = "self" | "no_show" | "removed";
@@ -48,10 +50,11 @@ export function isActive(party: Party): boolean {
 
 // Returns an error message a guest can read, or null if the input is fine.
 export function validateJoin(name: unknown, size: unknown): string | null {
-  if (typeof name !== "string" || name.trim().length === 0) {
+  const cleaned = typeof name === "string" ? cleanLine(name) : "";
+  if (!cleaned) {
     return "Please enter a name for your party.";
   }
-  if (name.trim().length > NAME_MAX_LENGTH) {
+  if (cleaned.length > NAME_MAX_LENGTH) {
     return `Please keep the name to ${NAME_MAX_LENGTH} characters or fewer.`;
   }
   if (

@@ -3,11 +3,12 @@
 // so local dev works with no setup.
 
 import { Redis } from "@upstash/redis";
+import { cleanLine } from "./clean-text";
 import type { Language } from "./i18n/language";
 import { activeInOrder } from "./line";
 import { isActive, type LeftReason, type Party, type PreorderItem } from "./party";
 import { DEMO_SLUG, type Restaurant } from "./restaurants";
-import { changeTable, demoTableStates, freeTableStates, type TableChange, type TableStates } from "./tables";
+import { busyTableIds, changeTable, demoTableStates, freeTableStates, type TableChange, type TableStates } from "./tables";
 
 // Vercel preview deployments share production's Redis, so each preview BRANCH gets its own
 // key namespace: testing a preview can never touch the live demo line or another branch.
@@ -263,7 +264,7 @@ export async function createParty(
   const party: Party = {
     id: newId(),
     restaurantSlug: slug,
-    name: name.trim(),
+    name: cleanLine(name),
     size,
     status: "waiting",
     leftReason: null,
@@ -321,7 +322,8 @@ export type StatusChange =
   // will be ready; called on the exact party version being saved (retries see the latest order).
   | { status: "notified"; tableId?: string | null; fireOrder?: (party: Party) => string | null }
   // tableId: the table they were seated at (omitted = none, or keep the one they were notified for).
-  | { status: "seated"; tableId?: string }
+  // goneTableId: the table they were told, if the owner has removed it since (no longer a promise).
+  | { status: "seated"; tableId?: string; goneTableId?: string }
   | { status: "left"; leftReason: LeftReason };
 
 type UpdateFailure = "not_found" | "not_in_line" | "wrong_status" | "busy";
@@ -368,8 +370,10 @@ export async function updatePartyStatus(
     }
     if (change.status === "seated") {
       // Another host told them a different table a moment ago: that promise wins.
-      if (change.tableId && party.tableId && party.tableId !== change.tableId) return "wrong_status";
+      const told = party.tableId === change.goneTableId ? null : party.tableId;
+      if (change.tableId && told && told !== change.tableId) return "wrong_status";
       updated.seatedAt = now;
+      if (change.goneTableId && !told) updated.tableId = null;
       if (change.tableId) updated.tableId = change.tableId;
     }
     if (change.status === "left") {
@@ -495,7 +499,7 @@ export async function updateTable(
   return { ok: false, reason: "busy" };
 }
 
-// Drops the saved state of tables the owner removed. A removed table that is occupied or held
+// Drops the saved state of tables the owner removed. A removed table that is occupied or still held
 // (a seat that raced the save) is kept, so that party is never lost; settings never reuses its
 // id for a new table. Best effort: a busy floor just keeps the harmless leftover entries.
 export async function pruneTables(restaurant: Restaurant): Promise<void> {
@@ -504,9 +508,8 @@ export async function pruneTables(restaurant: Restaurant): Promise<void> {
   for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
     const current = await store.getTables(restaurant.slug);
     if (!current || Object.keys(current).every((id) => keep.has(id))) return;
-    const next = Object.fromEntries(
-      Object.entries(current).filter(([id, state]) => keep.has(id) || state.status === "occupied" || state.heldFor),
-    );
+    const busy = busyTableIds(current, await listParties(restaurant.slug), new Date().toISOString());
+    const next = Object.fromEntries(Object.entries(current).filter(([id]) => keep.has(id) || busy.has(id)));
     if (Object.keys(next).length === Object.keys(current).length) return;
     if (await store.replaceTables(restaurant.slug, current, next)) return;
   }

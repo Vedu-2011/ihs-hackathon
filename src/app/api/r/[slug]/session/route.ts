@@ -16,7 +16,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/ses
     if (!check.ok) return jsonError(check.error, check.status);
     const response = json({ role: check.role, label: ROLE_LABEL[check.role] });
     // This device used a right PIN: a guest's wrong guesses on the same Wi-Fi won't lock it out.
-    const cookie = await trustedDeviceCookie(request, slug);
+    const cookie = await trustedDeviceCookie(request, slug, check.role);
     if (cookie) response.headers.append("Set-Cookie", cookie);
     return response;
   });

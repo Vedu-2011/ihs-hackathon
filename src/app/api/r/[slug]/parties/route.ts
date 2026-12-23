@@ -1,3 +1,4 @@
+import { mayJoin, TOO_MANY_JOINS } from "@/lib/access";
 import { json, jsonError, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { estimateWait } from "@/lib/estimate";
 import { activeInOrder, currentTurnInterval } from "@/lib/line";
@@ -21,6 +22,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
     const problem = validateJoin(body?.name, body?.size);
     if (problem) return jsonError(problem, 400);
     const size = body.size as number;
+    if (!(await mayJoin(request, slug))) return jsonError(TOO_MANY_JOINS, 429);
 
     // Quote the same estimate the join page showed: new party goes to the back of the line.
     const parties = await listParties(slug);

@@ -109,3 +109,14 @@ sign-up with Google's push service failed and Chrome retried by itself. **Not te
 - On a phone-sized screen with the processor slowed 4 times and slow 4G, the main content of four pages (home, start, join,
   sign) showed in 0.4 to 1.3 seconds and nothing jumped (layout shift 0.001 or less). One run on a MacBook, not a real phone.
 - No new packages.
+
+## v2 — trying to break it (Dec 23, 2026, branch v2-guest)
+
+- **Checked:** 50 made-up restaurants and 400 simulated guests at once, locally. Nothing crossed over.
+- **PIN guesses.** Before: a staff tablet could sign in again and get 10 new guesses at the owner PIN.
+  After: 10 per 15 minutes, however often it signs in. A signed-in tablet's own PIN never locks.
+- **Joining in a loop.** Before: no limit. After: 60 joins per restaurant and Wi-Fi in 15 minutes. English and Spanish.
+- **Names.** Before: a name could be invisible or flip the text next to it. After: refused or cleaned.
+- **Tables.** Before: a table held for a guest who left couldn't be removed, and a guest told a table that was
+  removed at that moment couldn't be seated. After: both work.
+- What was run, the counts and what wasn't tested: `docs/TESTING.md`.
