@@ -40,7 +40,7 @@ together, the owner sees what waits cost. Setup is short and nothing needs an ap
 
 **Evidence.** 12 designed cards and a thumbnail, true before and after pairs, a number first, limits stated plainly. Every "now" card and video shot matches the released code.
 
-**Gaps.** Two things in them can't be tried on the live site yet: the "Alert me" button and the Sunny Corner Cafe link. The video is cut (2:36, captions, no voice) but not uploaded, and it is required.
+**Gaps.** Two things in them can't be tried on the live site yet: the "Alert me" button and the Sunny Corner Cafe link. The video is cut (2:38, captions and my own voice) but not uploaded, and it is required.
 
 ## Patch notes, 10
 
@@ -54,7 +54,7 @@ The repo is public, and the links open while signed out.
 
 1. Add the two alert settings to the live site, or follow [IF-ALERTS-OFF.md](IF-ALERTS-OFF.md), which has every changed line, four cards and a second video ready.
 2. Open "Sunny Corner Cafe" on the live site, so the link in the video works. On Dec 23 it said "Restaurant not found".
-3. Watch the video, add your voice if you can ([RECORDING.md](RECORDING.md)), upload it.
+3. Listen to the voice video, then upload it.
 4. Make the Lineage report.
 5. Turn the alert on with one real iPhone and one Android phone. If it works, update the write-up. If not, say so.
 6. Ask one Spanish speaker to read the guest pages.
@@ -71,5 +71,5 @@ The repo is public, and the links open while signed out.
 | Patch notes | Done |
 | Description: who, where it was, why it stopped, what's next | Done, in DEVPOST.md |
 | AI disclosure | Done, in DEVPOST.md |
-| 2 to 3 minute video | Made, 2:36. Not uploaded. [VIDEO.md](VIDEO.md) |
+| 2 to 3 minute video | Made, 2:38, with my own voice. Not uploaded. [VIDEO.md](VIDEO.md) |
 | Lineage report | Not made yet |

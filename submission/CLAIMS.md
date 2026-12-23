@@ -17,6 +17,7 @@ For [DEVPOST.md](DEVPOST.md), the gallery and the video. Names in `code` can be 
 | Spanish or English from the phone | `src/lib/i18n/`, `e2e/spanish-guest.spec.ts` |
 | Alert arrives with the page closed | `src/lib/push.ts`, `public/` service worker, `e2e/service-worker.spec.ts`; two real pushes, 0.6 s and 1.4 s (filmed), in `docs/PATCH-NOTES.md` part 4. [VIDEO.md](VIDEO.md) says what is real in the video |
 | 50 restaurants, 400 simulated guests, 22,950 answers, 0 mix-ups | `e2e/many-restaurants.spec.ts`, `src/lib/many-restaurants.test.ts`, table in `docs/TESTING.md` |
+| 19,600 of those answers were one check | Table in `docs/TESTING.md`; step 5 in `e2e/many-restaurants.ts`: each of 400 guests looked up at the 49 other restaurants |
 | The test can fail | `docs/TESTING.md`: the restaurant check was broken on purpose once and the test caught it |
 | Owner PIN hole found and fixed | commits b126f70 and 966f79e, `src/lib/break-it.test.ts` |
 | Signing in again gives no new PIN guesses; 10 tries, then 15 minutes | `src/lib/restaurant-access.test.ts`, `src/lib/access.ts`. The public demo has no lock on purpose |
@@ -31,6 +32,7 @@ For [DEVPOST.md](DEVPOST.md), the gallery and the video. Names in `code` can be 
 | Push address deleted when sent | `takePushTarget` in `src/lib/store.ts` |
 | Refresh every 2 seconds | `POLL_MS` in the guest, host and staff screens |
 | iPhone needs the Home Screen | `add-to-home` in `src/lib/table-alert.ts` |
+| A new restaurant's tables all start as free | `docs/RELEASE.md` "Known limits". The page after sign-up warns the owner: `src/components/start/start-done.tsx` |
 | Did not place, next hackathon started | From my own records, not in this repo |
 
 ## On the live site

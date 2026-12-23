@@ -16,7 +16,7 @@
 - QR code to the live Vercel link on the last slide.
 
 ## Likely judge questions (prepare answers Wednesday)
-- How is this different from <biggest competitor>?
+- How is this different from other waitlist apps?
 - How would you get your first 100 users?
 - How does it make money without annoying students?
 - What would you build next with more time?

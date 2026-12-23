@@ -73,7 +73,7 @@ Each change has a before, an after and its commit in the [patch notes](https://g
 
 The first thing that can go wrong with many restaurants is mixing them up. So a script opened 50 made-up restaurants on my
 own computer and sent 400 simulated guests through them at once. It searched all 22,950 answers for anything from another
-restaurant and found **0 mix-ups**. One more run had the check broken on purpose, to make sure the test could fail. It did.
+restaurant and found **0 mix-ups**. Most of them, 19,600, were one check: looking up a guest through the wrong restaurant. One more run had the check broken on purpose, to make sure the test could fail. It did.
 
 Trying to break it also found real holes in the new code, now fixed. The worst: a staff tablet could sign in again and again
 to get more guesses at the owner's PIN. Signing in again no longer gives new guesses.
@@ -109,6 +109,7 @@ screens were wrong in ways one restaurant could never show.
 - **On an iPhone, the alert only works after the guest adds the page to the Home Screen.** Apple requires it. The page shows the steps, and it still chimes while it is open. I haven't tested alerts on a real iPhone or Android phone. [[ALERTS LIVE?]]
 - **The Spanish is machine-translated** and no Spanish speaker has checked it. Host, staff and owner screens are in English only.
 - **I haven't tested heavy traffic on the live site.** The 50-restaurant test ran on my own computer with data kept in memory, not on the live database.
+- **A new restaurant's tables all start as free.** If guests are already eating, the host has to add and seat them first, or the line is told a table is free when it isn't.
 
 ### What's next
 

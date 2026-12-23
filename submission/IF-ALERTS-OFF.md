@@ -5,12 +5,14 @@ first video still talk about the alert. Pick one path. Both end with zero `[[ALE
 
 ## Path A: alerts go on
 
+The exact edits for steps 3, 4 and 6, and one command that makes them, are in [ALERTS-ON-STEPS.md](ALERTS-ON-STEPS.md).
+
 1. Add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in Vercel and deploy again (`docs/RELEASE.md`).
 2. On the live site, turn on one alert, close the page, call that party and see it arrive. If it doesn't, use path B.
 3. In DEVPOST.md, delete every ` [[ALERTS LIVE?]]` and the note at the top. Change no other words.
 4. Add to the end of the Execution paragraph that starts "For the alert, a script ran one real push": `Turning the alert on was slower: 31 to 78 seconds in three tries on a Mac.`
    (31 is in `docs/PATCH-NOTES.md` part 4, 61 and 78 are in [VIDEO.md](VIDEO.md).)
-5. Use the 12 cards and thumbnail in [GALLERY.md](GALLERY.md), and the video `lineless-v2-captions.mp4`.
+5. Use the 12 cards and thumbnail in [GALLERY.md](GALLERY.md), and the video `lineless-v2-voice.mp4` (2:38).
 6. These lines then say something old. Change them to "alerts are on", with the date and what you saw arrive: `docs/RELEASE.md` "Still open" 1, `docs/TESTING.md` "Not tested"
    (a real push since the Next.js update), CLAIMS.md "On the live site", RUBRIC.md (Progress, Execution and Presentation gaps, and "Before submitting" 1), GALLERY.md
    "Cards ... mention the alert", and VIDEO.md "Before uploading" 3.
@@ -21,8 +23,8 @@ first video still talk about the alert. Pick one path. Both end with zero `[[ALE
    `node ~/Hackathons/_data/lineless/alerts-off/apply.mjs <repo folder>`
 2. The home page and door sign changes need a deploy, which means the usual gate and a merge.
 3. **Cards:** leave out `07-alert.jpg`. Take 06, 08, 11 and 12 from `~/Hackathons/_data/lineless/gallery/alerts-off/`. That makes 11 cards and the thumbnail. All captions stay as they are.
-4. **Video:** upload `lineless-v2-captions-alerts-off.mp4` (2:15), not the first one. The music credit in [VIDEO.md](VIDEO.md) still goes in its description.
-5. **Voice, if recorded:** skip lines 10 and 15, and use 03b, 16b, 19b and 21b ([RECORDING.md](RECORDING.md)).
+4. **Video:** upload `lineless-v2-voice-alerts-off.mp4` (2:14), not the first one. The music credit in [VIDEO.md](VIDEO.md) still goes in its description.
+5. **Voice:** already in that file. Nothing to record.
 
 ### What changed on the cards
 
@@ -319,4 +321,34 @@ New:
 
 ```text
 button is hidden.
+```
+
+### Rubric check: `submission/RUBRIC.md`
+
+**20.** The video without alerts is shorter.
+
+Old:
+
+```text
+The video is cut (2:38, captions and my own voice)
+```
+
+New:
+
+```text
+The video is cut (2:14, captions and my own voice)
+```
+
+**21.** Same, in the table.
+
+Old:
+
+```text
+Made, 2:38, with my own voice.
+```
+
+New:
+
+```text
+Made, 2:14, with my own voice.
 ```

@@ -1,18 +1,19 @@
-# Video: before and after, 2:36 (or 2:15 without alerts)
+# Video: before and after, 2:38 (or 2:14 without alerts)
 
 For checkpoint x lineage, "Unfinished Business". The video is required and scored. **Not uploaded yet.**
 
-- **File:** `lineless-v2-captions.mp4`, in `~/Hackathons/_data/lineless/video/out/` on the Mac mini (not in git). 1920 x 1080, 30 fps.
-- **Sound:** quiet music only. The versions with my own voice are in "The versions with my voice" below. Never an AI voice.
+- **File:** `lineless-v2-voice.mp4`, in `~/Hackathons/_data/lineless/video/out/` on the Mac mini (not in git). 1920 x 1080, 30 fps.
+- **Sound:** my own voice over quiet music. See "The versions with my voice" below. The captions-only files are the backup. Never an AI voice.
 - **The story:** a made-up cafe opens its line, prints its sign, a guest joins in Spanish, the host drags the party to a
   table, and the alert arrives. The dead end from November is on screen at 0:01, and the same link working is on screen by 0:09.
 
 **Two versions, upload only one.** The first shows the alert. If alerts are still off on the live site, upload
-`lineless-v2-captions-alerts-off.mp4` instead: see "The version without alerts" below.
+`lineless-v2-voice-alerts-off.mp4` instead: see "The version without alerts" and "The versions with my voice" below.
 
 ## Script
 
-The captions and the voice use the same words.
+The captions and the voice use the same words, except the few listed in "The versions with my voice". The times here are from the captions-only video (2:36).
+In the voice video, everything from line 09 on comes about 2 seconds later (line 10, 4 seconds).
 
 | # | Time | On screen | Caption |
 | --- | --- | --- | --- |
