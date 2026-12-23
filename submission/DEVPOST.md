@@ -97,6 +97,13 @@ PINs are stored only as salted hashes.
 
 The alert uses the browser's own notifications, so there is no text message to pay for, and the guest's push address is deleted when the alert is sent. [[ALERTS LIVE?]]
 
+### What already exists
+
+Restaurant waitlists are not a new idea. [Bzz](https://peerpush.com/p/bzz) lists QR check-in, a drag-and-drop floor plan and a free plan.
+[TablesReady](https://www.tablesready.com/restaurant-waitlist-software/) lets guests join by QR code and texts them, and [Waitwhile](https://waitwhile.com/pricing/)
+has a free plan for 50 visits a month. They do more than LineLess, and they are finished products. LineLess is my own small version with open code:
+an owner opens a line without talking to anyone, guests get English or Spanish, and the wait is plain arithmetic you can read.
+
 ### What I learned
 
 "It works" meant "it works for my demo." The moment a second restaurant existed, PINs, sample data and even the empty

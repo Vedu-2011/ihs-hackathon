@@ -33,6 +33,7 @@ For [DEVPOST.md](DEVPOST.md), the gallery and the video. Names in `code` can be 
 | Refresh every 2 seconds | `POLL_MS` in the guest, host and staff screens |
 | iPhone needs the Home Screen | `add-to-home` in `src/lib/table-alert.ts` |
 | A new restaurant's tables all start as free | `docs/RELEASE.md` "Known limits". The page after sign-up warns the owner: `src/components/start/start-done.tsx` |
+| What Bzz, TablesReady and Waitwhile offer | Their own pages, linked in the write-up, opened Dec 23, 2026. For Bzz that is its PeerPush listing. I have not used any of them |
 | Did not place, next hackathon started | From my own records, not in this repo |
 
 ## On the live site
