@@ -26,6 +26,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
     const table = tableId ? restaurant.tables.find((t) => t.id === tableId) : undefined;
     if (tableId && !table) return jsonError("We couldn't find that table.", 404);
 
+    // Another host already promised them a different table: say so instead of seating them there.
+    if (picked && table && picked !== table.id) {
+      return jsonError(`This party was already told Table ${table.number}. Seat them there.`, 409);
+    }
+
     if (table && party) {
       if (party.size > table.seats) {
         return jsonError(`Table ${table.number} seats ${table.seats}, too small for a party of ${party.size}.`, 409);
@@ -46,12 +51,12 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
         return jsonError(message, 409);
       }
 
-      const result = await updatePartyStatus(slug, id, { status: "seated" });
+      const result = await updatePartyStatus(slug, id, { status: "seated", tableId: table.id });
       if (result.ok) return json({ party: result.party });
-      // Put the table back only if the party really didn't end up seated: a second host tab
-      // seating the same party at the same moment may have succeeded.
+      // Put the table back unless the party did end up seated HERE: a second host tab may have
+      // seated them at this same table (keep it) or at another one (this table is empty again).
       const latest = await getParty(slug, id);
-      if (previous && latest?.status !== "seated") {
+      if (previous && !(latest?.status === "seated" && latest.tableId === table.id)) {
         await updateTable(restaurant, table.id, { kind: "unseat", partyId: id, previous });
       }
       return updateFailure(result.reason);

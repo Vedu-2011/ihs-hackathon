@@ -299,7 +299,8 @@ export type StatusChange =
   // tableId: the table the host notified them for. fireOrder: works out when their pre-order
   // will be ready; called on the exact party version being saved (retries see the latest order).
   | { status: "notified"; tableId?: string | null; fireOrder?: (party: Party) => string | null }
-  | { status: "seated" }
+  // tableId: the table they were seated at (omitted = none, or keep the one they were notified for).
+  | { status: "seated"; tableId?: string }
   | { status: "left"; leftReason: LeftReason };
 
 type UpdateFailure = "not_found" | "not_in_line" | "wrong_status" | "busy";
@@ -344,7 +345,10 @@ export function updatePartyStatus(
       updated.tableId = change.tableId ?? null;
       updated.foodReadyAt = change.fireOrder?.(party) ?? null;
     }
-    if (change.status === "seated") updated.seatedAt = now;
+    if (change.status === "seated") {
+      updated.seatedAt = now;
+      if (change.tableId) updated.tableId = change.tableId;
+    }
     if (change.status === "left") {
       updated.leftAt = now;
       updated.leftReason = change.leftReason;
