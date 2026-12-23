@@ -92,3 +92,20 @@ Dec 23, 2026, production build on a MacBook, in-memory store, Playwright's own C
 alert on, closed the page, notified the party from the host API. The notification appeared 0.6 s after the tap,
 while no LineLess page was open (one run). Turning the alert on took 31 s in that run, because Chrome's first
 sign-up with Google's push service failed and Chrome retried by itself. **Not tested yet: real iPhones and Android phones.**
+
+## v2 D: one look on every screen, and one tap into a sample line (Dec 23, 2026, branch v2-app)
+
+- **Before:** the home page was a headline, a QR card, two buttons and three feature cards. To try the app you
+  typed a name. Screens mixed pills, capital-letter labels, pastel cards and a small-code font.
+- **After, home page:** one line, one button and the dining room. The room is the same table map the host uses.
+- **One tap joins a sample line.** "Join the sample line" puts you in the line at White Crab, a made-up restaurant, and opens
+  your own place and wait. No typing, no sign-up. The join and waiting pages say it is a sample.
+- **Every other screen** uses the same colors, type and shapes: start, PINs, sign, host stand, staff, insights,
+  settings, join and status. The PIN page's heading can be read now (before: navy on navy).
+- **Insights** opens with the dollars lost, with no card around it. The numbers are the same as before.
+- **Motion** only says what changed, and stops when the phone asks for less motion.
+- `e2e/one-tap.spec.ts` checks that one tap shows a place in line within 10 seconds. `e2e/axe.spec.ts` fails on any serious or critical
+  accessibility problem. Both run at 375 and 1440 px.
+- On a phone-sized screen with the processor slowed 4 times and slow 4G, the main content of four pages (home, start, join,
+  sign) showed in 0.4 to 1.3 seconds and nothing jumped (layout shift 0.001 or less). One run on a MacBook, not a real phone.
+- No new packages.

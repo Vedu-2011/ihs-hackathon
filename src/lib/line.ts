@@ -55,9 +55,10 @@ export type TonightStats = {
   preorderRevenue: number;
 };
 
-// Walkaway = left the line on their own or didn't show after being notified.
+// Walkaway = left the line on their own or didn't show after being notified. Someone trying the
+// home page's sample line and leaving again isn't lost money.
 export function isWalkaway(party: Party): boolean {
-  return party.status === "left" && (party.leftReason === "self" || party.leftReason === "no_show");
+  return !party.sample && party.status === "left" && (party.leftReason === "self" || party.leftReason === "no_show");
 }
 
 export function tonightStats(

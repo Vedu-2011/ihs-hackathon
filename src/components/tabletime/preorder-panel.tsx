@@ -205,7 +205,7 @@ export function PreorderPanel({
       ))}
 
       {/* Stays on screen while the guest scrolls the menu. */}
-      <div className="sticky bottom-3 flex flex-col gap-2 rounded-2xl bg-coral p-4 text-navy shadow-lift">
+      <div className="sticky bottom-3 flex flex-col gap-2 rounded-2xl bg-navy p-4 text-surface shadow-lift">
         {error && (
           <p role="alert" className="rounded-lg bg-surface px-3 py-2 text-base text-alert">
             {guestError(error, language)}
@@ -218,7 +218,6 @@ export function PreorderPanel({
           </span>
         </div>
         <Button
-          variant="navy"
           className="h-12 text-base"
           disabled={sending || (items.length === 0 && !hasOrder)}
           onClick={send}
@@ -226,7 +225,7 @@ export function PreorderPanel({
           {sendLabel}
         </Button>
         {hasOrder && (
-          <Button variant="ghost" className="h-10 text-navy hover:bg-coral-tint" disabled={sending} onClick={() => setOpen(false)}>
+          <Button variant="ghost" className="h-10 text-surface hover:bg-surface/15 hover:text-surface" disabled={sending} onClick={() => setOpen(false)}>
             {t.order.keepCurrent}
           </Button>
         )}
@@ -246,7 +245,7 @@ function MenuRow({
 }) {
   const { t } = useGuestLanguage();
   return (
-    <li className="flex items-center gap-3 rounded-xl bg-surface p-4">
+    <li className="flex items-center gap-3 py-2">
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-navy">{item.name}</p>
         <p className="text-sm text-muted-foreground">{item.description}</p>

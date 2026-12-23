@@ -29,7 +29,7 @@ export function TableCountEditor({
         const count = counts[seats] ?? 0;
         const atMin = count <= (minimums[seats] ?? 0);
         return (
-          <div key={seats} className="flex items-center justify-between gap-3 rounded-xl bg-foam py-2 pr-2 pl-4">
+          <div key={seats} className="flex items-center justify-between gap-3 py-1">
             <span className="font-semibold text-navy">{SIZE_LABEL[seats]}</span>
             <div className="flex items-center gap-3">
               <button
@@ -37,7 +37,7 @@ export function TableCountEditor({
                 onClick={() => step(seats, -1)}
                 disabled={atMin}
                 aria-label={`One fewer table for ${seats}`}
-                className="flex size-11 items-center justify-center rounded-lg bg-surface text-navy transition-transform active:scale-[0.97] disabled:opacity-40"
+                className="flex size-11 items-center justify-center rounded-lg bg-sand-deep text-navy transition-transform active:scale-[0.97] disabled:opacity-40"
               >
                 <Minus className="size-5" aria-hidden />
               </button>

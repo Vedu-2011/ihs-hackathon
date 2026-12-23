@@ -570,11 +570,7 @@ function PartyRow({
               >
                 Notified {party.notifiedAt && now ? formatAgo(party.notifiedAt, now) : "just now"}
               </span>
-            ) : (
-              <span className="rounded-md bg-navy-tint px-2 py-0.5 text-xs font-semibold text-navy 2xl:text-sm">
-                Waiting
-              </span>
-            )}
+            ) : null}
             {party.walkIn && (
               <span className="rounded-md bg-sand-deep px-2 py-0.5 text-xs font-semibold text-navy 2xl:text-sm">
                 Walk-in
@@ -588,7 +584,7 @@ function PartyRow({
           </div>
           <p className="text-sm text-muted-foreground 2xl:text-lg">
             Party of {party.size}, waited {now ? formatWaited(party.joinedAt, now) : "…"}
-            {!notified && <>, told {formatRange(party.estimate)}</>}
+            {!notified && <>, {formatRange(party.estimate)} to go</>}
           </p>
           {party.order.lines.length > 0 && (
             <p className={cn("mt-1.5 text-sm 2xl:text-lg", glowing && "font-medium")}>

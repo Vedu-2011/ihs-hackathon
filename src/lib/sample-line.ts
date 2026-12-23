@@ -12,8 +12,8 @@ import { createParty, getParty, increment, listParties, setPreorder, storeKey, u
 
 export const MAX_SAMPLE_JOINS = 30;
 const JOIN_WINDOW_SECONDS = 60 * 60;
-// Nobody at the host stand seats these, so they go away by themselves.
-export const SAMPLE_MAX_AGE_MS = 30 * 60_000;
+// Nobody at the host stand seats these, so they go away by themselves. Longer than any wait they're quoted.
+export const SAMPLE_MAX_AGE_MS = 60 * 60_000;
 const SEED_LOCK_SECONDS = 10;
 const VISITOR_SIZE = 2;
 const VISITOR_NAMES = ["Pearl", "Reef", "Kelp", "Wade", "Brooke", "Shelly", "Gill", "Cliff", "Sailor", "Misty", "Drift", "Tide"];
@@ -66,7 +66,7 @@ export async function joinSampleLine(request: Request, restaurant: Restaurant, s
 
   // Someone to wait behind. The lock stops two visitors at once from adding them twice.
   if (
-    activeInOrder(await listParties(slug)).length === 0 &&
+    !(await listParties(slug)).some((p) => p.status === "waiting") &&
     (await increment(storeKey("sampleseed", slug), SEED_LOCK_SECONDS)) === 1
   ) {
     await addSampleGuests(restaurant, SAMPLE_GUESTS.slice(0, 3), true);

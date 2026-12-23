@@ -118,7 +118,7 @@ function Board({
         )}
         <section aria-label="Tables" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {tables === null
-            ? Array.from({ length: 6 }, (_, i) => <div key={i} className="h-40 rounded-2xl motion-safe:animate-pulse bg-sand-deep" />)
+            ? Array.from({ length: 6 }, (_, i) => <div key={i} className="h-36 rounded-2xl motion-safe:animate-pulse bg-sand-deep" />)
             : tables.map((table) => (
                 <StaffTile
                   key={table.id}
@@ -166,7 +166,7 @@ function StaffTile({
   // The {" "}s keep the words apart for screen readers and voice control; they don't show.
   const heading = (
     <span className="flex items-baseline justify-between gap-2">
-      <span className="font-display text-5xl leading-none font-extrabold tabular-nums">{table.number}</span>{" "}
+      <span className="font-display text-4xl leading-none font-extrabold tabular-nums">{table.number}</span>{" "}
       <span className="text-sm font-semibold">{table.seats} seats</span>
     </span>
   );
@@ -180,14 +180,13 @@ function StaffTile({
         onClick={onGuestsLeft}
         disabled={busy}
         aria-label={`Table ${table.number}, ${table.seats} seats, occupied, ${seated}. Guests left?`}
-        className="flex min-h-40 flex-col justify-between gap-3 rounded-2xl bg-navy p-4 text-left text-surface transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-60"
+        className="flex min-h-36 flex-col justify-between gap-2 rounded-2xl bg-sand-deep p-3 text-left text-navy transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-60"
       >
         {heading}{" "}
         <span>
-          <span className="block font-semibold">{STATUS_LABEL.occupied}</span>{" "}
-          <span className="block text-sm text-sky">{seated}</span>
+          <span className="font-semibold">{STATUS_LABEL.occupied}</span> <span className="text-sm text-ink">{seated}</span>
         </span>{" "}
-        <span className="rounded-lg bg-surface/15 px-3 py-2 text-center font-semibold text-surface">
+        <span className="rounded-lg bg-surface px-3 py-2 text-center font-semibold text-navy">
           {busy ? "Saving…" : "Guests left?"}
         </span>
       </button>
@@ -201,7 +200,7 @@ function StaffTile({
         onClick={onClean}
         disabled={busy}
         aria-label={`Table ${table.number}, ${table.seats} seats, needs cleaning. Mark clean`}
-        className="flex min-h-40 flex-col justify-between gap-3 rounded-2xl bg-coral p-4 text-left text-navy transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-60"
+        className="flex min-h-36 flex-col justify-between gap-2 rounded-2xl bg-coral p-3 text-left text-navy transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-60"
       >
         {heading}{" "}
         <span className="block font-semibold">{STATUS_LABEL.cleaning}</span>{" "}
@@ -215,7 +214,7 @@ function StaffTile({
   return (
     <div
       role="group"
-      className="flex min-h-40 flex-col justify-between gap-3 rounded-2xl bg-sea-tint p-4 text-navy"
+      className="flex min-h-36 flex-col justify-between gap-2 rounded-2xl bg-sea-tint p-3 text-navy"
       aria-label={`Table ${table.number}, ${table.seats} seats, ready`}
     >
       {heading}{" "}

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/r/[slug]/sample-join/route";
 import { POST as openRestaurant } from "@/app/api/restaurants/route";
 import { MAX_SAMPLE_JOINS, SAMPLE_MAX_AGE_MS } from "./sample-line";
-import { createParty, getParty, listParties, resetRestaurant } from "./store";
+import { createParty, getParty, listParties, resetRestaurant, updatePartyStatus } from "./store";
+import { tonightStats } from "./line";
 import type { Party } from "./party";
 
 let ip = 0;
@@ -56,6 +57,13 @@ describe("POST /api/r/[slug]/sample-join", () => {
     await join();
     expect(await getParty("demo", old.body.party.id)).toMatchObject({ status: "left", leftReason: "removed" });
     expect((await getParty("demo", real.id))?.status).toBe("waiting");
+  });
+
+  it("doesn't count a visitor who leaves the sample line as a walkaway", async () => {
+    const { body } = await join();
+    const real = await createParty("demo", "Priya", 2, 5);
+    for (const id of [body.party.id, real.id]) await updatePartyStatus("demo", id, { status: "left", leftReason: "self" }, "waiting");
+    expect(tonightStats(await listParties("demo"), Date.now(), 30, [])).toMatchObject({ walkaways: 1, lostRevenue: 60 });
   });
 
   it("refuses any restaurant that isn't the demo", async () => {
