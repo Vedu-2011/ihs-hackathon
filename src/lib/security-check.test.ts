@@ -174,16 +174,19 @@ describe("the public demo", () => {
 });
 
 describe("guest links", () => {
-  it("HOLDS: a guest link is one of about 853 billion, so guessing one is not practical", async () => {
+  it("a guest link is one of about 853 billion: safe at ordinary speeds, not against a flood nobody stops", async () => {
     const spot = await r.open();
     const ids = new Set<string>();
     for (let i = 0; i < 40; i++) ids.add((await r.join(spot.slug, "Guest", 2)).id);
     expect(ids.size).toBe(40);
     for (const id of ids) expect(id).toMatch(/^[a-hj-kmnp-z2-9]{8}$/);
     const links = 31 ** 8;
-    // 200 people in line, 1,000 guesses every second without a break.
-    measured("years to hit one guest link at 1,000 guesses a second", links / 200 / 1000 / (365 * 86_400));
-    expect(links).toBeGreaterThan(8.5e11);
+    // Average time to hit any one of 200 people in line at one restaurant. Nothing slows the guesses (next test).
+    const years = (perSecond: number) => links / 200 / perSecond / (365 * 86_400);
+    measured("years to hit one guest link at 1 guess a second", years(1));
+    measured("days to hit one guest link at 1,000 guesses a second", years(1000) * 365);
+    expect(years(1)).toBeGreaterThan(100);
+    expect(years(1000) * 365).toBeLessThan(60); // FLIP with a longer id or a limit on reads
   });
 
   it("TODAY: nothing limits how often one address may read or change with a guest link", async () => {
