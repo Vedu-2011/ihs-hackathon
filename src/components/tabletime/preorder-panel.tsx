@@ -7,8 +7,10 @@ import { postJson } from "@/lib/client-api";
 import type { Party, PreorderItem } from "@/lib/party";
 import { describePreorder, formatPrice, MAX_ITEM_QTY, type PreorderSummary } from "@/lib/preorder";
 import { MENU_GROUPS, type MenuItem } from "@/lib/restaurants";
+import { guestError } from "@/lib/i18n/guest-text";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
+import { useGuestLanguage } from "./guest-language";
 
 type Cart = Record<string, number>;
 
@@ -38,6 +40,7 @@ export function PreorderPanel({
   cookMinutes: number | null;
   onSaved: (party: Party, order: PreorderSummary) => void;
 }) {
+  const { language, t } = useGuestLanguage();
   const hasOrder = order.lines.length > 0;
   const [open, setOpen] = useState(false);
   const [cart, setCart] = useState<Cart>({});
@@ -99,17 +102,17 @@ export function PreorderPanel({
             <Check className="size-5" aria-hidden />
           </span>
           <div>
-            <h2 className="text-lg leading-snug font-bold">Your order starts cooking when your table is ready</h2>
+            <h2 className="text-lg leading-snug font-bold">{t.order.savedTitle}</h2>
             <p className="text-sm text-muted-foreground">
-              {cookMinutes !== null && <>It takes about {cookMinutes} min once the kitchen starts. </>}
-              You can change it until then.
+              {cookMinutes !== null && `${t.order.cookTime(cookMinutes)} `}
+              {t.order.canChange}
             </p>
           </div>
         </div>
         <OrderLines order={order} className="mt-4" />
         {error && (
           <p role="alert" className="mt-4 rounded-xl bg-alert-tint px-3 py-2 text-center text-sm text-alert">
-            {error}
+            {guestError(error, language)}
           </p>
         )}
         <div className="mt-4 grid grid-cols-2 gap-2">
@@ -123,7 +126,7 @@ export function PreorderPanel({
               setOpen(true);
             }}
           >
-            Edit order
+            {t.order.edit}
           </Button>
           <Button
             variant="ghost"
@@ -134,15 +137,16 @@ export function PreorderPanel({
               setConfirmCancel(true);
             }}
           >
-            Cancel order
+            {t.order.cancel}
           </Button>
         </div>
         <ConfirmDialog
           open={confirmCancel}
-          title="Cancel your order?"
-          message="The kitchen won't make it. You can still order again while you wait."
-          confirmLabel={sending ? "Cancelling…" : "Yes, cancel order"}
-          cancelLabel="Keep my order"
+          title={t.order.cancelTitle}
+          message={t.order.cancelMessage}
+          confirmLabel={t.order.cancelConfirm}
+          busyLabel={t.order.cancelling}
+          cancelLabel={t.order.keep}
           busy={sending}
           onConfirm={cancelOrder}
           onCancel={() => setConfirmCancel(false)}
@@ -162,8 +166,8 @@ export function PreorderPanel({
           <UtensilsCrossed className="size-5" aria-hidden />
         </span>
         <span className="flex-1">
-          <span className="block font-display text-xl font-bold text-navy">Order while you wait</span>
-          <span className="block text-sm text-muted-foreground">Drinks &amp; starters, cooked as soon as your table is ready</span>
+          <span className="block font-display text-xl font-bold text-navy">{t.order.title}</span>
+          <span className="block text-sm text-muted-foreground">{t.order.subtitle}</span>
         </span>
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foam text-navy">
           <ChevronDown className="size-5" aria-hidden />
@@ -173,28 +177,28 @@ export function PreorderPanel({
   }
 
   const sendLabel = sending
-    ? "Sending…"
+    ? t.order.sending
     : items.length === 0 && hasOrder
-      ? "Remove my order"
-      : "Send to kitchen";
+      ? t.order.removeOrder
+      : t.order.send;
 
   return (
-    <section className="flex w-full flex-col gap-5 text-left" aria-label="Order while you wait">
+    <section className="flex w-full flex-col gap-5 text-left" aria-label={t.order.title}>
       <button
         type="button"
         onClick={() => setOpen(false)}
         className="flex w-full items-center justify-between gap-3 rounded-2xl text-left"
         aria-expanded
       >
-        <span className="font-display text-2xl font-bold text-navy">Order while you wait</span>
+        <span className="font-display text-2xl font-bold text-navy">{t.order.title}</span>
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-navy shadow-soft">
           <ChevronDown className="size-5 rotate-180" aria-hidden />
         </span>
       </button>
 
-      {MENU_GROUPS.map((group) => (
+      {MENU_GROUPS.filter((group) => menu.some((m) => m.group === group)).map((group) => (
         <div key={group} className="flex flex-col gap-2">
-          <h3 className="text-sm font-bold tracking-wide text-coral-deep uppercase">{group}</h3>
+          <h3 className="text-sm font-bold tracking-wide text-coral-deep uppercase">{t.order.groups[group]}</h3>
           <ul className="flex flex-col gap-2">
             {menu
               .filter((m) => m.group === group)
@@ -209,11 +213,11 @@ export function PreorderPanel({
       <div className="sticky bottom-3 flex flex-col gap-2 rounded-3xl bg-coral p-4 text-navy shadow-lift">
         {error && (
           <p role="alert" className="rounded-xl bg-surface px-3 py-2 text-center text-sm text-alert">
-            {error}
+            {guestError(error, language)}
           </p>
         )}
         <div className="flex items-center justify-between">
-          <span className="font-semibold">Total</span>
+          <span className="font-semibold">{t.order.total}</span>
           <span className="font-display text-2xl font-extrabold tabular-nums" aria-live="polite">
             {formatPrice(total)}
           </span>
@@ -228,7 +232,7 @@ export function PreorderPanel({
         </Button>
         {hasOrder && (
           <Button variant="ghost" className="h-10 text-navy hover:bg-coral-tint" disabled={sending} onClick={() => setOpen(false)}>
-            Keep my current order
+            {t.order.keepCurrent}
           </Button>
         )}
       </div>
@@ -245,6 +249,7 @@ function MenuRow({
   qty: number;
   onChange: (itemId: string, delta: number) => void;
 }) {
+  const { t } = useGuestLanguage();
   return (
     <li className="flex items-center gap-3 rounded-2xl bg-foam p-4">
       <div className="min-w-0 flex-1">
@@ -253,13 +258,13 @@ function MenuRow({
         <p className="mt-0.5 text-sm font-semibold text-navy tabular-nums">{formatPrice(item.price)}</p>
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        <StepButton label={`Remove one ${item.name}`} disabled={qty === 0} onClick={() => onChange(item.id, -1)}>
+        <StepButton label={t.order.removeOne(item.name)} disabled={qty === 0} onClick={() => onChange(item.id, -1)}>
           <Minus className="size-5" aria-hidden />
         </StepButton>
-        <span className="w-8 text-center font-display text-xl font-bold text-navy tabular-nums" aria-label={`${qty} ${item.name}`}>
+        <span className="w-8 text-center font-display text-xl font-bold text-navy tabular-nums" aria-label={t.order.quantity(qty, item.name)}>
           {qty}
         </span>
-        <StepButton label={`Add one ${item.name}`} disabled={qty >= MAX_ITEM_QTY} onClick={() => onChange(item.id, 1)}>
+        <StepButton label={t.order.addOne(item.name)} disabled={qty >= MAX_ITEM_QTY} onClick={() => onChange(item.id, 1)}>
           <Plus className="size-5" aria-hidden />
         </StepButton>
       </div>
@@ -301,6 +306,7 @@ export function OrderLines({
   className?: string;
   inverted?: boolean;
 }) {
+  const { t } = useGuestLanguage();
   return (
     <div className={className}>
       <ul className="flex flex-col gap-1.5">
@@ -314,7 +320,7 @@ export function OrderLines({
         ))}
       </ul>
       <div className={cn("mt-3 flex justify-between rounded-xl px-3 py-2 font-bold", inverted ? "bg-sea-darker" : "bg-foam text-navy")}>
-        <span>Total</span>
+        <span>{t.order.total}</span>
         <span className="tabular-nums">{formatPrice(order.total)}</span>
       </div>
     </div>

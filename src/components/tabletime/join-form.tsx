@@ -6,7 +6,8 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { usePolling } from "@/hooks/use-polling";
 import { postJson, apiRequest } from "@/lib/client-api";
-import { estimateWait, formatRange } from "@/lib/estimate";
+import { estimateWait } from "@/lib/estimate";
+import { guestError } from "@/lib/i18n/guest-text";
 import {
   isActive,
   MAX_PARTY_SIZE,
@@ -16,6 +17,7 @@ import {
 } from "@/lib/party";
 import { clearSavedPartyId, loadSavedPartyId, savePartyId } from "@/lib/saved-party";
 import { cn } from "@/lib/utils";
+import { useGuestLanguage } from "./guest-language";
 
 const SIZES = Array.from({ length: MAX_PARTY_SIZE }, (_, i) => i + 1);
 const WAIT_POLL_MS = 5000;
@@ -24,9 +26,11 @@ type WaitInfo = { partiesInLine: number; turnIntervalMinutes: number };
 
 export function JoinForm({ slug }: { slug: string }) {
   const router = useRouter();
+  const { language, t } = useGuestLanguage();
   const [name, setName] = useState("");
   const [size, setSize] = useState(2);
   const [submitting, setSubmitting] = useState(false);
+  // Kept as sent (English) and translated when shown, so it follows the language switch.
   const [error, setError] = useState<string | null>(null);
   // A party this phone already joined that is still in line.
   const [savedParty, setSavedParty] = useState<Party | null>(null);
@@ -95,15 +99,15 @@ export function JoinForm({ slug }: { slug: string }) {
   if (savedParty) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-        <h1 className="text-3xl font-bold">You&apos;re already in line</h1>
+        <h1 className="text-3xl font-bold">{t.join.alreadyInLine}</h1>
         <p className="text-muted-foreground">
-          {savedParty.name} · party of {savedParty.size}
+          {savedParty.name} · {t.partyOfInline(savedParty.size)}
         </p>
         <Link
           href={`/r/${slug}/status/${savedParty.id}`}
           className={cn(buttonVariants(), "mt-4 h-12 w-full text-base")}
         >
-          View your spot
+          {t.join.viewSpot}
         </Link>
         <Button
           variant="ghost"
@@ -113,7 +117,7 @@ export function JoinForm({ slug }: { slug: string }) {
             setSavedParty(null);
           }}
         >
-          Join as a different party
+          {t.join.joinAsOther}
         </Button>
       </div>
     );
@@ -122,13 +126,13 @@ export function JoinForm({ slug }: { slug: string }) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-8" noValidate>
       <div className="text-center">
-        <h1 className="text-4xl font-extrabold">Join the line</h1>
-        <p className="mt-2 text-muted-foreground">We&apos;ll update this page when your table is ready.</p>
+        <h1 className="text-4xl font-extrabold">{t.joinLine}</h1>
+        <p className="mt-2 text-muted-foreground">{t.join.intro}</p>
       </div>
 
       <div className="flex flex-col gap-2">
         <label htmlFor="party-name" className="font-semibold text-navy">
-          Your name
+          {t.join.nameLabel}
         </label>
         <input
           id="party-name"
@@ -136,19 +140,19 @@ export function JoinForm({ slug }: { slug: string }) {
           onChange={(e) => setName(e.target.value)}
           maxLength={NAME_MAX_LENGTH}
           autoComplete="given-name"
-          placeholder="e.g. Alex"
+          placeholder={t.join.namePlaceholder}
           className="h-13 rounded-2xl bg-foam px-4 text-base text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
         />
       </div>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-3 font-semibold text-navy">Party size</legend>
+        <legend className="mb-3 font-semibold text-navy">{t.join.sizeLabel}</legend>
         <div className="grid grid-cols-4 justify-items-center gap-3">
           {SIZES.map((n) => (
             <button
               key={n}
               type="button"
-              aria-label={`Party of ${n}`}
+              aria-label={t.partyOf(n)}
               aria-pressed={size === n}
               onClick={() => setSize(n)}
               className={cn(
@@ -164,33 +168,31 @@ export function JoinForm({ slug }: { slug: string }) {
         </div>
         {/* The chosen size, spelled out, so nobody joins as the wrong size by accident. */}
         <p className="mt-3 text-center text-lg text-navy" aria-live="polite">
-          Joining as a <span className="font-display font-extrabold">party of {size}</span>
+          {t.join.joiningAs} <span className="font-display font-extrabold">{t.partyOfInline(size)}</span>
         </p>
       </fieldset>
 
       <div className="rounded-2xl bg-surface px-4 py-4 text-center shadow-soft" aria-live="polite">
         {preview && waitInfo ? (
           <>
-            <p className="font-display text-xl font-bold text-navy">Current wait: {formatRange(preview)}</p>
+            <p className="font-display text-xl font-bold text-navy">{t.join.currentWait(preview)}</p>
             <p className="text-sm text-muted-foreground">
-              {waitInfo.partiesInLine === 0
-                ? "No one is ahead of you."
-                : `${waitInfo.partiesInLine} ${waitInfo.partiesInLine === 1 ? "party" : "parties"} ahead of you.`}
+              {t.join.partiesAhead(waitInfo.partiesInLine)}
             </p>
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">Checking the current wait…</p>
+          <p className="text-sm text-muted-foreground">{t.join.checkingWait}</p>
         )}
       </div>
 
       {error && (
         <p role="alert" className="rounded-xl bg-alert-tint px-3 py-2 text-sm text-alert">
-          {error}
+          {guestError(error, language)}
         </p>
       )}
 
       <Button type="submit" disabled={submitting} className="h-13 text-lg">
-        {submitting ? "Joining…" : "Join the line"}
+        {submitting ? t.join.joining : t.joinLine}
       </Button>
     </form>
   );

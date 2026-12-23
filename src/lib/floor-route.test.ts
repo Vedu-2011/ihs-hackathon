@@ -142,13 +142,27 @@ describe("dropping a party on a table", () => {
     expect(late).toEqual({ ok: false, reason: "wrong_status" });
     await store.updatePartyStatus(slug, told.id, { status: "left", leftReason: "self" });
 
-    // Same thing through the routes, at the same moment.
-    const party = await store.createParty(slug, "Omar", 2, 5);
-    const [seated, notified] = await Promise.all([drop(seat, party.id, "T2"), drop(notify, party.id, "T3")]);
-    const now = (await store.getParty(slug, party.id))!;
-    expect([seated.status, notified.status].filter((s) => s === 200)).toHaveLength(1);
-    expect(now.tableId).toBe(seated.status === 200 ? "T2" : "T3");
-    expect((await tableState("T2")).status).toBe(seated.status === 200 ? "occupied" : "available");
+    // Same thing through the routes, at the same moment, whichever request starts first.
+    const { updateTable } = store;
+    for (const seatFirst of [true, false]) {
+      await updateTable(await restaurant(), "T2", { kind: "guests-left" });
+      await updateTable(await restaurant(), "T2", { kind: "clean" });
+      expect((await tableState("T2")).status).toBe("available");
+      const party = await store.createParty(slug, "Omar", 2, 5);
+      const calls = [() => drop(seat, party.id, "T2"), () => drop(notify, party.id, "T3")];
+      const results = await Promise.all((seatFirst ? calls : calls.reverse()).map((send) => send()));
+      const now = (await store.getParty(slug, party.id))!;
+      expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+      expect(now.tableId).toBe(now.status === "seated" ? "T2" : "T3");
+      expect((await tableState("T2")).status).toBe(now.status === "seated" ? "occupied" : "available");
+      if (now.status === "notified") await store.updatePartyStatus(slug, party.id, { status: "left", leftReason: "self" });
+    }
+    // Leave Table 2 taken and Table 3 empty, as they were: the next test removes Table 3.
+    for (const party of await store.listParties(slug)) await updateTable(await restaurant(), "T3", { kind: "release", partyId: party.id });
+    if ((await tableState("T2")).status === "available") {
+      const party = await store.createParty(slug, "Nadia", 2, 5);
+      expect((await drop(seat, party.id, "T2")).status).toBe(200);
+    }
   });
 
   it("a party already told one table can't be dropped on another", async () => {
