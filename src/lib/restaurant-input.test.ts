@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMenu, buildTables, checkRestaurantInput, slugWords, tableCounts } from "./restaurant-input";
+import { buildMenu, buildTables, checkRestaurantInput, resizeTables, slugWords, tableCounts } from "./restaurant-input";
 
 const good = {
   name: "  Copper   Kettle  ",
@@ -72,5 +72,34 @@ describe("builders", () => {
   it("makes url-safe slug words", () => {
     expect(slugWords("Rosa's Tacos & Grill!")).toBe("rosa-s-tacos-and-grill");
     expect(slugWords("!!!")).toBe("");
+  });
+});
+
+describe("resizeTables", () => {
+  const floor = buildTables([{ seats: 2, count: 3 }, { seats: 4, count: 2 }]); // T1-T3 for 2, T4-T5 for 4
+
+  it("adds new tables with fresh numbers and keeps the old numbers", () => {
+    const result = resizeTables(floor, [{ seats: 2, count: 3 }, { seats: 4, count: 2 }, { seats: 6, count: 1 }], new Set());
+    expect(result.ok && result.tables.map((t) => `${t.id}:${t.seats}`)).toEqual(["T1:2", "T2:2", "T3:2", "T4:4", "T5:4", "T6:6"]);
+  });
+
+  it("removes the highest free table of a size, skipping busy ones", () => {
+    const result = resizeTables(floor, [{ seats: 2, count: 2 }, { seats: 4, count: 2 }], new Set(["T3"]));
+    expect(result.ok && result.tables.map((t) => t.id)).toEqual(["T1", "T3", "T4", "T5"]);
+  });
+
+  it("refuses to remove a table that has guests or a hold", () => {
+    const result = resizeTables(floor, [{ seats: 2, count: 3 }], new Set(["T4"]));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatch(/table for 4 has guests/);
+    expect(resizeTables(floor, [{ seats: 2, count: 3 }], new Set()).ok).toBe(true);
+  });
+
+  it("numbers a new table after the highest one left (a freed number starts clean after pruning)", () => {
+    const shrunk = resizeTables(floor, [{ seats: 2, count: 3 }, { seats: 4, count: 1 }], new Set());
+    expect(shrunk.ok).toBe(true);
+    if (!shrunk.ok) return;
+    const grown = resizeTables(shrunk.tables, [{ seats: 2, count: 3 }, { seats: 4, count: 1 }, { seats: 8, count: 1 }], new Set());
+    expect(grown.ok && grown.tables.at(-1)).toEqual({ id: "T5", number: 5, seats: 8 });
   });
 });

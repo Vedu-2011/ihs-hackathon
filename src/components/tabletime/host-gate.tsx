@@ -14,6 +14,7 @@ const WHO_CAN_OPEN: Record<string, string> = {
   Staff: "Staff, host or owner PIN",
   "Host stand": "Host or owner PIN",
   "Owner insights": "Owner PIN",
+  Settings: "Owner PIN",
 };
 
 // "a host or owner PIN" / "an owner PIN", for the middle of a sentence.

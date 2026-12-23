@@ -168,3 +168,34 @@ export function buildMenu(drafts: MenuDraft[], existing: MenuItem[] = []): MenuI
     };
   });
 }
+
+export type Resized = { ok: true; tables: TableDef[] } | { ok: false; error: string };
+
+// Owner settings: change how many tables of each size there are WITHOUT renumbering the
+// others (a seated party's table keeps its number). Adds get the next free numbers; removals
+// take the highest-numbered tables of that size that nobody is sitting at or held for.
+export function resizeTables(existing: TableDef[], counts: TableCount[], busyIds: ReadonlySet<string>): Resized {
+  const want = new Map(counts.map((c) => [c.seats, c.count]));
+  const removed = new Set<string>();
+  for (const seats of new Set([...existing.map((t) => t.seats), ...want.keys()])) {
+    const ofSize = existing.filter((t) => t.seats === seats);
+    const extra = ofSize.length - (want.get(seats) ?? 0);
+    if (extra <= 0) continue;
+    const free = ofSize.filter((t) => !busyIds.has(t.id)).sort((a, b) => b.number - a.number);
+    if (free.length < extra) {
+      return { ok: false, error: `A table for ${seats} has guests at it (or is held for a party). Seat or clear it first.` };
+    }
+    free.slice(0, extra).forEach((t) => removed.add(t.id));
+  }
+  const kept = existing.filter((t) => !removed.has(t.id));
+  let nextNumber = Math.max(0, ...existing.map((t) => t.number)) + 1;
+  const added: TableDef[] = [];
+  for (const [seats, count] of [...want].sort(([a], [b]) => a - b)) {
+    const have = kept.filter((t) => t.seats === seats).length;
+    for (let i = have; i < count; i++) {
+      added.push({ id: `T${nextNumber}`, number: nextNumber, seats });
+      nextNumber++;
+    }
+  }
+  return { ok: true, tables: [...kept, ...added].sort((a, b) => a.number - b.number) };
+}

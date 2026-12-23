@@ -10,26 +10,9 @@ import { cn } from "@/lib/utils";
 import { MenuEditor, inputClass, rowsToMenu, type MenuRow } from "./menu-editor";
 import { StartDone } from "./start-done";
 import { TableCountEditor, recordToCounts } from "./table-count-editor";
+import { browserZone, zoneOptions } from "./time-zones";
 
 export type Opened = { slug: string; name: string; pins: Record<Role, string> };
-
-const ZONES: { id: string; label: string }[] = [
-  { id: "America/Los_Angeles", label: "Pacific" },
-  { id: "America/Denver", label: "Mountain" },
-  { id: "America/Phoenix", label: "Arizona" },
-  { id: "America/Chicago", label: "Central" },
-  { id: "America/New_York", label: "Eastern" },
-  { id: "America/Anchorage", label: "Alaska" },
-  { id: "Pacific/Honolulu", label: "Hawaii" },
-];
-
-function browserZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || ZONES[0].id;
-  } catch {
-    return ZONES[0].id;
-  }
-}
 
 const STEPS = ["Restaurant", "Tables", "Menu"] as const;
 
@@ -46,7 +29,7 @@ export function StartWizard() {
 
   if (opened) return <StartDone opened={opened} />;
 
-  const zones = ZONES.some((z) => z.id === zone) ? ZONES : [{ id: zone, label: zone.replace(/_/g, " ") }, ...ZONES];
+  const zones = zoneOptions(zone);
 
   function next(event: React.FormEvent) {
     event.preventDefault();
