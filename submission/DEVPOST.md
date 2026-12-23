@@ -69,7 +69,7 @@ It didn't place. My next hackathon started and I left it there.
 
 Each change has a before, an after and its commit in the [patch notes](https://github.com/Vedu-2011/ihs-hackathon/blob/main/docs/PATCH-NOTES.md).
 
-### Execution: what I tested
+### Execution: what was tested
 
 The first thing that can go wrong with many restaurants is mixing them up, so a script opened 50 made-up restaurants on my
 own computer and sent 400 simulated guests through them at once. It searched all 22,950 answers for anything from another
