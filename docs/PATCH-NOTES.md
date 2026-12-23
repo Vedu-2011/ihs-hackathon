@@ -44,3 +44,27 @@ Measured Dec 22, 2026, production build, in-memory store, on a MacBook Pro.
   and fails if common English words show up.
 - If a guest page crashes, the guest gets a short message in both languages with a retry button (before: the
   framework's default English error page). A menu group with no items no longer shows an empty heading.
+
+## v2 C2 — "table ready" alert on a locked phone (Dec 23, 2026, branch v2-guest)
+
+- **Before:** the guest had to keep the page open to hear the chime.
+- **After:** one tap on "Alert me when my table is ready" and the alert arrives with the page closed. The
+  browser's permission question only comes after that tap. English and Spanish.
+- **iPhone and iPad:** Apple only allows this from the Home Screen, so Safari guests see three short steps first,
+  and the page says why. The icon opens that guest's own spot in line.
+- **Alerts blocked or not supported:** the page says so, and that it still chimes while it's open.
+- **Privacy:** the phone's push address is saved under its own key, never on the party, and no API answer contains
+  it. It is deleted when the alert is sent and when the party is seated, leaves, is removed or the demo is reset.
+  Anything missed expires after 12 hours. The alert names the restaurant and table, not the guest.
+- **Only real push services:** the server refuses any address that isn't Google's, Mozilla's, Apple's or
+  Microsoft's push service over https.
+- **The host never waits for it.** The alert goes out after the host has their answer. It gets 5 seconds per try and
+  one retry. If it fails, the party is still notified and the open page still chimes.
+- **Off by default:** without `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` the button is hidden and nothing else changes.
+
+### Checked with a real push
+
+Dec 23, 2026, production build on a MacBook, in-memory store, Playwright's own Chromium (headless): turned the
+alert on, closed the page, notified the party from the host API. The notification appeared 0.6 s after the tap,
+while no LineLess page was open (one run). Turning the alert on took 31 s in that run, because Chrome's first
+sign-up with Google's push service failed and Chrome retried by itself. **Not tested yet: real iPhones and Android phones.**
