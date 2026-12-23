@@ -19,11 +19,11 @@ The exact edits for steps 3, 4 and 6, and one command that makes them, are in [A
 
 ## Path B: alerts stay off
 
-1. Make the text changes below. This does all of them at once and stops if any old text doesn't match:
-   `node ~/Hackathons/_data/lineless/alerts-off/apply.mjs <repo folder>`
+1. Make the text changes below. This does all of them at once and stops if any old text doesn't match. `$LL` is my own folder for the pictures, video and helper scripts. It is not in this repo.
+   `node $LL/alerts-off/apply.mjs <repo folder>`
    Run it before writing down that Sunny Corner Cafe is open: change 20 names the cafe, and still says it is not.
 2. The home page and door sign changes need a deploy, which means the usual gate and a merge.
-3. **Cards:** leave out `07-alert.jpg`. Take 06, 08, 11 and 12 from `~/Hackathons/_data/lineless/gallery/alerts-off/`. That makes 11 cards and the thumbnail. All captions stay as they are.
+3. **Cards:** leave out `07-alert.jpg`. Take 06, 08, 11 and 12 from `$LL/gallery/alerts-off/`. That makes 11 cards and the thumbnail. All captions stay as they are.
 4. **Video:** upload `lineless-v2-voice-alerts-off.mp4` (2:14), not the first one. The music credit in [VIDEO.md](VIDEO.md) still goes in its description.
 5. **Voice:** already in that file. Nothing to record.
 

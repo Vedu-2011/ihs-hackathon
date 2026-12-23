@@ -74,13 +74,15 @@ Every other line is the same recording. Not decided yet? Record all 26 and eithe
 
 ## For the builder
 
-First move every recording (01 to 22, plus 03b, 16b, 19b and 21b if recorded) from Downloads into `~/Hackathons/_data/lineless/video/voice/`.
+`$LL` is my own folder for the pictures, video and helper scripts. It is not in this repo.
 
-`bash ~/Hackathons/_data/lineless/video/scripts/sound.sh ~/Hackathons/_data/lineless/video/voice ~/Hackathons/_data/lineless/video/out/lineless-v2-voice.mp4`
+First move every recording (01 to 22, plus 03b, 16b, 19b and 21b if recorded) from Downloads into `$LL/video/voice/`.
+
+`bash $LL/video/scripts/sound.sh $LL/video/voice $LL/video/out/lineless-v2-voice.mp4`
 
 For the version without alerts:
 
-`PIC=picture-off.mp4 TIMELINE=timeline-off.js bash ~/Hackathons/_data/lineless/video/scripts/sound.sh ~/Hackathons/_data/lineless/video/voice ~/Hackathons/_data/lineless/video/out/lineless-v2-voice-alerts-off.mp4`
+`PIC=picture-off.mp4 TIMELINE=timeline-off.js bash $LL/video/scripts/sound.sh $LL/video/voice $LL/video/out/lineless-v2-voice-alerts-off.mp4`
 
 It puts each file at its time, turns the music down under the voice and warns if a line is too long for its slot. Captions stay on.
 Never fill a missing line with an AI voice.

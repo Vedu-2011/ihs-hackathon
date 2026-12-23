@@ -1,6 +1,6 @@
 # Gallery
 
-The images are in `~/Hackathons/_data/lineless/gallery/` on the build Mac, not in git. All are 1500 x 1000, with the headings
+The images are in the `gallery` folder on my own computer, not in this repo. All are 1500 x 1000, with the headings
 and captions in the middle 75% so Devpost's crop can't cut it. Upload them in this order with these captions.
 
 | File | Caption |

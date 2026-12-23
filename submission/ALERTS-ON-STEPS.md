@@ -11,10 +11,10 @@ This is path A from [IF-ALERTS-OFF.md](IF-ALERTS-OFF.md). Alerts on or off is de
    in earlier tries). Close the page. Call that party from the host stand. Write down the date and what you saw.
    - No alert? Stop here and use path B in [IF-ALERTS-OFF.md](IF-ALERTS-OFF.md).
    - Tested on a real phone instead? Stop and tell the planner: the lines that say "not on a phone yet" would need other words.
-4. **Make the text changes below.** One command makes all of them, or none if any old text doesn't match:
+4. **Make the text changes below.** One command makes all of them, or none if any old text doesn't match. `$LL` is my own folder for the pictures, video and helper scripts. It is not in this repo.
 
    ```
-   node ~/Hackathons/_data/lineless/alerts-on/apply.mjs <repo folder> --date "Dec 24, 2026" --saw "the alert showed up a few seconds later"
+   node $LL/alerts-on/apply.mjs <repo folder> --date "Dec 24, 2026" --saw "the alert showed up a few seconds later"
    ```
 
    The date and the words after `--saw` are examples. Put in the real ones. `--saw` follows a colon and gets a period after it, so start small and leave the period off.

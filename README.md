@@ -25,17 +25,22 @@ before and after, is in the [patch notes](docs/PATCH-NOTES.md).
 
 ## Run it
 
+You need [Node.js](https://nodejs.org) 22.13 or newer in version 22, or version 24 or newer.
+
 ```bash
+git clone https://github.com/Vedu-2011/ihs-hackathon.git
+cd ihs-hackathon
 npm install
 npm run dev
 ```
 
-It needs no accounts: without a database it keeps everything in memory and forgets it when it stops. The sample restaurant's
-staff screens need `HOST_PIN`, `STAFF_PIN` and `OWNER_PIN` in `.env.local`. Every setting is listed in
+Then open [localhost:3000](http://localhost:3000). It needs no accounts: without a database it keeps everything in memory and
+forgets it when it stops. The sample restaurant's staff screens need `HOST_PIN`, `STAFF_PIN` and `OWNER_PIN` in `.env.local`. Every setting is listed in
 [docs/RELEASE.md](docs/RELEASE.md).
 
 ```bash
 npm test                                  # unit and route tests
+npx playwright install chromium           # once: the browser the next line uses
 npm run build && npx playwright test      # browser tests, phone and laptop size
 ```
 
@@ -54,3 +59,8 @@ arithmetic you can read in [`src/lib/wait.ts`](src/lib/wait.ts) and [`src/lib/es
 - Heavy traffic on the live site is untested. What was tested: [docs/TESTING.md](docs/TESTING.md).
 
 I built this alone. AI (Claude Code, and Codex in November) wrote the code and tests; the write-up says how.
+
+## License
+
+My code is under the [MIT License](LICENSE). The packages it uses keep their own licenses, listed in [docs/CREDITS.md](docs/CREDITS.md). The fonts,
+Bricolage Grotesque and Hanken Grotesk, are under the SIL Open Font License.
