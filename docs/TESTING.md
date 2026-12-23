@@ -67,7 +67,7 @@ Without a PIN, the staff screens' data is only an error message. A new restauran
 
 ## Results of the last full run
 
-Unit and route tests: 399 passed. Browser tests at 375 and 1440 px, old demo flow included: 45 passed, 3 skipped
+After the redesign was merged (Dec 23, 2026). Unit and route tests: 406 passed. Browser tests at 375 and 1440 px, old demo flow included: 51 passed, 3 skipped
 (the person's-pace timing twice, and the 50-restaurant run at the second screen size).
 
 ## Run it again

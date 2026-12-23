@@ -1,122 +1,114 @@
-# LineLess patch notes
+# LineLess patch notes: v1 (Nov 4, 2026) to v2 (this week)
 
-## v2 A — any restaurant can open its own line (Dec 22–23, 2026, branch v2-app)
+**Where it stood at kickoff:** commit [`6d1dd4b`](https://github.com/Vedu-2011/ihs-hackathon/commit/6d1dd4b), Nov 4, 2026. One made-up restaurant, White Crab, was written into the
+code. Any other link said "Restaurant not found". The first v2 commit is [`947fc05`](https://github.com/Vedu-2011/ihs-hackathon/commit/947fc05), Dec 22, 2026. Nothing was committed
+in between.
 
-- **/start** opens a new restaurant in three short steps: name (plus spend per guest and time zone),
-  tables counted by seat size, and an optional drinks-and-starters menu. It then shows the join link,
-  a printable QR sign, and three PINs (host, staff, owner) once, with an "I wrote down my PINs" step.
-- **PINs per restaurant.** Random 6 digits, stored only as salted scrypt hashes, checked per restaurant.
-  A PIN from one restaurant never opens another (tested on every protected route). 10 wrong tries from
-  one IP lock that restaurant for that IP for 15 minutes. The demo keeps its old PINs and never locks.
-- **New restaurants start empty.** Owner insights say "Not enough data yet" until 10 parties.
-  "Reset demo", "Add sample guests" and the sample week only exist on the demo.
-- **Owner settings** (`/settings/<slug>`, owner PIN): name, spend per guest, time zone, tables and menu.
-  A table with guests at it (or held for a party) can't be removed. The demo is read-only.
-- **Printable sign** (`/sign/<slug>`): one letter-size page with the name and a QR code.
-- **Home page** leads to /start first; the demo is the second link.
-- Limit: 10 new restaurants per IP per day.
+**The short version**
 
-### Measured setup time (/start → PINs saved)
-
-| Run | 375 px | 1440 px |
+| | Before | After |
 | --- | --- | --- |
-| Playwright at machine speed (`e2e/new-restaurant.spec.ts`) | 0.6 s | 0.8 s |
-| Playwright at a person's pace (`e2e/human-pace.spec.ts`) | 39.4 s | 38.0 s |
+| Who can use it | One made-up restaurant | Any restaurant can open its own line at `/start` |
+| Seating guests | Take the suggested table, or pick from a list | Drag the party onto a map of the room, or tap, or use the keyboard |
+| Guest's language | English only | English or Spanish, picked from the phone |
+| "Table ready" | A chime, only while the page is open | An alert that arrives with the page closed |
+| Trying it out | Type a name first | One tap on the home page |
+| Staff PINs | One set, for the demo | Three per restaurant, stored scrambled, with a limit on wrong tries |
+| Automated tests | 200 | 406, plus browser tests at phone and laptop size |
 
-"A person's pace" = typing 5 keys a second, 3 s to read each screen, 1 s per extra tap, 15 s to write
-down the PINs, a 19-letter name, 3 table taps and 2 menu items. It is an estimate, not a stopwatch on a
-real owner. Rerun with `npm run build && HUMAN_PACE=1 npx playwright test human-pace`.
-Measured Dec 22, 2026, production build, in-memory store, on a MacBook Pro.
+The old demo still works, with the same PINs.
 
-## v2 B: a table map you can drag guests onto (Dec 23, 2026, branch v2-app)
+## 1. Any restaurant can open its own line
 
-Before: the host saw tables as a plain strip and seated people from a menu.
-After: the host sees the room.
+- **Opening a line.** Before: a new restaurant needed a code change. After: `/start` asks for a name, your tables and
+  an optional short menu, then opens the line. [`763a64a`](https://github.com/Vedu-2011/ihs-hackathon/commit/763a64a) [`8830ec0`](https://github.com/Vedu-2011/ihs-hackathon/commit/8830ec0)
+- **QR sign.** Before: a QR code on the screen only. After: a one-page sign with the restaurant's name and its QR code. [`763a64a`](https://github.com/Vedu-2011/ihs-hackathon/commit/763a64a)
+- **PINs.** Before: one set of PINs for the whole app. After: each restaurant gets its own host, staff and owner PIN,
+  shown once and stored only as salted hashes. One restaurant's PIN never opens another. [`12e24bd`](https://github.com/Vedu-2011/ihs-hackathon/commit/12e24bd)
+- **Wrong PINs.** Before: no limit on guesses. After: 10 wrong tries, then a 15-minute wait. Guests on the same Wi-Fi
+  can't lock out a tablet that is already signed in. The public demo has no limit, on purpose. [`12e24bd`](https://github.com/Vedu-2011/ihs-hackathon/commit/12e24bd) [`25ba4f2`](https://github.com/Vedu-2011/ihs-hackathon/commit/25ba4f2) [`32e053b`](https://github.com/Vedu-2011/ihs-hackathon/commit/32e053b) [`fe1dd5d`](https://github.com/Vedu-2011/ihs-hackathon/commit/fe1dd5d)
+- **Empty means empty.** Before: the owner page opened on a made-up sample week. After: a new restaurant sees "Not enough
+  data yet" until about 10 parties. Sample tools only work on the demo. [`b1354c9`](https://github.com/Vedu-2011/ihs-hackathon/commit/b1354c9)
+- **Changing things later.** Before: tables and menu lived in the code. After: the owner edits the name, tables, menu,
+  spend per guest and time zone. A table with guests at it can't be removed. [`2b27fe8`](https://github.com/Vedu-2011/ihs-hackathon/commit/2b27fe8)
 
-- **Live room.** Every table stands where it really is, with chairs, its number and its state in color
-  and in words: Free, Seated, Cleaning or "Held: name". It updates with the same 2-second refresh as before.
-- **Seat by drag.** Drag a party from the list onto a free table. The app asks "Seat them now" or "Tell
-  them it's ready and hold it", because a message to a guest can't be taken back. A party that was
-  already told to come is seated right away. Tables that don't fit fade, and a wrong drop says why.
-- **Or without dragging.** Tap the party, then the table. On a keyboard, Enter on a party jumps to the
-  best free table, Enter puts them there, Escape goes back.
-- **Shape your room** (host or owner PIN). Drag tables on a snap grid, or tap one and use the arrow
-  buttons or an empty spot, or use the arrow keys. Tables can't overlap. "Tidy rows" starts over.
-- **Two hosts at once.** If someone else saved the room first, you choose "Keep my room" or "Use their
-  room". If two hosts drop guests on one table, only the first one gets it.
-- **Tables change?** A new table gets the next open spot, and a removed one disappears from the map.
-- Seating by drag uses the same Seat and Notify checks as the buttons. The server now also remembers
-  which table a party sat at, and refuses to seat a party somewhere other than the table they were told.
-- "Table N is ready" suggestions now sit under the map, and only show when someone in line fits.
-- The host stand's top bar no longer runs off the side of a 375 px phone.
-- No new packages. "Reset demo" also puts the demo room back in tidy rows.
+**Setup time, measured Dec 23, 2026** (from opening `/start` to ticking "I wrote down my PINs"):
 
-## v2 C1 — guest pages in Spanish (Dec 23, 2026, branch v2-guest)
+| A script did it | 375 px phone | 1440 px laptop |
+| --- | --- | --- |
+| At a person's pace | 38.7 s | 38.1 s |
+| As fast as it could (Dec 22) | 0.6 s | 0.8 s |
 
-- **Before:** every guest screen was English only, even on a phone set to Spanish.
-- **After:** joining, waiting, ordering, "table ready", seated, leaving and every error a guest can hit are in
-  English or Spanish. The first language comes from the phone's settings.
-- **A switch on every guest screen** ("Español" / "English"). The choice is a session cookie, so it stays for the
-  visit. The page's `lang` and title change with it. Host, staff and owner screens are still English only.
-- The restaurant's own name and menu show exactly as the restaurant wrote them.
-- **The Spanish is machine-translated.** A second AI pass edited it (9 of 91 strings changed). No Spanish
-  speaker has checked it yet.
-- All the words live in one typed file (`src/lib/i18n/guest-text.ts`): a missing Spanish line fails the type
-  check and the tests.
-- `e2e/spanish-guest.spec.ts` joins, orders, gets called, is seated and leaves in Spanish at 375 and 1440 px,
-  and fails if common English words show up.
-- If a guest page crashes, the guest gets a short message in both languages with a retry button (before: the
-  framework's default English error page). A menu group with no items no longer shows an empty heading.
+"A person's pace" means typing 5 keys a second, 3 seconds to read each screen, 1 second for each extra tap and 15 seconds
+to write down the PINs, with a 25-character name, 3 table taps and 2 menu items. Two earlier rounds took 38.4 s and
+38.4 s, then 39.4 s and 38.0 s. The middle of all six is 38.4 s. It is an estimate. No restaurant owner has been timed. Run it again:
+`npm run build && HUMAN_PACE=1 npx playwright test human-pace`.
 
-## v2 C2 — "table ready" alert on a locked phone (Dec 23, 2026, branch v2-guest)
+## 2. The host seats people on a map of the room
 
-- **Before:** the guest had to keep the page open to hear the chime.
-- **After:** one tap on "Alert me when my table is ready" and the alert arrives with the page closed. The
-  browser's permission question only comes after that tap. English and Spanish.
-- **iPhone and iPad:** Apple only allows this from the Home Screen, so Safari guests see three short steps first,
-  and the page says why. The icon opens that guest's own spot in line,
-  in the language they picked.
-- **Alerts blocked or not supported:** the page says so, and that it still chimes while it's open.
-- **Privacy:** the phone's push address is saved under its own key, never on the party, and no API answer contains
-  it. It is deleted when the alert is sent and when the party is seated, leaves, is removed or the demo is reset.
-  Anything missed expires after 12 hours. The alert names the restaurant and table, not the guest.
-- **Only real push services:** the server refuses any address that isn't Google's, Mozilla's, Apple's or
-  Microsoft's push service over https.
-- **The host never waits for it.** The alert goes out after the host has their answer. It gets 5 seconds per try and
-  one retry. If it fails, the party is still notified and the open page still chimes.
-- **Off by default:** without `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` the button is hidden and nothing else changes.
+- **Live room.** Before: a strip of table tiles. After: every table stands where it is in the room, marked Free, Seated,
+  Cleaning or Held in words and color. [`2644c41`](https://github.com/Vedu-2011/ihs-hackathon/commit/2644c41) [`9bf8a21`](https://github.com/Vedu-2011/ihs-hackathon/commit/9bf8a21) [`37b60d7`](https://github.com/Vedu-2011/ihs-hackathon/commit/37b60d7)
+- **Seating.** Before: take the suggested table, or choose one from a list. After: drag the party onto a free table, then pick "Seat them now" or
+  "Tell them it's ready and hold it". Tables that don't fit fade, and a wrong drop says why. [`9bf8a21`](https://github.com/Vedu-2011/ihs-hackathon/commit/9bf8a21) [`37b60d7`](https://github.com/Vedu-2011/ihs-hackathon/commit/37b60d7)
+- **No dragging needed.** The same thing works by tapping the party and then the table, or with only the keyboard. [`37b60d7`](https://github.com/Vedu-2011/ihs-hackathon/commit/37b60d7)
+- **Shaping the room.** Before: no layout at all. After: drag tables into place on a grid. Tables can't overlap, and
+  "Tidy rows" starts over. [`2644c41`](https://github.com/Vedu-2011/ihs-hackathon/commit/2644c41) [`9bf8a21`](https://github.com/Vedu-2011/ihs-hackathon/commit/9bf8a21)
+- **Two hosts at once.** November already stopped two hosts from promising one table to two parties. New: a late "Seat"
+  can't take a promised table, and if someone else saved the room first, you choose which room to keep. [`6116ff7`](https://github.com/Vedu-2011/ihs-hackathon/commit/6116ff7) [`b982823`](https://github.com/Vedu-2011/ihs-hackathon/commit/b982823)
+- **On a phone.** Before: the host stand's top bar ran off a 375 px screen. After: it fits. [`37b60d7`](https://github.com/Vedu-2011/ihs-hackathon/commit/37b60d7)
 
-### Checked with a real push
+## 3. Guests can use it in Spanish
 
-Dec 23, 2026, production build on a MacBook, in-memory store, Playwright's own Chromium (headless): turned the
-alert on, closed the page, notified the party from the host API. The notification appeared 0.6 s after the tap,
-while no LineLess page was open (one run). Turning the alert on took 31 s in that run, because Chrome's first
-sign-up with Google's push service failed and Chrome retried by itself. **Not tested yet: real iPhones and Android phones.**
+- **Language.** Before: English only, even on a phone set to Spanish. After: joining, waiting, ordering, "table ready",
+  leaving and the error messages are in English or Spanish, picked from the phone's settings. [`7442adb`](https://github.com/Vedu-2011/ihs-hackathon/commit/7442adb) [`6d0c296`](https://github.com/Vedu-2011/ihs-hackathon/commit/6d0c296)
+- **A switch on every guest screen.** The choice stays for the visit. [`6d0c296`](https://github.com/Vedu-2011/ihs-hackathon/commit/6d0c296)
+- **A crash screen people can read.** Before: the framework's default English error page. After: a short message in both
+  languages with a retry button. [`7cdfae6`](https://github.com/Vedu-2011/ihs-hackathon/commit/7cdfae6)
+- **Limits.** The Spanish is machine-translated and no Spanish speaker has checked it yet. The restaurant's own menu
+  shows as the restaurant wrote it. Host, staff and owner screens are in English only.
 
-## v2 D: one look on every screen, and one tap into a sample line (Dec 23, 2026, branch v2-app)
+## 4. "Your table is ready" reaches a closed page
 
-- **Before:** the home page was a headline, a QR card, two buttons and three feature cards. To try the app you
-  typed a name. Screens mixed pills, capital-letter labels, pastel cards and a small-code font.
-- **After, home page:** one line, one button and the dining room. The room is the same table map the host uses.
-- **One tap joins a sample line.** "Join the sample line" puts you in the line at White Crab, a made-up restaurant, and opens
-  your own place and wait. No typing, no sign-up. The join and waiting pages say it is a sample.
-- **Every other screen** uses the same colors, type and shapes: start, PINs, sign, host stand, staff, insights,
-  settings, join and status. The PIN page's heading can be read now (before: navy on navy).
-- **Insights** opens with the dollars lost, with no card around it. The numbers are the same as before.
-- **Motion** only says what changed, and stops when the phone asks for less motion.
-- `e2e/one-tap.spec.ts` checks that one tap shows a place in line within 10 seconds. `e2e/axe.spec.ts` fails on any serious or critical
-  accessibility problem. Both run at 375 and 1440 px.
-- On a phone-sized screen with the processor slowed 4 times and slow 4G, the main content of four pages (home, start, join,
-  sign) showed in 0.4 to 1.3 seconds and nothing jumped (layout shift 0.001 or less). One run on a MacBook, not a real phone.
-- No new packages.
+- **The alert.** Before: the guest had to keep the page open to hear a chime. After: one tap on "Alert me when my table
+  is ready", and the alert comes through the phone's own notifications. [`86fe350`](https://github.com/Vedu-2011/ihs-hackathon/commit/86fe350) [`571d3fa`](https://github.com/Vedu-2011/ihs-hackathon/commit/571d3fa)
+- **iPhone.** Apple only allows this after the page is added to the Home Screen. Safari guests see the three steps, and
+  the page says why. If alerts are blocked, the page says so and still chimes while it is open. [`571d3fa`](https://github.com/Vedu-2011/ihs-hackathon/commit/571d3fa)
+- **Privacy.** The phone's push address is kept apart from the party, never appears in an answer from the server, and is
+  deleted once the alert is sent or the party is gone. [`86fe350`](https://github.com/Vedu-2011/ihs-hackathon/commit/86fe350) [`f7834ec`](https://github.com/Vedu-2011/ihs-hackathon/commit/f7834ec) [`0d39e19`](https://github.com/Vedu-2011/ihs-hackathon/commit/0d39e19)
+- **The host never waits for it.** The alert goes out after the host's screen has its answer. [`86fe350`](https://github.com/Vedu-2011/ihs-hackathon/commit/86fe350)
 
-## v2 — trying to break it (Dec 23, 2026, branch v2-guest)
+**Checked with a real push, Dec 23, 2026.** On a MacBook, in Chromium: alert turned on, page closed, then a script sent the
+same Notify request the host stand sends. The notification arrived 0.6 seconds later, with the browser running unseen. That is one run. Turning the alert on took 31 seconds in it, because the
+browser's first sign-up with Google's push service failed and it tried again by itself. **Real iPhones and Android phones
+have not been tested yet.**
 
-- **Checked:** 50 made-up restaurants and 400 simulated guests at once, locally. Nothing crossed over.
-- **PIN guesses.** Before: a staff tablet could sign in again and get 10 new guesses at the owner PIN.
-  After: 10 per 15 minutes, however often it signs in. A signed-in tablet's own PIN never locks.
-- **Joining in a loop.** Before: no limit. After: 60 joins per restaurant and Wi-Fi in 15 minutes. English and Spanish.
-- **Names.** Before: a name could be invisible or flip the text next to it. After: refused or cleaned.
-- **Tables.** Before: a table held for a guest who left couldn't be removed, and a guest told a table that was
-  removed at that moment couldn't be seated. After: both work.
-- What was run, the counts and what wasn't tested: `docs/TESTING.md`.
+## 5. A new look, and one tap to try it
+
+- **Trying it.** Before: you had to type a name to see anything. After: "Join the sample line" on the home page puts you in
+  line at White Crab, the made-up demo restaurant, with one tap. The pages say it is a sample. [`781af54`](https://github.com/Vedu-2011/ihs-hackathon/commit/781af54)
+- **Home page.** Before: a headline, a QR card, two buttons and three feature cards. After: one line, one button and the
+  same room map the host uses. [`781af54`](https://github.com/Vedu-2011/ihs-hackathon/commit/781af54) [`bcd0cea`](https://github.com/Vedu-2011/ihs-hackathon/commit/bcd0cea)
+- **Every other screen.** Before: a mix of pills, pastel cards and capital-letter labels. After: the same colors, type and
+  shapes everywhere, from the guest's phone to the owner page. [`781af54`](https://github.com/Vedu-2011/ihs-hackathon/commit/781af54) [`c9abe8c`](https://github.com/Vedu-2011/ihs-hackathon/commit/c9abe8c) [`49629e8`](https://github.com/Vedu-2011/ihs-hackathon/commit/49629e8)
+- **Accessibility.** Before: no automatic check. After: a browser test fails on any serious or critical problem it finds, at
+  phone and laptop size. [`c9abe8c`](https://github.com/Vedu-2011/ihs-hackathon/commit/c9abe8c)
+
+## 6. I tried to break it, and fixed what broke
+
+- **Mix-ups between restaurants.** A script ran 50 made-up restaurants and 400 simulated guests at once on my laptop:
+  22,950 requests, and nothing from one restaurant showed up in another. [`15f5f6d`](https://github.com/Vedu-2011/ihs-hackathon/commit/15f5f6d)
+- **PIN guessing.** This hole was in the new v2 code. Before the fix: a staff tablet could sign in again and get 10 new
+  guesses at the owner PIN. After: signing in again gives none. It gets 10 wrong tries signed in, and at most 10 more signed out,
+  every 15 minutes. [`b126f70`](https://github.com/Vedu-2011/ihs-hackathon/commit/b126f70) [`966f79e`](https://github.com/Vedu-2011/ihs-hackathon/commit/966f79e)
+- **Joining in a loop.** Before: no limit. After: 60 joins per restaurant and Wi-Fi in 15 minutes. [`b126f70`](https://github.com/Vedu-2011/ihs-hackathon/commit/b126f70)
+- **Names.** Before: a name could be invisible or flip the text beside it. After: refused or cleaned. [`b126f70`](https://github.com/Vedu-2011/ihs-hackathon/commit/b126f70) [`966f79e`](https://github.com/Vedu-2011/ihs-hackathon/commit/966f79e)
+- **Stuck tables.** Before the fix: a table held for a guest who left could never be removed, and a guest sent to a table
+  the owner had just removed could never be seated. After: both work. [`b126f70`](https://github.com/Vedu-2011/ihs-hackathon/commit/b126f70) [`966f79e`](https://github.com/Vedu-2011/ihs-hackathon/commit/966f79e)
+
+Everything that was run, the counts and what was not tested: [TESTING.md](TESTING.md).
+
+## Still missing
+
+- No real restaurant has used it.
+- No text messages, on purpose: they cost money for every guest.
+- Alerts on real phones, and heavy traffic on the live site, are untested.
