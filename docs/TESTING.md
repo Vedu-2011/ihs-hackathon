@@ -1,6 +1,6 @@
 # What was tested, and what wasn't
 
-Dec 23, 2026, branches `v2-guest` and `v2-app`. Everything ran on one MacBook against a **local** server or the route handlers
+Dec 23, 2026, branches `v2-guest` and `v2-app`. Everything ran on one Mac against a **local** server or the route handlers
 themselves, with the in-memory store. The live site and the live database were never touched.
 
 ## Simulated load: 50 restaurants at once
@@ -68,7 +68,7 @@ Without a PIN, the staff screens' data is only an error message. A new restauran
 
 ## Results of the last full run
 
-Dec 23, 2026, on commit `559664b`. Type check, lint and build passed. Unit and route tests: 427 passed.
+Dec 23, 2026, on commit `559664b`. Type check, lint and build passed. Unit and route tests: 427 passed (431 since `49d5e09`, which added four push address checks).
 Browser tests, old demo flow included:
 
 - **1440 px:** 27 passed, 1 skipped.

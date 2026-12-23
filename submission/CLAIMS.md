@@ -9,12 +9,12 @@ For [DEVPOST.md](DEVPOST.md), the gallery and the video. Names in `code` can be 
 | Other links said "Restaurant not found" | `git show 6d1dd4b:src/app/r/[slug]/join/page.tsx`, and the live old site on Dec 23 |
 | "Do NOT build" list | `git show 6d1dd4b:docs/ARCHITECTURE.md`, section 10 |
 | No commits from Nov 4 to Dec 22 | `git log --all --since="2026-11-05 00:00" --until="2026-12-22 00:00"` shows nothing |
-| 200 tests before, 427 now | `npm test` at 6d1dd4b (run Dec 23) and on v2 |
+| 200 tests before, 431 now | `npm test` at 6d1dd4b (run Dec 23) and on v2 |
 | One tap joins a sample line | `src/lib/sample-line.ts`, `src/components/tabletime/sample-line-button.tsx`, `e2e/one-tap.spec.ts` |
 | Name, tables, menu, PINs, QR sign | `src/app/start`, `src/app/sign`, `src/lib/create-restaurant.ts` |
 | Drag, tap or keyboard seating | `src/components/tabletime/floor-map.tsx`, `src/hooks/use-pointer-drag.ts`, `e2e/table-map.spec.ts` |
 | Spanish or English from the phone | `src/lib/i18n/`, `e2e/spanish-guest.spec.ts` |
-| Alert arrives with the page closed | `src/lib/push.ts`, `public/` service worker, `e2e/service-worker.spec.ts`; one real push, 0.6 s, in `docs/PATCH-NOTES.md` part 4 |
+| Alert arrives with the page closed | `src/lib/push.ts`, `public/` service worker, `e2e/service-worker.spec.ts`; two real pushes, 0.6 s and 1.4 s (filmed), in `docs/PATCH-NOTES.md` part 4. [VIDEO.md](VIDEO.md) says what is real in the video |
 | 50 restaurants, 400 simulated guests, 22,950 answers, 0 mix-ups | `e2e/many-restaurants.spec.ts`, `src/lib/many-restaurants.test.ts`, table in `docs/TESTING.md` |
 | The test can fail | `docs/TESTING.md`: the restaurant check was broken on purpose once and the test caught it |
 | Owner PIN hole found and fixed | commits b126f70 and 966f79e, `src/lib/break-it.test.ts` |

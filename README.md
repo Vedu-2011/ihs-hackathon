@@ -48,7 +48,7 @@ arithmetic you can read in [`src/lib/wait.ts`](src/lib/wait.ts) and [`src/lib/es
 ## Honest limits
 
 - No real restaurant has used it yet.
-- The closed-page alert worked in Chromium on a MacBook. Real iPhones and Android phones are untested, and an iPhone needs
+- The closed-page alert worked in Chromium on a Mac. Real iPhones and Android phones are untested, and an iPhone needs
   the page on its Home Screen first.
 - The Spanish is machine-translated and not checked by a Spanish speaker.
 - Heavy traffic on the live site is untested. What was tested: [docs/TESTING.md](docs/TESTING.md).

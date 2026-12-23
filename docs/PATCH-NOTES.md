@@ -14,7 +14,7 @@ in between.
 | "Table ready" | A chime, only while the page is open | An alert that arrives with the page closed |
 | Trying it out | Type a name first | One tap on the home page |
 | Staff PINs | One set, for the demo | Three per restaurant, stored scrambled, with a limit on wrong tries |
-| Automated tests | 200 | 427, plus browser tests at phone and laptop size |
+| Automated tests | 200 | 431, plus browser tests at phone and laptop size |
 
 The old demo still works, with the same PINs.
 
@@ -77,10 +77,14 @@ to write down the PINs, with a 25-character name, 3 table taps and 2 menu items.
   deleted once the alert is sent or the party is gone. [`86fe350`](https://github.com/Vedu-2011/ihs-hackathon/commit/86fe350) [`f7834ec`](https://github.com/Vedu-2011/ihs-hackathon/commit/f7834ec) [`0d39e19`](https://github.com/Vedu-2011/ihs-hackathon/commit/0d39e19)
 - **The host never waits for it.** The alert goes out after the host's screen has its answer. [`86fe350`](https://github.com/Vedu-2011/ihs-hackathon/commit/86fe350)
 
-**Checked with a real push, Dec 23, 2026.** On a MacBook, in Chromium: alert turned on, page closed, then a script sent the
+**Checked with a real push, Dec 23, 2026.** On a Mac, in Chromium: alert turned on, page closed, then a script sent the
 same Notify request the host stand sends. The notification arrived 0.6 seconds later, with the browser running unseen. That is one run. Turning the alert on took 31 seconds in it, because the
 browser's first sign-up with Google's push service failed and it tried again by itself. **Real iPhones and Android phones
 have not been tested yet.**
+
+**A second one, filmed for the video the same day.** This time the host's tap on "Tell them it's ready and hold it" sent it. It showed
+1.4 seconds after the tap, with every LineLess page closed. Filming also found a bug: Google now gives some browsers a push address on
+a second host, `jmt17.google.com`, and the server refused it, so those guests saw the alert fail. Fixed in [`49d5e09`](https://github.com/Vedu-2011/ihs-hackathon/commit/49d5e09).
 
 ## 5. A new look, and one tap to try it
 
@@ -95,7 +99,7 @@ have not been tested yet.**
 
 ## 6. I tried to break it, and fixed what broke
 
-- **Mix-ups between restaurants.** A script ran 50 made-up restaurants and 400 simulated guests at once on my laptop:
+- **Mix-ups between restaurants.** A script ran 50 made-up restaurants and 400 simulated guests at once on my own computer:
   22,950 requests, and nothing from one restaurant showed up in another. [`15f5f6d`](https://github.com/Vedu-2011/ihs-hackathon/commit/15f5f6d)
 - **PIN guessing.** This hole was in the new v2 code. Before the fix: a staff tablet could sign in again and get 10 new
   guesses at the owner PIN. After: signing in again gives none. It gets 10 wrong tries signed in, and at most 10 more signed out,

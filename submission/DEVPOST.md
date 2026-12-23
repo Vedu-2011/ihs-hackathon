@@ -63,21 +63,22 @@ It didn't place. My next hackathon started and I left it there.
 | **Guest's language** | English | English or Spanish, picked from the phone's settings |
 | **"Your table is ready"** | A chime, if the page is still open | An alert that arrives with the page closed |
 | **Trying it out** | Type a name first | One tap on the home page, and a new look on every screen |
-| **Automated tests** | 200 | 427, plus browser tests at phone and laptop size |
+| **Automated tests** | 200 | 431, plus browser tests at phone and laptop size |
 
 Each change has a before, an after and its commit in the [patch notes](https://github.com/Vedu-2011/ihs-hackathon/blob/v2/docs/PATCH-NOTES.md).
 
 ### Execution: does it hold up?
 
 The first thing that can go wrong with many restaurants is mixing them up. So a script opened 50 made-up restaurants on my
-laptop and sent 400 simulated guests through them at once. It searched all 22,950 answers for anything from another
+own computer and sent 400 simulated guests through them at once. It searched all 22,950 answers for anything from another
 restaurant and found **0 mix-ups**. One more run had the check broken on purpose, to make sure the test could fail. It did.
 
 Trying to break it also found real holes in the new code, now fixed. The worst: a staff tablet could sign in again and again
 to get more guesses at the owner's PIN. Signing in again no longer gives new guesses.
 
 For the alert, a script ran one real push: it turned the alert on, closed the page and sent the same Notify request the
-host stand sends. The notification showed up 0.6 seconds later, in Chromium on a MacBook.
+host stand sends. The notification showed up 0.6 seconds later, in Chromium on a Mac.
+In the video, a tap on the real host screen sent it, and it took 1.4 seconds.
 
 ### Usefulness: who it helps
 
@@ -106,7 +107,7 @@ screens were wrong in ways one restaurant could never show.
 - **38 seconds is an estimate.** It is a script typing 5 keys a second with time added to read each screen and write down the PINs. It is the middle of six runs, which took 38.0 to 39.4 seconds. I have not timed an owner.
 - **On an iPhone, the alert only works after the guest adds the page to the Home Screen.** Apple requires it. The page shows the steps, and it still chimes while it is open. I haven't tested alerts on a real iPhone or Android phone.
 - **The Spanish is machine-translated** and no Spanish speaker has checked it. Host, staff and owner screens are in English only.
-- **I haven't tested heavy traffic on the live site.** The 50-restaurant test ran on my laptop with data kept in memory, not on the live database.
+- **I haven't tested heavy traffic on the live site.** The 50-restaurant test ran on my own computer with data kept in memory, not on the live database.
 
 ### What's next
 

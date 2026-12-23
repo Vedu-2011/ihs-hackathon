@@ -12,7 +12,7 @@ and captions in the middle 75% so Devpost's crop can't cut it. Upload them in th
 | `04-drag-to-seat.jpg` | Seating a party by dragging it onto a free table. Tap and keyboard work too. |
 | `05-spanish.jpg` | The join page on a phone set to Spanish, before and after. |
 | `06-guest-journey.jpg` | What a guest sees while waiting, and when the table is ready. |
-| `07-alert.jpg` | The table-ready alert took 0.6 seconds in one real push on a MacBook, with the page closed. |
+| `07-alert.jpg` | The table-ready alert took 0.6 seconds in one real push on a Mac, with the page closed. |
 | `08-sign.jpg` | The printable QR sign. This one is the demo restaurant's, so its code works when scanned. |
 | `09-no-mix-ups.jpg` | 50 made-up restaurants and 400 simulated guests at once: 0 mix-ups. |
 | `10-owner.jpg` | The owner page: the demo with sample data, and a new restaurant with none. |
