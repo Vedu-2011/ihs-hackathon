@@ -79,8 +79,13 @@ test("a host seats guests by drag, by tap and by keyboard, and shapes the room",
   await expect(host.getByRole("button", { name: /^Put Rosa at Table 3,/ })).toBeFocused();
   await host.keyboard.press("Enter");
   await expect(host.getByRole("button", { name: "Seat them now" })).toBeFocused();
+  await host.keyboard.press("Shift+Tab"); // Tab stays inside the dialog
+  await expect(host.getByRole("dialog").getByRole("button", { name: "Cancel" })).toBeFocused();
+  await host.keyboard.press("Tab");
+  await expect(host.getByRole("button", { name: "Seat them now" })).toBeFocused();
   await host.keyboard.press("Enter");
   await expect(liveTable(host, 3)).toContainText("Seated");
+  await expect(host.getByRole("heading", { name: "Your room" })).toBeFocused();
 
   // Edit the room: keyboard, tap (arrow button, then an empty spot), drag.
   await host.getByRole("button", { name: "Edit room" }).click();
@@ -112,6 +117,14 @@ test("a host seats guests by drag, by tap and by keyboard, and shapes the room",
   await drag(host, editTable(host, 2), await center(editTable(host, 1)));
   expect(await place(host, 2)).toBe(dragged);
 
+  // Escape in the middle of a drag, then letting go over empty floor: it stays where it was.
+  await drag(host, editTable(host, 2), { x: now.x + 40, y: now.y + now.height - 40 }, false);
+  await host.keyboard.press("Escape");
+  await host.waitForTimeout(150);
+  await host.mouse.up();
+  await host.waitForTimeout(100);
+  expect(await place(host, 2)).toBe(dragged);
+
   // A second host (host PIN) opens the editor on the old room, saves later, and has to choose.
   const second = await browser.newPage();
   await second.goto(`/host/${spot.slug}`);
@@ -133,6 +146,19 @@ test("a host seats guests by drag, by tap and by keyboard, and shapes the room",
   await host.reload();
   await host.getByRole("button", { name: "Edit room" }).click({ timeout: 10_000 });
   expect(await place(host, 1)).toBe(tapped);
+
+  // The other way around: the second host saves first, and this one keeps their own room.
+  await editTable(second, 3).focus();
+  await second.keyboard.press("ArrowDown");
+  await second.getByRole("button", { name: "Save room" }).click();
+  await expect(second.getByRole("button", { name: "Edit room" })).toBeVisible();
+  await editTable(host, 4).focus();
+  await host.keyboard.press("ArrowDown");
+  const mine = await place(host, 4);
+  await host.getByRole("button", { name: "Save room" }).click();
+  await host.getByRole("button", { name: "Keep my room" }).click();
+  await host.getByRole("button", { name: "Edit room" }).click();
+  expect(await place(host, 4)).toBe(mine);
   await noSidewaysScroll(host);
 });
 

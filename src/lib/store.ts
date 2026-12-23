@@ -346,6 +346,8 @@ export function updatePartyStatus(
       updated.foodReadyAt = change.fireOrder?.(party) ?? null;
     }
     if (change.status === "seated") {
+      // Another host told them a different table a moment ago: that promise wins.
+      if (change.tableId && party.tableId && party.tableId !== change.tableId) return "wrong_status";
       updated.seatedAt = now;
       if (change.tableId) updated.tableId = change.tableId;
     }

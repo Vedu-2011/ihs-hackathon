@@ -70,6 +70,13 @@ describe("saving the room", () => {
     expect(await room()).toEqual(before);
   });
 
+  it("saving again after a lost reply is fine: the room is already mine", async () => {
+    const before = await room();
+    const again = await call(layoutPost, { version: before.version - 1, places: before.places });
+    expect(again.status).toBe(200);
+    expect(await room()).toEqual(before);
+  });
+
   it("two saves at the same moment: exactly one wins", async () => {
     const { version, places } = await room();
     const saves = await Promise.all(
@@ -125,6 +132,23 @@ describe("dropping a party on a table", () => {
     const other = at === "T4" ? "T5" : "T4";
     expect(await tableState(at)).toMatchObject({ status: "occupied", partyId: party.id });
     expect((await tableState(other)).status).toBe("available");
+  });
+
+  it("one host seats a party while another tells them a different table: the promise is kept", async () => {
+    // The seat route read the party just before the other host's Notify landed.
+    const told = await store.createParty(slug, "Iris", 2, 5);
+    await store.updatePartyStatus(slug, told.id, { status: "notified", tableId: "T3" });
+    const late = await store.updatePartyStatus(slug, told.id, { status: "seated", tableId: "T2" });
+    expect(late).toEqual({ ok: false, reason: "wrong_status" });
+    await store.updatePartyStatus(slug, told.id, { status: "left", leftReason: "self" });
+
+    // Same thing through the routes, at the same moment.
+    const party = await store.createParty(slug, "Omar", 2, 5);
+    const [seated, notified] = await Promise.all([drop(seat, party.id, "T2"), drop(notify, party.id, "T3")]);
+    const now = (await store.getParty(slug, party.id))!;
+    expect([seated.status, notified.status].filter((s) => s === 200)).toHaveLength(1);
+    expect(now.tableId).toBe(seated.status === 200 ? "T2" : "T3");
+    expect((await tableState("T2")).status).toBe(seated.status === 200 ? "occupied" : "available");
   });
 
   it("a party already told one table can't be dropped on another", async () => {

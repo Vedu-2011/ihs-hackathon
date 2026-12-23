@@ -101,7 +101,7 @@ export function resolvePlaces(tables: Seated[], saved: Places): Places {
   return places;
 }
 
-export function samePlaces(tables: Seated[], a: Places, b: Places): boolean {
+export function samePlaces(tables: { id: string }[], a: Places, b: Places): boolean {
   return tables.every((t) => a[t.id]?.x === b[t.id]?.x && a[t.id]?.y === b[t.id]?.y);
 }
 

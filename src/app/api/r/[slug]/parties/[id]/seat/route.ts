@@ -5,6 +5,8 @@ import { getRestaurant } from "@/lib/restaurant-store";
 import { getParty, getTableStates, listParties, updatePartyStatus, updateTable } from "@/lib/store";
 import { notifiedFor, waitingIds } from "@/lib/tables";
 
+const alreadyTold = (table: number) => `This party was already told Table ${table}. Seat them there.`;
+
 // Host seats a party (host or owner PIN). The table is the one they were notified for; if they
 // have none, the host may pick one in the "Which table?" picker (body { tableId }). No table
 // at all ("No table / bar seating") is the plain manual Seat. The table is updated FIRST so a
@@ -28,7 +30,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
 
     // Another host already promised them a different table: say so instead of seating them there.
     if (picked && table && picked !== table.id) {
-      return jsonError(`This party was already told Table ${table.number}. Seat them there.`, 409);
+      return jsonError(alreadyTold(table.number), 409);
     }
 
     if (table && party) {
@@ -59,6 +61,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
       if (previous && !(latest?.status === "seated" && latest.tableId === table.id)) {
         await updateTable(restaurant, table.id, { kind: "unseat", partyId: id, previous });
       }
+      const told = latest?.status === "notified" && restaurant.tables.find((t) => t.id === latest.tableId);
+      if (told && told.id !== table.id) return jsonError(alreadyTold(told.number), 409);
       return updateFailure(result.reason);
     }
 

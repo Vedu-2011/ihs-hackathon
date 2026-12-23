@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import type { Party } from "@/lib/party";
 import type { TableView } from "@/lib/tables";
@@ -20,10 +20,20 @@ export function DropDialog({
   onChoose: (action: "seat" | "notify") => void;
   onCancel: () => void;
 }) {
+  const box = useRef<HTMLDivElement>(null);
   const open = party !== undefined && table !== undefined;
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !busy && onCancel();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) onCancel();
+      if (e.key !== "Tab") return;
+      // Tab goes around inside the dialog, never to the page behind it.
+      e.preventDefault();
+      const buttons = [...(box.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [])];
+      const at = buttons.findIndex((b) => b === document.activeElement);
+      const next = e.shiftKey ? (at <= 0 ? buttons.length - 1 : at - 1) : (at + 1) % buttons.length;
+      buttons[next]?.focus();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, busy, onCancel]);
@@ -37,6 +47,7 @@ export function DropDialog({
       onClick={() => !busy && onCancel()}
     >
       <div
+        ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby="drop-title"

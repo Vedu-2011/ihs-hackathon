@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { usePointerDrag, type Point } from "@/hooks/use-pointer-drag";
 import { roomRows, type FloorLayout, type Places } from "@/lib/floor";
@@ -39,7 +39,7 @@ export function FloorMap({
   const [editing, setEditing] = useState(false);
   const [pickedId, setPickedId] = useState<string | null>(null); // tapped, waiting for a table
   const [drag, setDrag] = useState<{ partyId: string; point: Point; over: string | null } | null>(null);
-  const [asking, setAsking] = useState<{ partyId: string; tableId: string } | null>(null);
+  const [asking, setAsking] = useState<{ partyId: string; tableId: string; name: string; sent: boolean } | null>(null);
   const [said, setSaid] = useState("");
   const section = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -58,13 +58,31 @@ export function FloorMap({
   const party = parties.find((p) => p.id === (drag?.partyId ?? pickedId));
   const askParty = parties.find((p) => p.id === asking?.partyId);
   const askTable = tables.find((t) => t.id === asking?.tableId);
+  // They were seated elsewhere or left while the dialog was open: close it and say so.
+  if (asking && !asking.sent && !(askParty && askTable)) {
+    setAsking(null);
+    setSaid(`${asking.name} can't be seated there anymore.`);
+  }
+  const dialogOpen = askParty !== undefined && askTable !== undefined;
+
+  // Focus never gets lost when the thing that had it disappears.
+  const rescueFocus = () => {
+    if (!document.activeElement || document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (!dialogOpen) return;
+    return () => void requestAnimationFrame(rescueFocus);
+  }, [dialogOpen]);
+
   const fits = party ? tables.filter((t) => whyNotHere(party, t, tables) === null).length : 0;
 
   async function run(who: LineEntry, action: "seat" | "notify", table: TableView) {
+    setAsking((a) => (a?.partyId === who.id ? { ...a, sent: true } : a));
     const ok = await onAction(who.id, action, table.id);
-    setAsking(null);
+    // Another party's dialog may be open by now: leave that one alone.
+    setAsking((a) => (a?.partyId === who.id ? null : a));
     setSaid(ok ? (action === "seat" ? `${who.name} is seated at Table ${table.number}.` : `${who.name} was told Table ${table.number} is ready.`) : "");
-    heading.current?.focus({ preventScroll: true });
+    requestAnimationFrame(rescueFocus);
   }
 
   function dropOn(partyId: string, tableId: string) {
@@ -76,7 +94,7 @@ export function FloorMap({
     if (why) onRefused(why);
     // Already told to come: they are here now, so sit them down. Otherwise ask which one it is.
     else if (who.status === "notified") void run(who, "seat", table);
-    else setAsking({ partyId, tableId });
+    else setAsking({ partyId, tableId, name: who.name, sent: false });
   }
 
   const tableAt = ({ x, y }: Point) =>

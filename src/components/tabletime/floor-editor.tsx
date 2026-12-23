@@ -23,7 +23,8 @@ import type { TableView } from "@/lib/tables";
 import { cn } from "@/lib/utils";
 import { placeStyle, Room, TableFace } from "./floor-room";
 
-export type SaveRoomResult = { ok: true } | { ok: false; conflict: boolean; error: string };
+// theirs = the version of the room someone else saved first (null when it failed for another reason).
+export type SaveRoomResult = { ok: true } | { ok: false; error: string; theirs: number | null };
 
 const SPARE_ROWS = 4; // empty floor below the last table, so the room can grow
 const ARROWS: [Direction, typeof ArrowUp][] = [
@@ -57,7 +58,7 @@ export function FloorEditor({
   const [selected, setSelected] = useState<string | null>(null);
   const [dragging, setDragging] = useState<Dragging | null>(null);
   const [saving, setSaving] = useState(false);
-  const [problem, setProblem] = useState<{ text: string; conflict: boolean } | null>(null);
+  const [problem, setProblem] = useState<{ text: string; theirs: number | null } | null>(null);
   const [said, setSaid] = useState("");
   const room = useRef<HTMLUListElement>(null);
 
@@ -141,7 +142,7 @@ export function FloorEditor({
     const result = await onSave(version, places);
     setSaving(false);
     if (result.ok) onClose();
-    else setProblem({ text: result.error, conflict: result.conflict });
+    else setProblem({ text: result.error, theirs: result.theirs });
   }
 
   return (
@@ -169,9 +170,9 @@ export function FloorEditor({
         {problem && (
           <div role="alert" className="flex flex-col gap-2 rounded-2xl bg-alert-tint p-3 text-sm font-semibold text-alert">
             {problem.text}
-            {problem.conflict && (
+            {problem.theirs !== null && (
               <div className="flex flex-wrap gap-2">
-                <Button variant="navy" className="h-11 px-4" disabled={saving} onClick={() => save(layout.version)}>
+                <Button variant="navy" className="h-11 px-4" disabled={saving} onClick={() => problem.theirs !== null && save(problem.theirs)}>
                   Keep my room
                 </Button>
                 <Button variant="outline" className="h-11 bg-surface px-4" disabled={saving} onClick={onClose}>
@@ -183,7 +184,7 @@ export function FloorEditor({
         )}
 
         <div className="flex flex-wrap gap-2">
-          <Button className="h-11 px-5 text-base" disabled={saving || problem?.conflict} onClick={() => save(start.version)}>
+          <Button className="h-11 px-5 text-base" disabled={saving || (problem !== null && problem.theirs !== null)} onClick={() => save(start.version)}>
             {saving ? "Saving…" : "Save room"}
           </Button>
           <Button variant="outline" className="h-11 px-4 text-base" disabled={saving} onClick={onClose}>

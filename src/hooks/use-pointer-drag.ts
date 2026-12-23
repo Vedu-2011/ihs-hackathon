@@ -13,7 +13,7 @@ const SCROLL_PX = 10;
 // Drag with mouse, pen or finger. `begin` goes on pointerdown; nothing is reported until the
 // pointer really moves, so taps and keyboard clicks still work on the same element. Listens on
 // the window, so a poll that re-renders or removes the dragged element can't leave a drag stuck.
-// `justDragged()` is true in the click that some browsers fire right after a drop.
+// `justDragged()` is true in the click that some browsers fire right after a drop or a canceled drag.
 export function usePointerDrag<T>(handlers: {
   onMove: (item: T, point: Point) => void;
   onDrop: (item: T, point: Point) => void;
@@ -51,6 +51,20 @@ export function usePointerDrag<T>(handlers: {
     const cancel = () => {
       stop();
       if (moved) latest.current.onCancel();
+    };
+    // Escape or leaving the window: the button is still down, and letting go makes a click.
+    // Swallow that one, however long they hold on.
+    const cancelHeld = () => {
+      cancel();
+      if (!moved) return;
+      dropped.current = true;
+      const rest = new AbortController();
+      const clear = () => {
+        rest.abort();
+        dropped.current = false;
+      };
+      window.addEventListener("pointerup", () => setTimeout(clear, 50), { signal: rest.signal, capture: true });
+      window.addEventListener("pointerdown", clear, { signal: rest.signal, capture: true });
     };
     const scrollAtEdges = () => {
       const step = point.y < EDGE_PX ? -SCROLL_PX : point.y > window.innerHeight - EDGE_PX ? SCROLL_PX : 0;
@@ -91,8 +105,8 @@ export function usePointerDrag<T>(handlers: {
       { signal },
     );
     window.addEventListener("pointercancel", (e) => e.pointerId === pointerId && cancel(), { signal });
-    window.addEventListener("blur", cancel, { signal });
-    window.addEventListener("keydown", (e) => e.key === "Escape" && cancel(), { signal });
+    window.addEventListener("blur", cancelHeld, { signal });
+    window.addEventListener("keydown", (e) => e.key === "Escape" && cancelHeld(), { signal });
   }, []);
 
   const justDragged = useCallback(() => dropped.current, []);

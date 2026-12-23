@@ -242,8 +242,8 @@ function Dashboard({
       setData((old) => old && withNewestRoom({ ...old, layout: result.data.layout }, old.layout));
       return { ok: true };
     }
-    await refresh();
-    return { ok: false, conflict: result.status === 409, error: result.error };
+    const newest = await refresh();
+    return { ok: false, error: result.error, theirs: result.status === 409 && newest ? newest.layout.version : null };
   }
 
   async function resetDemo() {
