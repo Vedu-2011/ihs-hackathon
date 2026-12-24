@@ -186,6 +186,26 @@ describe("an address saved again while the host is calling", () => {
     expect(await store.takePushTarget(party.id)).toBeNull();
   });
 
+  // The host's call lands right after the guest's new address is saved, before the save checks again.
+  it.each([
+    ["called", { status: "notified" }, "wrong_status", true],
+    ["removed", { status: "left", leftReason: "removed" }, "not_in_line", false],
+  ])("keeps a just-saved address only for a guest who was just %s", async (_name, change, answer, kept) => {
+    const party = await newParty();
+    await turnOn(party.id, "en");
+    const memory = (globalThis as unknown as { __tableTimeMemory: { json: Map<string, string>; parties: Map<string, object> } }).__tableTimeMemory;
+    const set = memory.json.set.bind(memory.json);
+    const spy = vi.spyOn(memory.json, "set").mockImplementation((key, value) => {
+      memory.parties.set(party.id, { ...memory.parties.get(party.id), ...change });
+      return set(key, value);
+    });
+    expect(await store.savePushTarget(SLUG, party.id, { ...subscription, language: "es" })).toBe(answer);
+    spy.mockRestore();
+    const taken = await store.takePushTarget(party.id);
+    if (kept) expect(taken).toMatchObject({ language: "es" });
+    else expect(taken).toBeNull();
+  });
+
   it("leaves it alone when another request already claimed it", async () => {
     const party = await newParty();
     await turnOn(party.id);

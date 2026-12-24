@@ -467,7 +467,9 @@ const PUSH_TARGET_TTL_SECONDS = 12 * 60 * 60;
 const pushKey = (partyId: string) => storeKey("push", partyId);
 
 // Only for a party that is still waiting. It is checked again AFTER saving, so an address can't be
-// left behind when the host seats or notifies them at the same moment.
+// left behind when the host seats or removes them at the same moment. If the host just called them it
+// stays: that call may be about to read it, and nobody is called twice, so it can't send a second one.
+// It then goes away like any other, when they are seated or leave.
 export async function savePushTarget(slug: string, id: string, target: PushTarget): Promise<"saved" | UpdateFailure> {
   const problem = async (): Promise<UpdateFailure | null> => {
     const party = await getParty(slug, id);
@@ -484,7 +486,7 @@ export async function savePushTarget(slug: string, id: string, target: PushTarge
     throw new Error("Couldn't save a push address.");
   }
   const after = await problem();
-  if (after) await dropPushTargets([id]);
+  if (after && after !== "wrong_status") await dropPushTargets([id]);
   return after ?? "saved";
 }
 

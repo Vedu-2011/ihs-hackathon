@@ -72,6 +72,8 @@ test("/start ties each problem to its box and puts the cursor there", async ({ p
 });
 
 test("owner settings tie each problem to its box, and save nothing until it's fixed", async ({ page }) => {
+  // Its own visitor: the other tests together open 10 restaurants a run, which is the daily limit.
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.9.1.${Date.now() % 250}` });
   const spot = await openNewRestaurant(page, "Copper Kettle");
   let saves = 0;
   page.on("request", (r) => r.url().includes("/settings") && !["GET", "HEAD"].includes(r.method()) && saves++);

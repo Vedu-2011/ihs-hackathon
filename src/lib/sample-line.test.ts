@@ -207,16 +207,14 @@ describe("the sample line keeps itself fresh", () => {
     await updatePartyStatus("demo", id, { status: "seated", tableId });
   }
 
-  it("filling the empty line again leaves a visitor at their table, for an hour and a half", async () => {
+  it.each([[11, true], [85, true], [95, false]])("filling the empty line again %i minutes later: visitor keeps their table = %s", async (minutes, keeps) => {
     const guest = await createParty("demo", "Priya", 2, 5);
     await seat(guest.id, "T11");
-    const table = async () => (await getTableStates((await getRestaurant("demo"))!)).T11;
-    wait(11);
+    wait(minutes);
     expect((await open()).parties.map((p) => p.name)).toEqual(["Sandy", "Finn", "Coral"]);
-    expect(await table()).toMatchObject({ status: "occupied", partyId: guest.id });
-    wait(24 * 60);
-    await open();
-    expect((await table()).partyId).not.toBe(guest.id);
+    const { T11 } = await getTableStates((await getRestaurant("demo"))!);
+    if (keeps) expect(T11).toMatchObject({ status: "occupied", partyId: guest.id });
+    else expect(T11.partyId).not.toBe(guest.id);
   });
 
   it("clears made-up guests' tables before a visitor's, even when the visitor sat down first", async () => {
