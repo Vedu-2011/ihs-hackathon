@@ -251,6 +251,18 @@ const tooWide = (page: Page) =>
       if (!scroller && (box.right > width + 1 || box.left < -1)) bad.push(`past the edge: <${el.tagName}> ${words}`);
       if (el.matches("button, a, [role=button]") && el.scrollWidth > el.clientWidth + 1 && el.clientWidth) bad.push(`doesn't fit: <${el.tagName}> ${words}`);
     }
+    // A word or a price broken in the middle, like "$23.5" over "0". Web addresses may break.
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const node = texts.currentNode as Text;
+      if (!node.parentElement?.checkVisibility() || node.parentElement.closest("svg, .sr-only, script, style")) continue;
+      for (const found of node.data.matchAll(/[^\s\-–—/]+/g)) {
+        const word = document.createRange();
+        word.setStart(node, found.index);
+        word.setEnd(node, found.index + found[0].length);
+        if (new Set([...word.getClientRects()].map((r) => Math.round(r.top))).size > 1) bad.push(`broken in the middle: ${found[0]}`);
+      }
+    }
     return [...new Set(bad)];
   });
 
@@ -318,3 +330,22 @@ test("every screen fits a phone 320 wide", async ({ page, request }) => {
   if (broken.length) bad["insights hours"] = [`on two lines: ${broken.join(", ")}`];
   expect(bad).toEqual({});
 });
+
+for (const width of [320, 375]) {
+  test(`a busy night's pre-order total stays in one piece, ${width} wide`, async ({ page, request }) => {
+    await page.setViewportSize({ width, height: 640 });
+    const spot = await open(request, "Busy Night");
+    await join(request, spot, "Ana");
+    // The real answer, with the numbers of a busy night.
+    await page.route("**/queue", async (route) => {
+      const answer = await route.fetch();
+      const body = await answer.json();
+      if (!body.stats) return route.fulfill({ response: answer });
+      Object.assign(body.stats, { waitingNow: 24, avgWaitMinutes: 104, walkaways: 12, lostRevenue: 1260, preorderRevenue: 1234.5 });
+      await route.fulfill({ response: answer, json: body });
+    });
+    await hostScreen(page, spot);
+    await expect(page.getByText("$1,234.50")).toBeVisible();
+    expect(await tooWide(page)).toEqual([]);
+  });
+}
