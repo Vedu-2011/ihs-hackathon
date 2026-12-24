@@ -120,14 +120,15 @@ describe("the database refuses a request", () => {
     const joined = await r.call("POST join", spot.slug, { body: { name: "Secret Guest", size: 2 } });
     expect(joined.status).toBe(500);
     expect(await joined.text()).not.toContain("Secret Guest"); // the guest's own answer is clean
-    expect(logged()).toContain("Secret Guest"); // FLIP
+    expect(logged()).toContain("API error");
+    expect(logged()).not.toContain("Secret Guest");
 
     db.onRequest = (commands) => (text(commands).includes("scrypt$") ? "refuse" : "ok");
     const opened = await r.call("POST restaurants", "", {
       body: { name: "Refused", avgCheckPerPerson: 30, timeZone: "America/Los_Angeles", tables: [{ seats: 4, count: 2 }], menu: [] },
     });
     expect(opened.status).toBe(500);
-    expect(logged()).toMatch(/scrypt\$[0-9a-f]{32}\$[0-9a-f]{64}/); // FLIP
+    expect(logged()).not.toContain("scrypt$");
 
     const salt = randomBytes(16);
     const from = performance.now();

@@ -18,12 +18,18 @@ export const RESTAURANT_NOT_FOUND = "We couldn't find that restaurant. Check the
 export const PARTY_NOT_FOUND = "We couldn't find that party. It may have been removed from the line.";
 const SERVER_ERROR = "Something went wrong on our end. Please try again in a moment.";
 
+// The database's own error repeats the whole command, guest names and PIN hashes included.
+function withoutCommand(error: unknown): string {
+  const text = error instanceof Error ? (error.stack ?? error.message) : String(error);
+  return text.replace(/, command was: [\s\S]*?(?=\n\s+at |$)/, "");
+}
+
 // Runs a handler and turns any unexpected error into a friendly 500.
 export async function safely(handler: () => Promise<Response>): Promise<Response> {
   try {
     return await handler();
   } catch (error) {
-    console.error("[LineLess] API error:", error);
+    console.error("[LineLess] API error:", withoutCommand(error));
     return jsonError(SERVER_ERROR, 500);
   }
 }
