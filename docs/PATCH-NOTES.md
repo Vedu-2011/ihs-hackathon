@@ -14,7 +14,7 @@ in between.
 | "Table ready" | A chime, only while the page is open | An alert that arrives with the page closed (tested on a Mac, not on a phone yet) |
 | Trying it out | Type a name first | One tap to join, one more to be called |
 | Staff PINs | One set, for the demo | Three per restaurant, stored scrambled, with a limit on wrong tries |
-| Automated tests | 200 | 540 (431 when the video was made), plus browser tests at phone and laptop size |
+| Automated tests | 200 | 552 (431 when the video was made), plus browser tests at phone and laptop size |
 
 The old demo still works, with the same PINs. Six pictures of old beside new are on the site at [/then-and-now](https://getlineless.vercel.app/then-and-now).
 
@@ -179,8 +179,10 @@ Dec 24. For someone who has never seen it.
   steps in at that exact moment. [`e03a9db`](https://github.com/Vedu-2011/ihs-hackathon/commit/e03a9db)
 - **No dead ends.** Before: a guest who typed a name in the demo waited for a host who doesn't exist, and a wrong address showed a bare 404. After: the first is
   pointed to the host stand, and the second leads home. [`81e1d31`](https://github.com/Vedu-2011/ihs-hackathon/commit/81e1d31)
-- **Room for the next visitor.** Before: after eleven people called themselves, every table was held for 10 minutes and the next person got an error. After: whoever has seen the
-  green screen for a minute gives their table up. Nobody still waiting loses their place. [`93463f7`](https://github.com/Vedu-2011/ihs-hackathon/commit/93463f7)
+- **Room for the next visitor.** Before: after eleven people called themselves, every table was held for 10 minutes and the next person got an error. After: when every table is
+  promised, whoever has seen the green screen for a minute gives theirs up. Nobody still waiting loses their place. [`93463f7`](https://github.com/Vedu-2011/ihs-hackathon/commit/93463f7)
+- **The menu.** Before: on a phone, "Order while you wait" opened behind a big "Total $0.00" bar that covered the first dishes. After: it opens on the dishes, and the total comes once
+  you pick something. [`205133f`](https://github.com/Vedu-2011/ihs-hackathon/commit/205133f), [`51d7959`](https://github.com/Vedu-2011/ihs-hackathon/commit/51d7959)
 
 ## Still missing
 

@@ -75,6 +75,23 @@ kill each: nobody lost, in line twice or called twice. Two rough nights with 16 
 
 ## Results of the last full run
 
+Dec 24, 2026, on commit `1be52f4` (Next.js 16.5.3). Type check, lint and a build from clean passed. Unit and route tests: 552 passed.
+Browser tests, one size after the other: 95 passed, none failed, 3 skipped. After that commit only documents changed.
+
+- **375 px:** 47 passed, 2 skipped.
+- **1440 px:** 48 passed, 1 skipped.
+
+Earlier that night I ran both sizes at the same time, and two tests failed now and then on the phone size:
+
+- **The host stand test.** It expected no "Table is clean" button after one tap. The app was right to offer a second table, for a party of 5 that still didn't fit. The test now
+  follows the table it tapped, and passed 16 of 16 in a row.
+- **The alert test.** With two test browsers open, some alerts disappeared after the browser said they were shown: 33 of 140. All 33 had reached the app's code. With one
+  browser open and the Mac calm, none of 260 disappeared. I think the two browsers share the Mac's notifications. The app's code was not changed for this.
+
+Saved outputs: `unit-1be52f4.txt` and `browser-1be52f4.txt`, in [`test-runs/`](test-runs).
+
+## Results of the run on `f498892`
+
 Dec 23, 2026, night, on the code of commit `f498892` (Next.js 16.5.3). Type check, lint and a build from clean passed, and `npm audit` lists nothing. Unit and route tests: 540 passed.
 Browser tests, both sizes in one run: 85 passed, none failed, 3 skipped. After that commit only documents changed.
 
@@ -89,7 +106,7 @@ Its pause for writing down the PINs is a fixed 15 seconds.
 
 Saved outputs, in [`test-runs/`](test-runs): `unit-f498892.txt`, `browser-f498892.txt`, `browser-223ff9d.txt` (the failed one) and `human-pace.txt`.
 
-## Results of the full run before that
+## Results of the run on `45d8c2e`
 
 Dec 23, 2026, evening, on the code of commit `45d8c2e` (Next.js 16.4.5). Type check, lint and a build from clean passed. Unit and route tests: 532 passed.
 Browser tests: 65 passed, none failed, 3 skipped.
