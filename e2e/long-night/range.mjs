@@ -54,7 +54,7 @@ assert.deepEqual(measure(hand), {
   ranges: { told: 9, inside: 2, sooner: 1, over: 4, unknown: 2, middleOverrun: 6, worstOverrun: 12 },
   free: { told: 2, inside: 1, sooner: 0, over: 1, unknown: 0, middleOverrun: 3, worstOverrun: 3 },
 });
-assert.equal(measure(hand, 1).ranges.over, 3);
+assert.equal(measure(hand, 1).ranges.over, 2); // 20.5 and "left at 21" are within the extra minute
 assert.deepEqual(secondRange([g(10, 20, 30, { overAt: { waited: 20.5, low: 5, high: 9, free: false } }), g(10, 20, 22, { overAt: { waited: 20.5, low: 5, high: 9, free: false } })]), { shown: 2, inside: 1, sooner: 1, over: 0, unknown: 0 });
 
 const files = process.argv.slice(2);
