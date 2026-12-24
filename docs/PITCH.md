@@ -17,6 +17,7 @@
 
 ## Likely judge questions (prepare answers Wednesday)
 - How is this different from other waitlist apps?
+  Bzz, TablesReady and Waitwhile do more. LineLess is small and open: an owner opens a line without talking to anyone, guests get English or Spanish, and the wait is plain arithmetic you can read.
 - How would you get your first 100 users?
 - How does it make money without annoying students?
 - What would you build next with more time?

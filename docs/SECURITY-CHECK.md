@@ -105,7 +105,7 @@ Another restaurant's PIN, cookie or guest link. Alerts can only be sent to the b
 ### Not settled
 - `e2e/many-restaurants` can fail by chance: it searches answers for marks like `q012z`, and a random guest id once contained `q445z`. Only 000 to 049 exist, so nothing leaked. Making it look only for real marks would fix it.
 - The fixes were run against my database stand-in, not a real Upstash database.
-- `NEEDS-VEDHANTH.md` says eight newer Next.js notices need 16.5.2 or newer. This branch has 16.4.5. `npm audit` and GitHub's list showed me none for it. I can't say which is right.
+- `NEEDS-VEDHANTH.md` says eight newer Next.js notices need 16.5.2 or newer. They were right: GitHub's list has eight from Dec 15 for 16.0.0 to 16.5.1. Settled Dec 23: the app is on 16.5.3 now (`5f2f557`).
 - Vercel's docs say visitors can't fake their address, which the limits rely on. I did not test that on the live site.
 
 ## The pretend Friday night

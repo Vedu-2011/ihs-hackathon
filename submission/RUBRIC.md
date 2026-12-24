@@ -15,19 +15,19 @@ the planner's copy, read live on Dec 22, 2026 at 8:30 PM PT. **Read the live pag
 ## Progress, 35
 
 **Evidence.** Started from commit 6d1dd4b, Nov 4. No commits on any branch until Dec 22. Three things the old plan ruled out
-now exist: sign-up, many restaurants, a table map. Spanish and closed-page alerts are new too. 200 tests became 532.
+now exist: sign-up, many restaurants, a table map. Spanish and closed-page alerts are new too. 200 tests became 532 (431 when the video was made).
 
 v2 is on the live link since Dec 23, so a judge can try it.
 
-**Gaps.** The Lineage report isn't made. The new alert is hidden on the live site until its two settings are added.
+**Gaps.** The Lineage report comes last, after the final commit. The new alert is hidden on the live site until its two settings are added.
 
 ## Execution, 25
 
 **Evidence.** 50 made-up restaurants and 400 simulated guests at once with 0 mix-ups. The holes found while trying to break
 it were fixed. The old demo flow still passes. Works at phone and laptop size, by touch, mouse and keyboard.
 
-**Gaps.** Alerts are untested on real phones and switched off on the live site. The full test run was local; no test here has run v2 on the live database. Next.js is on 16.4.5, which
-fixes seven known notices. Eight newer ones need 16.5.2, and that choice is open (`docs/RELEASE.md`).
+**Gaps.** Alerts are untested on real phones and switched off on the live site. The full test run was local; no test here has run v2 on the live database. When the waits were checked on two pretend
+nights, only 24% of guests told a wait were called within 5 minutes of it.
 
 ## Usefulness, 15
 
@@ -38,7 +38,7 @@ together, the owner sees what waits cost. Setup is short and nothing needs an ap
 
 ## Presentation, 15
 
-**Evidence.** 12 designed cards and a thumbnail, true before and after pairs, a number first, limits stated plainly. Every "now" card and video shot matches the released code.
+**Evidence.** 12 designed cards and a thumbnail, true before and after pairs, a number first, limits stated plainly. Every "now" card and video shot is the real app, with the small differences listed in [GALLERY.md](GALLERY.md) and [VIDEO.md](VIDEO.md).
 
 **Gaps.** Two things in them can't be tried on the live site yet: the "Alert me" button and the Sunny Corner Cafe link. The video is cut (2:38, captions and my own voice) but not uploaded, and it is required.
 
@@ -69,7 +69,7 @@ The repo is public, and the links open while signed out.
 | Starting commit link | Ready. The repo is public and the link opens |
 | Live link | Works, and shows v2 since Dec 23 |
 | Patch notes | Done |
-| Description: who, where it was, why it stopped, what's next | Done, in DEVPOST.md |
+| Description: who, where it was, why it stopped, what's next | Done, in [DEVPOST.md](DEVPOST.md). One line, why I came back, is mine to write |
 | AI disclosure | Done, in DEVPOST.md |
 | 2 to 3 minute video | Made, 2:38, with my own voice. Not uploaded. [VIDEO.md](VIDEO.md) |
-| Lineage report | Not made yet |
+| Lineage report | Made last, after the final commit. Its link goes on the Devpost page |

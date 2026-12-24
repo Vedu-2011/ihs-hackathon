@@ -19,11 +19,11 @@ This is path A from [IF-ALERTS-OFF.md](IF-ALERTS-OFF.md). Alerts on or off is de
 
    The date and the words after `--saw` are examples. Put in the real ones. `--saw` follows a colon and gets a period after it, so start small and leave the period off.
    To only see if everything fits, use `--check` in place of `--date` and `--saw`.
-5. Read `git diff`, commit, push. `grep -c "ALERTS LIVE" submission/DEVPOST.md` must say 0.
+5. Read `git diff`, commit, push. Then paste [DEVPOST-ALERTS-ON.md](DEVPOST-ALERTS-ON.md) into Devpost.
 6. **Cards and video:** the 12 cards and thumbnail in [GALLERY.md](GALLERY.md), and `lineless-v2-voice.mp4` (2:38).
 
-**Order:** run step 4 before writing down that Sunny Corner Cafe is open. Two of these texts also name the cafe, and still say it is not open.
-If it is open by then, fix those lines right after: RUBRIC.md "Presentation" and "Before submitting" 2, CLAIMS.md "On the live site", `docs/RELEASE.md` "Still open" 2, VIDEO.md "Before uploading" 2.
+**Order:** run step 4 before writing down that Sunny Corner Cafe is open. Change 11 also names the cafe, and still says it is not open.
+When the cafe is open and the video is up, [LAST-EDITS.md](LAST-EDITS.md) fixes those lines.
 
 Never run this and the path B command on the same copy.
 
@@ -33,138 +33,9 @@ Not changed: the scores in RUBRIC.md. The home page, door sign, README and patch
 
 `{{DATE}}` and `{{SAW}}` are filled in by the command. An empty "New" means delete the old text.
 
-### Write-up: `submission/DEVPOST.md`
-
-**1.** The note at the top. Delete it.
-
-Old:
-
-```text
-Paste each part into the matching box. Nothing here has been submitted. Lines marked `[[ALERTS LIVE?]]` are about the alert, which the live site
-hides until two settings are added. This text is the alerts-on version. Either way, follow [IF-ALERTS-OFF.md](IF-ALERTS-OFF.md) before pasting: it covers on and off, and
-no mark may be left. Proof for every claim: [CLAIMS.md](CLAIMS.md).
-```
-
-New:
-
-```text
-```
-
-**2.** Tagline.
-
-Old:
-
-```text
-(Timed with a script typing at a person's pace.) [[ALERTS LIVE?]]
-```
-
-New:
-
-```text
-(Timed with a script typing at a person's pace.)
-```
-
-**3.** Built with.
-
-Old:
-
-```text
-playwright, recharts, vercel [[ALERTS LIVE?]]
-```
-
-New:
-
-```text
-playwright, recharts, vercel
-```
-
-**4.** First paragraph.
-
-Old:
-
-```text
-There is no app to download. [[ALERTS LIVE?]]
-```
-
-New:
-
-```text
-There is no app to download.
-```
-
-**5.** Progress table.
-
-Old:
-
-```text
-(tested on a Mac, not on a phone yet) [[ALERTS LIVE?]]
-```
-
-New:
-
-```text
-(tested on a Mac, not on a phone yet)
-```
-
-**6.** Execution, with the one new sentence.
-
-Old:
-
-```text
-and the alert took 1.4 seconds. [[ALERTS LIVE?]]
-```
-
-New:
-
-```text
-and the alert took 1.4 seconds. Turning the alert on was slower: 31 to 78 seconds in three timed tries on a Mac.
-```
-
-**7.** How it works.
-
-Old:
-
-```text
-is deleted when the alert is sent. [[ALERTS LIVE?]]
-```
-
-New:
-
-```text
-is deleted when the alert is sent.
-```
-
-**8.** Limits.
-
-Old:
-
-```text
-I haven't tested alerts on a real iPhone or Android phone. [[ALERTS LIVE?]]
-```
-
-New:
-
-```text
-I haven't tested alerts on a real iPhone or Android phone.
-```
-
-**9.** What's next, number 3.
-
-Old:
-
-```text
-3. Test the alert on real iPhones and Android phones. [[ALERTS LIVE?]]
-```
-
-New:
-
-```text
-3. Test the alert on real iPhones and Android phones.
-```
-
 ### Release notes: `docs/RELEASE.md`
 
-**10.** "Still open" 1.
+**1.** "Still open" 1.
 
 Old:
 
@@ -180,7 +51,7 @@ New:
 1. Done {{DATE}}: **alerts work on the live site.** One was turned on there, the page was closed and that party was called: {{SAW}}.
 ```
 
-**11.** "Known limits".
+**2.** "Known limits".
 
 Old:
 
@@ -196,7 +67,7 @@ New:
 
 ### Testing: `docs/TESTING.md`
 
-**12.** Top of the page.
+**3.** Top of the page.
 
 Old:
 
@@ -210,7 +81,7 @@ New:
 themselves, with the in-memory store. The one exception is the alert check on the live site on {{DATE}}, under "Not tested".
 ```
 
-**13.** "Not tested", the real push.
+**4.** "Not tested", the real push.
 
 Old:
 
@@ -224,7 +95,7 @@ New:
 - **More than one real push since the Next.js update.** The only one was on the live site on {{DATE}}: {{SAW}}. The two timed ones (0.6 and 1.4 seconds) ran on 16.4.3. The browser tests use a stand-in.
 ```
 
-**14.** "Not tested", Redis.
+**5.** "Not tested", Redis.
 
 Old:
 
@@ -240,7 +111,7 @@ New:
 
 ### Claims: `submission/CLAIMS.md`
 
-**15.** The alert row.
+**6.** The alert row.
 
 Old:
 
@@ -254,26 +125,23 @@ New:
 two timed real pushes, 0.6 s and 1.4 s (filmed), in `docs/PATCH-NOTES.md` part 4, and one on the live site on {{DATE}}. Turning it on took 31 s (`docs/PATCH-NOTES.md` part 4), 61 s and 78 s ([VIDEO.md](VIDEO.md)).
 ```
 
-**16.** "On the live site".
+**7.** "On the live site".
 
 Old:
 
 ```text
 Not true there yet (looked again about 11:33 AM PT, same): the alert is off, because its two settings are missing (a guest's Home Screen file answers 404, which happens only then).
-`/r/sunny-corner-cafe/join`, the link in the video, still says "Restaurant not found" until that cafe is opened.
 ```
 
 New:
 
 ```text
 Alerts are on there since {{DATE}}. One was turned on, the page was closed and that party was called: {{SAW}}.
-
-Not true there yet when last looked at, Dec 23 about 11:33 AM PT: `/r/sunny-corner-cafe/join`, the link in the video, says "Restaurant not found" until that cafe is opened.
 ```
 
 ### Rubric check: `submission/RUBRIC.md`
 
-**17.** Progress gaps.
+**8.** Progress gaps.
 
 Old:
 
@@ -287,7 +155,7 @@ New:
  The live site has the new alert since {{DATE}}.
 ```
 
-**18.** Execution gaps.
+**9.** Execution gaps.
 
 Old:
 
@@ -301,7 +169,7 @@ New:
 Alerts are untested on real phones. The full test run was local; on the live site, one alert check is recorded ({{DATE}}).
 ```
 
-**19.** Presentation gaps.
+**10.** Presentation gaps.
 
 Old:
 
@@ -315,7 +183,7 @@ New:
 One thing in them can't be tried on the live site yet: the Sunny Corner Cafe link.
 ```
 
-**20.** "Before submitting" 1.
+**11.** "Before submitting" 1.
 
 Old:
 
@@ -331,7 +199,7 @@ New:
 
 ### Gallery notes: `submission/GALLERY.md`
 
-**21.** Which cards.
+**12.** Which cards.
 
 Old:
 
@@ -350,7 +218,7 @@ Use the 12 cards and the thumbnail above, not the `alerts-off/` folder.
 
 ### Video notes: `submission/VIDEO.md`
 
-**22.** Which video.
+**13.** Which video.
 
 Old:
 
@@ -365,7 +233,7 @@ New:
 **Two versions, upload only one: the first.** It shows the alert, and the live site has alerts since {{DATE}}. `lineless-v2-voice-alerts-off.mp4` is not needed.
 ```
 
-**23.** "Before uploading" 3.
+**14.** "Before uploading" 3.
 
 Old:
 

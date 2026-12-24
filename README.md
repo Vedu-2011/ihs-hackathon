@@ -1,6 +1,6 @@
 # LineLess
 
-A waitlist for small sit-down restaurants. Guests scan a code at the door, see an honest wait, and go for a walk. The host
+A waitlist for small sit-down restaurants. Guests scan a code at the door, see their place and their wait, and go for a walk. The host
 drags them onto a free table, and their phone tells them it's ready. No app to download, no text messages to pay for.
 
 **Try it:** [getlineless.vercel.app](https://getlineless.vercel.app). Tap **Join the sample line**, then **Open the host stand** and
@@ -50,7 +50,7 @@ Next.js and TypeScript, with Upstash Redis for the shared state. The guest, host
 a table is saved only if nobody else changed it first, so two hosts can't give one table to two parties. The wait is plain
 arithmetic you can read in [`src/lib/wait.ts`](src/lib/wait.ts) and [`src/lib/estimate.ts`](src/lib/estimate.ts). There is no AI in the app.
 
-## Honest limits
+## Limits
 
 - No real restaurant has used it yet.
 - The closed-page alert worked in Chromium on a Mac. Real iPhones and Android phones are untested, and an iPhone needs

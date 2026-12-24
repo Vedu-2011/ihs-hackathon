@@ -6,7 +6,7 @@ What in LineLess came from somebody else. Versions are the ones installed on Dec
 
 | Package | Version | License | Used for |
 | --- | --- | --- | --- |
-| next, eslint-config-next | 16.4.5 | MIT | The web framework and its code checks |
+| next, eslint-config-next | 16.5.3 | MIT | The web framework and its code checks |
 | react, react-dom | 19.3.0 | MIT | The screens |
 | react-is | 19.3.1 | MIT | Needed by the charts |
 | tailwindcss, @tailwindcss/turbopack | 4.3.3 | MIT | Styling |

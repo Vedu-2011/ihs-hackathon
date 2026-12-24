@@ -71,7 +71,7 @@ to write down the PINs, with a 25-character name, 3 table taps and 2 menu items.
 
 - **The alert.** Before: the guest had to keep the page open to hear a chime. After: one tap on "Alert me when my table
   is ready", and the alert comes through the browser's own notifications. [`86fe350`](https://github.com/Vedu-2011/ihs-hackathon/commit/86fe350) [`571d3fa`](https://github.com/Vedu-2011/ihs-hackathon/commit/571d3fa)
-- **iPhone.** Apple only allows this after the page is added to the Home Screen. Safari guests see the three steps, and
+- **iPhone.** [Apple only allows this](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/) after the page is added to the Home Screen. Safari guests see the three steps, and
   the page says why. If alerts are blocked, the page says so and still chimes while it is open. [`571d3fa`](https://github.com/Vedu-2011/ihs-hackathon/commit/571d3fa)
 - **Privacy.** The phone's push address is kept apart from the party, never appears in an answer from the server, and is
   deleted once the alert is sent or the party is gone. [`86fe350`](https://github.com/Vedu-2011/ihs-hackathon/commit/86fe350) [`f7834ec`](https://github.com/Vedu-2011/ihs-hackathon/commit/f7834ec) [`0d39e19`](https://github.com/Vedu-2011/ihs-hackathon/commit/0d39e19)
@@ -115,7 +115,7 @@ Everything that was run, the counts and what was not tested: [TESTING.md](TESTIN
 
 Three AI reviewers used the app as strangers and scored it like judges. These are the problems they agreed on.
 
-- **Honest waits after a rush.** Before: if six parties sat down in one minute, the next guest was told "about 1 min" in a full
+- **Waits after a rush.** Before: if six parties sat down in one minute, the next guest was told "about 1 min" in a full
   room. After: the wait never assumes meals shorter than 30 minutes, grows while nobody is being seated, and skips the quiet
   hours between lunch and dinner. It also knows when each table was taken, so a full room with nobody in line no longer
   says "2 min". [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82) [`a247edf`](https://github.com/Vedu-2011/ihs-hackathon/commit/a247edf) [`559664b`](https://github.com/Vedu-2011/ihs-hackathon/commit/559664b)
@@ -152,10 +152,23 @@ Dec 23, evening. How each one was found and tested: [SECURITY-CHECK.md](SECURITY
 - **Joining at the same moment.** Before: two parties could get the same starting spot. After: each gets its own. [`1f71f7a`](https://github.com/Vedu-2011/ihs-hackathon/commit/1f71f7a)
 - **Clock changes.** Before: where the clocks skip midnight, the day started an hour early. After: it starts at the first real minute. [`f42c32b`](https://github.com/Vedu-2011/ihs-hackathon/commit/f42c32b)
 
+## 10. After reading it all once more like a judge
+
+Dec 23, late.
+
+- **The sample line stays fresh.** Before: the public demo filled up with old visitors until someone reset it. After: when nobody is using it, it puts its made-up
+  guests back by itself, and the host stand says it is a sample. A visitor who was seated keeps their table while any other can be cleared. [`ead421b`](https://github.com/Vedu-2011/ihs-hackathon/commit/ead421b) [`01ec401`](https://github.com/Vedu-2011/ihs-hackathon/commit/01ec401) [`175d628`](https://github.com/Vedu-2011/ihs-hackathon/commit/175d628)
+- **Setup turns away silly answers.** Before: a long name was cut at 60 letters without a word, and -30 for spend per guest became 30. After: a plain message says what to fix. [`589a1c4`](https://github.com/Vedu-2011/ihs-hackathon/commit/589a1c4) [`175d628`](https://github.com/Vedu-2011/ihs-hackathon/commit/175d628)
+- **`/start` threw an error behind the scenes.** Before: the browser's console showed React error #418, because the server and the browser disagreed about the time zone. After: no error. [`589a1c4`](https://github.com/Vedu-2011/ihs-hackathon/commit/589a1c4)
+- **Errors sit by their box.** Before: one message at the bottom of the form, and a screen reader wasn't told which box was wrong. After: the message is under its box, and the cursor goes there. [`aa23be0`](https://github.com/Vedu-2011/ihs-hackathon/commit/aa23be0)
+- **Easier by keyboard and easier to see.** Before: no way to skip the menu, and boxes with a very faint edge. After: a "Skip to the page" link first on each page, and a dark line under each box. [`aa23be0`](https://github.com/Vedu-2011/ihs-hackathon/commit/aa23be0)
+- **Security update.** Before: Next.js 16.4.5, with eight [notices](https://github.com/vercel/next.js/security/advisories) published Dec 15, five of them high. After: 16.5.3, which fixes all eight. The other packages `npm audit` listed were updated too, and it now lists none. [`5f2f557`](https://github.com/Vedu-2011/ihs-hackathon/commit/5f2f557)
+
 ## Still missing
 
 - A stranger with the join link can still add fake parties, and the host removes them one by one.
 - If the server crashes while a guest joins and they tap Join again, they can be in line twice.
 - No real restaurant has used it.
+- Longer waits are often wrong. On two pretend nights, only 24% of guests told a wait were called within 5 minutes of it, and most were called sooner.
 - No text messages, on purpose: they cost money for every guest.
 - Alerts on real phones, and heavy traffic on the live site, are untested.

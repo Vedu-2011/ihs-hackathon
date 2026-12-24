@@ -19,15 +19,9 @@ Before the release, no real Redis and no real phone was used in testing.
 
 ## Before you start
 
-1. **Next.js: done for the seven November notices, one choice left.** v2 moved from 16.4.3 to 16.4.5, the smallest version that
-   fixes all seven (`b2ef2e1`). Next.js published eight more on Dec 15 (five high, three medium). No 16.4 version fixes those; 16.5.2
-   does. A reviewer and I read the code for each one: seven need something this app does not use or are not reachable that I can
-   see. The eighth is about how Google fonts are fetched during a build, which this app does. It needs someone to intercept the
-   build's own connection to Google. **My pick:** move to 16.5.2 or newer as its own job
-   with the full gate, if it fits before the Dec 25, 8 PM freeze. If it doesn't, release on 16.4.5.
-   The old `SecurityFatalError` stop came from Next.js's own check for these notices, which runs when an AI tool or a terminal starts the
-   build. On 16.4.5 two clean builds passed. It could stop a local build again once npm lists the December notices. From reading its
-   code, Vercel's build should not be stopped; I have not tested that.
+1. **Next.js: done.** v2 moved from 16.4.3 to 16.4.5 for seven notices from November (`b2ef2e1`). Eight more came out on Dec 15 (five high,
+   three medium). They touch 16.0.0 to 16.5.1, so the version after `a80e891` is on 16.5.3 (`5f2f557`). The live site has 16.4.5 until that version is released.
+   If a build ever stops with `SecurityFatalError`, a newer notice is out: update Next.js first. The build on 16.5.3 passes.
 2. **Settings in Vercel, Production** (project `ihs-hackathon`). Names only; never put the values in the repo.
 
 | Name | Needed? | Note |
@@ -91,7 +85,7 @@ If 1, 2 or 3 fails, undo.
 - **Reset demo** keeps everyone who joined in the last 10 minutes, so a judge who just joined keeps their spot, or their table if they were already seated. To clear your own test parties sooner, remove the ones in line and tap **Guests left?** at their tables on `/staff/demo`, then reset.
 - For about 10 minutes after this version goes live, a reset can also keep made-up guests the version before it created. Reset once more after that.
 - Not tested: real Redis, real iPhones or Android phones, heavy traffic on the live site, the Spanish by a Spanish speaker.
-- `npm audit` also lists notices in other packages (one critical, in `cross-spawn`, for Windows only). Not changed or studied further.
+- `npm audit` listed nothing on Dec 23, 2026, after `5f2f557`.
 
 ## Right after the release, before the video goes up
 
