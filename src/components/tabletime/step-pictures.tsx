@@ -23,28 +23,19 @@ export function SignPicture() {
   );
 }
 
-export function WalkPicture() {
+// The guest's phone, page open: their wait as a clock, and one seat per party with theirs in coral.
+export function PhonePicture() {
   return (
     <svg aria-hidden viewBox="0 0 96 96" className={tile}>
       <rect width={96} height={96} fill="#bfe3da" />
-      {/* A path past two trees, from above. */}
-      <path d="M-4 84C24 84 22 46 50 46S74 14 100 14" fill="none" stroke="#fffdfa" strokeWidth={20} />
-      {[
-        [22, 26],
-        [76, 72],
-      ].map(([x, y]) => (
-        <g key={x}>
-          <circle cx={x} cy={y + 3} r={15} fill="#0e5c4f" opacity={0.3} />
-          <circle cx={x} cy={y} r={15} fill="#11705f" />
-          <circle cx={x - 4} cy={y - 4} r={7} fill="#2bb39a" />
-        </g>
+      <rect x={26} y={12} width={44} height={78} rx={9} fill="#0e5c4f" opacity={0.3} />
+      <rect x={26} y={8} width={44} height={78} rx={9} fill="#0f2a44" />
+      <rect x={30} y={12} width={36} height={70} rx={6} fill="#fffdfa" />
+      <circle cx={48} cy={36} r={14} fill="#11705f" />
+      <path d="M48 28v8l6 4" fill="none" stroke="#fffdfa" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
+      {["#ff6b4a", "#0f2a44", "#0f2a44"].map((fill, i) => (
+        <rect key={i} x={34 + i * 10} y={62} width={8} height={9} rx={2.5} fill={fill} />
       ))}
-      <g transform="translate(48 46) rotate(-20)">
-        <rect x={-6} y={-16} width={7} height={13} rx={3.5} fill="#0f2a44" />
-        <rect x={1} y={3} width={7} height={13} rx={3.5} fill="#0f2a44" />
-        <rect x={-8} y={-13} width={16} height={26} rx={8} fill="#ff6b4a" />
-        <circle r={8.5} fill="#6b3f22" />
-      </g>
     </svg>
   );
 }

@@ -6,7 +6,7 @@ import { HomePhone } from "@/components/tabletime/home-phone";
 import { HomeRoom } from "@/components/tabletime/home-room";
 import { JoinQrCode } from "@/components/tabletime/join-qr-code";
 import { SampleLineButton } from "@/components/tabletime/sample-line-button";
-import { SignPicture, TablePicture, WalkPicture } from "@/components/tabletime/step-pictures";
+import { PhonePicture, SignPicture, TablePicture } from "@/components/tabletime/step-pictures";
 import { TapDemo } from "@/components/tabletime/tap-demo";
 import { buttonVariants } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/brand";
@@ -27,7 +27,7 @@ const textLink = "font-semibold underline decoration-2 underline-offset-[5px] tr
 
 const STEPS = [
   { Picture: SignPicture, text: "Alex scans the code at the door and types a name." },
-  { Picture: WalkPicture, text: "The phone shows the wait, and Alex keeps the page open." },
+  { Picture: PhonePicture, text: "The phone shows the wait, and Alex keeps the page open." },
   { Picture: TablePicture, text: "A table is clean. LineLess tells the host who fits it." },
 ];
 
