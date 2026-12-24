@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
-import { apiRequest } from "@/lib/client-api";
+import { apiRequest, isConnectionProblem } from "@/lib/client-api";
 import { readHostPin, readHostRole, saveHostPin, subscribeHostPin } from "@/lib/host-session";
 import { DEMO_PINS, ROLE_LABEL, WRONG_ROLE, type Access, type Role } from "@/lib/roles";
 import { DEMO_SLUG } from "@/lib/restaurants";
@@ -155,7 +155,8 @@ function PinScreen({
       onUnlock(pin, result.data.role);
     } else {
       setError(result.error);
-      setValue("");
+      // A wrong PIN is cleared. A dropped connection isn't their mistake: keep what they typed.
+      if (!isConnectionProblem(result)) setValue("");
     }
   }
 

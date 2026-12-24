@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { usePolling } from "@/hooks/use-polling";
-import { postJson, apiRequest } from "@/lib/client-api";
+import { apiRequest, isConnectionProblem, OFFLINE_MESSAGE, postJson } from "@/lib/client-api";
 import { guestError } from "@/lib/i18n/guest-text";
 import {
   isActive,
@@ -15,6 +15,7 @@ import {
   type Party,
 } from "@/lib/party";
 import { clearSavedPartyId, loadSavedPartyId, savePartyId } from "@/lib/saved-party";
+import { clearJoinTry, joinTryId } from "@/lib/try-id";
 import { cn } from "@/lib/utils";
 import { quoteFor, type WaitInfo } from "@/lib/wait";
 import { useGuestLanguage } from "./guest-language";
@@ -32,13 +33,34 @@ export function JoinForm({ slug }: { slug: string }) {
   const [error, setError] = useState<string | null>(null);
   // A party this phone already joined that is still in line.
   const [savedParty, setSavedParty] = useState<Party | null>(null);
+  // The spot this phone saved, until the server has said whether it is still in line.
+  const unchecked = useRef<string | null>(null);
+  const tryId = useRef<string | null>(null);
   const [waitInfo, setWaitInfo] = useState<WaitInfo | null>(null);
+
+  // Is this phone already in line? "unknown" when the server can't be reached.
+  const checkSavedSpot = useCallback(async (): Promise<"in line" | "free" | "unknown"> => {
+    const savedId = unchecked.current;
+    if (!savedId) return "free";
+    const result = await apiRequest<{ party: Party }>(`/api/r/${slug}/parties/${savedId}`);
+    if (isConnectionProblem(result)) return "unknown";
+    unchecked.current = null;
+    if (result.ok && isActive(result.data.party)) {
+      setSavedParty(result.data.party);
+      setSubmitting(false);
+      return "in line";
+    }
+    if (!result.ok && result.status === 404) clearSavedPartyId(slug);
+    return "free";
+  }, [slug]);
 
   // Keep "Current wait" fresh while the guest is filling in the form.
   usePolling(
     async () => {
       const result = await apiRequest<WaitInfo>(`/api/r/${slug}/wait`);
       if (result.ok) setWaitInfo(result.data);
+      // On a bad network the first look for a saved spot can fail: keep asking.
+      await checkSavedSpot();
     },
     WAIT_POLL_MS,
     savedParty === null,
@@ -60,13 +82,9 @@ export function JoinForm({ slug }: { slug: string }) {
   }, []);
 
   useEffect(() => {
-    const savedId = loadSavedPartyId(slug);
-    if (!savedId) return;
-    apiRequest<{ party: Party }>(`/api/r/${slug}/parties/${savedId}`).then((result) => {
-      if (result.ok && isActive(result.data.party)) setSavedParty(result.data.party);
-      else if (!result.ok && result.status === 404) clearSavedPartyId(slug);
-    });
-  }, [slug]);
+    unchecked.current = loadSavedPartyId(slug);
+    void checkSavedSpot();
+  }, [slug, checkSavedSpot]);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -78,9 +96,18 @@ export function JoinForm({ slug }: { slug: string }) {
 
     setSubmitting(true);
     setError(null);
+    // Never offer a second place to someone who may already have one.
+    const spot = await checkSavedSpot();
+    if (spot === "unknown") {
+      setError(OFFLINE_MESSAGE);
+      setSubmitting(false);
+    }
+    if (spot !== "free") return;
+    tryId.current = joinTryId(slug, tryId.current);
     const result = await postJson<{ party: Party }>(`/api/r/${slug}/parties`, {
       name: name.trim(),
       size,
+      tryId: tryId.current,
     });
     if (!result.ok) {
       setError(result.error);
@@ -88,6 +115,8 @@ export function JoinForm({ slug }: { slug: string }) {
       return;
     }
     savePartyId(slug, result.data.party.id);
+    clearJoinTry(slug);
+    tryId.current = null;
     // Leave `submitting` on so the button stays disabled until the page changes.
     router.push(`/r/${slug}/status/${result.data.party.id}`);
   }

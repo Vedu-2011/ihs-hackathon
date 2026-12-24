@@ -15,6 +15,7 @@ import { ACCESS, type Role } from "@/lib/roles";
 import { minutesUntil } from "@/lib/food";
 import { formatPrice, preorderToastText, type PreorderSummary } from "@/lib/preorder";
 import { tableOptionsFor, tableSuggestions, withPick, type TablePicks, type TableView } from "@/lib/tables";
+import { newTryId } from "@/lib/try-id";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
 import type { SaveRoomResult } from "./floor-editor";
@@ -95,6 +96,10 @@ function Dashboard({
   const [walkInOpen, setWalkInOpen] = useState(false);
   const [addingWalkIn, setAddingWalkIn] = useState(false);
   const [walkInError, setWalkInError] = useState<string | null>(null);
+  // Same id while the host asks again after a lost answer, a new one for the next party.
+  const walkInTry = useRef<string | null>(null);
+  // Remove asks first: the guest loses their place and it can't be undone.
+  const [removing, setRemoving] = useState<HostEntry | null>(null);
   // Party ids whose card is ringed because of a new/changed pre-order.
   const [ringed, setRinged] = useState<Set<string>>(() => new Set());
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -106,6 +111,9 @@ function Dashboard({
   const [freshTables, setFreshTables] = useState<Set<string>>(() => new Set());
   const lastTableStatus = useRef<Map<string, string> | null>(null);
   const nextToastId = useRef(0);
+  // Each look at the line gets a number, so a slow old answer can't replace a newer one.
+  const lastLoad = useRef(0);
+  const shown = useRef<{ load: number; data: QueueData | null }>({ load: 0, data: null });
 
   function showToast(text: string, tone: Toast["tone"], durationMs: number) {
     const id = nextToastId.current++;
@@ -160,7 +168,11 @@ function Dashboard({
 
   // Returns the fresh line (or null), for callers that need it right away.
   async function refresh(): Promise<QueueData | null> {
+    const load = ++lastLoad.current;
     const result = await apiRequest<QueueData>(`/api/r/${slug}/queue`, { headers: pinHeaders(pin) });
+    // A newer answer is already on screen: this one is out of date.
+    if (result.ok && load < shown.current.load) return shown.current.data;
+    if (result.ok) shown.current = { load, data: result.data };
     setNow(Date.now());
     const connectionProblem = isConnectionProblem(result);
     report(!connectionProblem);
@@ -182,16 +194,18 @@ function Dashboard({
   async function addWalkIn({ name, size, seatNow }: WalkIn) {
     setAddingWalkIn(true);
     setWalkInError(null);
+    walkInTry.current ??= newTryId();
     const result = await apiRequest<{ party: Party }>(`/api/r/${slug}/walk-ins`, {
       method: "POST",
       headers: { ...pinHeaders(pin), "Content-Type": "application/json" },
-      body: JSON.stringify({ name, size }),
+      body: JSON.stringify({ name, size, tryId: walkInTry.current }),
     });
     if (!result.ok) {
       setWalkInError(result.error);
       setAddingWalkIn(false);
       return;
     }
+    walkInTry.current = null;
     const fresh = await refresh();
     setAddingWalkIn(false);
     setWalkInOpen(false);
@@ -212,6 +226,7 @@ function Dashboard({
       setConfirmSample(false);
       setPicker(null);
       setWalkInOpen(false);
+      setRemoving(null);
     };
   }, []);
 
@@ -290,6 +305,10 @@ function Dashboard({
   // Plain Notify uses the party's table suggestion when there is one; otherwise (and for
   // Seated without a table) the host picks in "Which table?", best fit pre-selected.
   function requestAction(party: HostEntry, action: HostAction) {
+    if (action === "remove") {
+      setRemoving(party);
+      return;
+    }
     const hasTable = data?.tables.some((t) => t.id === party.tableId);
     if ((action !== "notify" && action !== "seat") || hasTable || !data) {
       void runAction(party.id, action);
@@ -332,6 +351,7 @@ function Dashboard({
                 className="h-11 px-4 text-base"
                 onClick={() => {
                   setWalkInError(null);
+                  walkInTry.current = null;
                   setWalkInOpen(true);
                 }}
               >
@@ -466,6 +486,18 @@ function Dashboard({
         busy={resetting}
         onConfirm={resetDemo}
         onCancel={() => setConfirmReset(false)}
+      />
+      <ConfirmDialog
+        open={removing !== null}
+        title={`Remove ${removing?.name ?? "this party"}?`}
+        message="They lose their place in line. It can't be undone."
+        confirmLabel="Yes, remove"
+        cancelLabel="Keep in line"
+        onConfirm={() => {
+          if (removing) void runAction(removing.id, "remove");
+          setRemoving(null);
+        }}
+        onCancel={() => setRemoving(null)}
       />
       <WalkInDialog
         open={walkInOpen}
