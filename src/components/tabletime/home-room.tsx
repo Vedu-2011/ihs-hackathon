@@ -76,10 +76,11 @@ function Top({ spot, free }: { spot: Spot; free?: boolean }) {
   );
 }
 
-// The number stands between the plates, wherever there is room for it.
+// The number stands between the plates, wherever there is room for it. 2 and 9 stand to the right, so a phone does not cut them.
 function Number({ n, seats }: Spot) {
+  const x = seats === 4 ? 0 : n === 2 || n === 9 ? 43 : -43;
   return (
-    <text textAnchor="middle" x={seats === 2 ? -42 : seats === 6 ? -43 : 0} y={13} className="fill-surface font-display text-[38px] font-extrabold">
+    <text textAnchor="middle" x={x} y={13} className="fill-surface font-display text-[38px] font-extrabold">
       {n}
     </text>
   );
@@ -165,10 +166,10 @@ export function HomeRoom({ className }: { className?: string }) {
           <Table spot={six} />
         </g>
         <g className="animate-turn-in [animation-delay:1.4s]">
-          <rect x={-174} y={-200} width={348} height={68} rx={20} fill="#6d1f0c" opacity={0.3} />
-          <rect x={-174} y={-212} width={348} height={68} rx={20} fill="#fffdfa" />
+          <rect x={-176} y={-200} width={352} height={68} rx={20} fill="#6d1f0c" opacity={0.3} />
+          <rect x={-176} y={-212} width={352} height={68} rx={20} fill="#fffdfa" />
           <path d="M-18 -146h36l-18 24z" fill="#fffdfa" />
-          <text textAnchor="middle" y={-168} className="fill-sea-darker font-sans text-[28px] font-bold">
+          <text textAnchor="middle" y={-167} className="fill-sea-darker font-sans text-[31px] font-bold">
             Table 6 just came free
           </text>
         </g>

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 const BEFORE = 31;
 
 // 31 extra spots in line before the fix, none after. Counted on the same two pretend nights (docs/STRICT-REVIEW.md).
-// The 31 fade in the first time they are seen. Without script, or with less motion asked for, the end state shows.
+// The 31 fade in once per visit to the page, when they are first seen. Without script, or with less motion asked for, the end state shows.
 export function ExtraSpots({ className }: { className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [waiting, setWaiting] = useState(false);

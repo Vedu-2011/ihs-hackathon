@@ -22,7 +22,7 @@ No mono face: links and PINs use Hanken with tabular figures. No other project u
 ## Shape and motion
 Buttons and inputs 10 px, panels 14 to 22 px, table tops 10 px. No borders. Round only for icon buttons and dots.
 In the app there is one effect: your page turning green when your table is ready, a 160 ms fade.
-The home page has three, and each plays once: table 6 comes free and the phone turns green (about 2 seconds), your own tap on "Notify Alex" turns the
+The home page has three, and each plays once per visit to the page: table 6 comes free and the phone turns green (about 2 seconds), your own tap on "Notify Alex" turns the
 phone green, and the 31 extra spots fade in the first time you see them. Nothing loops or follows the scroll.
 Dialogs and short messages fade in the same 160 ms, and colors change in 150 ms. No glow, slide, pulse, tilt or shrinking buttons.
 With `prefers-reduced-motion` every one of these shows its last frame at once.

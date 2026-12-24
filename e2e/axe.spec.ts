@@ -21,6 +21,7 @@ async function check(page: Page, screen: string) {
 
 test("guest screens have no serious axe problems", async ({ page }) => {
   await page.goto("/");
+  await page.waitForTimeout(2000); // the table turns free and the phone turns green in the first 2.3 s
   await check(page, "home");
   await page.goto("/then-and-now");
   await check(page, "November and now");

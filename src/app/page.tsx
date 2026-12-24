@@ -81,7 +81,7 @@ export default function Home() {
             <h2 className={cn(h2, "text-surface lg:col-span-7")}>
               The host taps once. <span className="block text-[#ff9a80]">Your phone turns green.</span>
             </h2>
-            <p className="lg:col-span-5 lg:col-start-8">You&apos;re the host now. Tap &ldquo;Notify Alex&rdquo; and watch the phone.</p>
+            <p className="text-balance lg:col-span-5 lg:col-start-8">You&apos;re the host now. Tap &ldquo;Notify Alex&rdquo; and watch the phone.</p>
           </div>
           <div className="mt-10 lg:mt-14">
             <TapDemo />
@@ -147,7 +147,7 @@ export default function Home() {
             <Shot
               src={spanishNow}
               alt="Now: the same join page in Spanish"
-              className="relative mt-[10.25rem] w-[20.5rem] max-w-[calc(100vw-2.75rem)] shrink-0 sm:mt-0 sm:w-88 sm:max-w-none lg:w-[25.5rem]"
+              className="relative mt-[6.75rem] w-[20.5rem] max-w-[calc(100vw-2.75rem)] shrink-0 sm:mt-0 sm:w-88 sm:max-w-none lg:w-[25.5rem]"
             />
           </div>
         </div>
@@ -160,7 +160,7 @@ export default function Home() {
           <div className={cn(grid, "mt-12 gap-y-14 lg:mt-16")}>
             <div className="lg:col-span-6">
               <div className="flex h-36 items-center gap-5 rounded-3xl bg-surface px-5 lg:h-48 lg:gap-7 lg:px-8">
-                <p className="font-display text-[3.75rem] leading-none font-extrabold tracking-[-0.05em] text-navy lg:text-[7rem]">24%</p>
+                <p className="font-display text-[3.75rem] leading-none font-extrabold tracking-[-0.05em] text-sea-deep lg:text-[7rem]">24%</p>
                 <div aria-hidden className="grid flex-1 grid-cols-7 gap-1.5 lg:gap-2">
                   {Array.from({ length: 25 }, (_, i) => (
                     <Clock key={i} onTime={i < 6} />
@@ -172,13 +172,14 @@ export default function Home() {
                 within 5 minutes of it. Most were called sooner.
               </p>
             </div>
-            <div className="lg:col-span-5 lg:col-start-8">
+            <div className="lg:col-span-6">
               {/* The wavy line is what a spell checker draws under words nobody has checked. */}
               <p
                 lang="es"
-                className="relative flex h-36 items-center justify-center rounded-3xl bg-surface px-4 text-center font-display text-2xl leading-tight font-extrabold tracking-tight text-navy underline decoration-coral decoration-wavy decoration-2 underline-offset-[6px] before:absolute before:-bottom-2 before:left-10 before:size-6 before:rotate-45 before:rounded-sm before:bg-surface lg:h-48 lg:text-[2.25rem] lg:underline-offset-8"
+                className="flex h-36 flex-col justify-center rounded-3xl bg-surface px-5 font-display text-[2.35rem] leading-[1.3] font-extrabold tracking-[-0.04em] text-navy underline decoration-coral decoration-wavy decoration-2 underline-offset-[5px] lg:h-48 lg:px-8 lg:text-[3.5rem] lg:leading-[1.35] lg:underline-offset-8"
               >
-                ¿Cuántas personas son?
+                <span>¿Cuántas </span>
+                <span>personas son?</span>
               </p>
               <p className="mt-6">
                 <b className="font-semibold text-surface">No Spanish speaker has checked the Spanish yet.</b> A&nbsp;machine translated it.
@@ -241,12 +242,12 @@ export default function Home() {
   );
 }
 
-// One guest's wait. Coral = called within 5 minutes of what we said.
+// One guest's wait. Green, like the 24% = called within 5 minutes of what we said. Coral = further off.
 function Clock({ onTime }: { onTime: boolean }) {
   return (
     <svg viewBox="0 0 40 40" className="w-full">
-      <circle cx={20} cy={20} r={19} className={onTime ? "fill-coral" : "fill-sand-deep"} />
-      <path d="M20 9v11l7 5" fill="none" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" className={onTime ? "stroke-navy" : "stroke-navy/35"} />
+      <circle cx={20} cy={20} r={19} className={onTime ? "fill-sea-deep" : "fill-coral"} />
+      <path d="M20 9v11l7 5" fill="none" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" className={onTime ? "stroke-surface" : "stroke-navy"} />
     </svg>
   );
 }

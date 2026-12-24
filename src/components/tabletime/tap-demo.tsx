@@ -56,8 +56,9 @@ export function TapDemo() {
                   partyId: null,
                   reservedFor: six && told ? { partyId: "", name: "Alex", size: 3 } : null,
                 };
+                // The row of small tables is a little narrower than the room, so nudge it to the middle.
                 return (
-                  <div key={def.id} className="absolute" style={placeStyle(places[def.id], def.seats)}>
+                  <div key={def.id} className="absolute" style={{ ...placeStyle(places[def.id], def.seats), marginLeft: def.seats <= 2 ? "calc(var(--cell) * 0.8)" : undefined }}>
                     <TableFace table={table} className="max-sm:rounded-lg [&>span:last-child]:text-[0.9375rem] max-sm:[&>span:last-child]:hidden" />
                   </div>
                 );
