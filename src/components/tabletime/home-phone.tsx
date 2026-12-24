@@ -4,7 +4,7 @@ import waiting from "@/app/home/phone-waiting.webp";
 import { cn } from "@/lib/utils";
 
 // The guest's own screen, twice: their place in line, then "Your table is ready!" the moment table 6
-// lights up in the room behind it. Real screens of the same guest.
+// lights up in the room behind it. The second slides up over the first, so their words never overlap. Real screens of the same guest.
 export function HomePhone({ className }: { className?: string }) {
   const sizes = "(min-width: 1024px) 280px, (min-width: 640px) 220px, 140px";
   return (
@@ -16,7 +16,7 @@ export function HomePhone({ className }: { className?: string }) {
           alt="A guest's phone: Your table is ready, Table 6"
           sizes={sizes}
           loading="eager"
-          className="absolute inset-0 w-full motion-safe:animate-table-lit"
+          className="absolute inset-0 w-full motion-safe:animate-screen-up"
           style={{ animationDelay: "2200ms" }}
         />
       </div>

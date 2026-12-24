@@ -200,11 +200,21 @@
   /* Home page, once: the tables settle into the room, then yours lights up. */
   --animate-table-settle: table-settle 420ms cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-table-lit: table-lit 500ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-screen-up: screen-up 600ms cubic-bezier(0.23, 1, 0.32, 1) both;
 
   @keyframes table-settle {
     from {
       transform: translateY(-14px) scale(0.95);
       opacity: 0;
+    }
+  }
+
+  @keyframes screen-up {
+    from {
+      clip-path: inset(100% 0 0 0);
+    }
+    to {
+      clip-path: inset(0);
     }
   }
 
