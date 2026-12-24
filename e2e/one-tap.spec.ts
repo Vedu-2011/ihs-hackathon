@@ -71,8 +71,10 @@ test("sample line: open the host stand, clear a table, call yourself, and the gu
   const party = host.getByRole("button", { name: new RegExp(`^${name}`) }).first();
   await expect(party).toBeVisible();
   if (await clean.isVisible()) {
+    // Follow the table that was tapped: the next offer can be another one, for a bigger party that still doesn't fit.
+    const tapped = (await clean.textContent())!.trim();
     await clean.click();
-    await expect(clean).toBeHidden();
+    await expect(host.getByRole("button", { name: tapped, exact: true })).toBeHidden();
   }
   await party.click();
   await host.getByRole("button", { name: new RegExp(`^Put ${name} at Table`) }).first().click();
