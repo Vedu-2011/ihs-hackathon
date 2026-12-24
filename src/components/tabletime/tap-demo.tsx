@@ -35,7 +35,7 @@ export function TapDemo() {
             </Button>
           </div>
           <div aria-hidden className="rounded-2xl bg-sand-deep p-2 sm:p-4">
-            <div className="relative [--cell:1.125rem] sm:[--cell:1.7rem]" style={{ height: `calc(var(--cell) * ${rows})` }}>
+            <div className="relative [--cell:1rem] sm:[--cell:1.7rem]" style={{ height: `calc(var(--cell) * ${rows})` }}>
               {tables.map((def) => {
                 const six = def.id === "T6";
                 const table: TableView = {
@@ -56,7 +56,7 @@ export function TapDemo() {
         </div>
       </div>
       <div role="img" aria-label={told ? "Alex's phone: Your table is ready, Table 6" : "Alex's phone: number 1 in line"} className="lg:col-span-4">
-        <HomePhone ready={told} className="mx-auto h-[30rem] w-full max-w-[19rem] lg:h-full lg:max-w-none" />
+        <HomePhone ready={told} className="mx-auto h-[33.5rem] w-full max-w-[19rem] lg:h-full lg:max-w-none" />
       </div>
     </div>
   );

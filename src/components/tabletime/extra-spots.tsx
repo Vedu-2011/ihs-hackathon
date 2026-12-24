@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 const BEFORE = 31;
 
 // 31 extra spots in line before the fix, none after. Counted on the same two pretend nights (docs/STRICT-REVIEW.md).
-// The 31 fade out of the line the first time they are seen. Without script or motion, the end state shows.
+// The 31 fade in the first time they are seen. Without script or motion, the end state shows.
 export function ExtraSpots({ className }: { className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [waiting, setWaiting] = useState(false);
@@ -33,24 +33,24 @@ export function ExtraSpots({ className }: { className?: string }) {
       className={cn("grid items-end gap-8 sm:grid-cols-[1fr_auto] sm:gap-12", className)}
     >
       <div>
-        <div className="grid grid-cols-8 gap-x-1.5 gap-y-3 sm:gap-x-3">
+        <div className="grid grid-cols-8 gap-3 sm:gap-x-4 sm:gap-y-5">
           {Array.from({ length: BEFORE }, (_, i) => (
             <svg
               key={i}
-              viewBox="0 0 40 44"
+              viewBox="0 0 44 52"
               className={cn("w-full transition-opacity duration-300 motion-reduce:transition-none", waiting && "opacity-0")}
               style={{ transitionDelay: `${i * 14}ms` }}
             >
-              <circle cx={20} cy={11} r={10} className="fill-coral" />
-              <path d="M2 44c0-13 7-20 18-20s18 7 18 20z" className="fill-coral" />
+              <path d="M2 52V42a20 16 0 0 1 40 0v10z" className="fill-coral" />
+              <circle cx={22} cy={13} r={12} className="fill-navy" />
             </svg>
           ))}
         </div>
         <p className="mt-5 text-lg text-navy lg:text-xl">
-          <b className="font-semibold">31</b> before the fix
+          <b className="font-semibold">31</b> extra spots before the fix
         </p>
       </div>
-      <div className="sm:text-right">
+      <div>
         <p className="font-display text-[10rem] leading-[0.74] font-extrabold text-sea-deep lg:text-[17rem]">0</p>
         <p className="mt-5 text-lg text-navy lg:text-xl">extra spots now</p>
       </div>

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ExtraSpots } from "@/components/tabletime/extra-spots";
@@ -6,14 +6,15 @@ import { HomePhone } from "@/components/tabletime/home-phone";
 import { HomeRoom } from "@/components/tabletime/home-room";
 import { JoinQrCode } from "@/components/tabletime/join-qr-code";
 import { SampleLineButton } from "@/components/tabletime/sample-line-button";
+import { SignPicture, TablePicture, WalkPicture } from "@/components/tabletime/step-pictures";
 import { TapDemo } from "@/components/tabletime/tap-demo";
 import { buttonVariants } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/brand";
 import { requestOrigin } from "@/lib/request-origin";
 import { DEMO_SLUG } from "@/lib/restaurants";
 import { cn } from "@/lib/utils";
-import novemberList from "./home/november-list.webp";
-import nowRoom from "./home/now-room.webp";
+import spanishNovember from "./then-and-now/pictures/spanish-november.webp";
+import spanishNow from "./then-and-now/pictures/spanish-now.webp";
 
 // One 1200 px column and one 12-column grid for every section. Words start on column 1 or column 8.
 const wrap = "mx-auto w-full max-w-[77.5rem] px-5";
@@ -25,15 +26,9 @@ const body = "text-lg leading-normal lg:text-xl lg:leading-normal";
 const textLink = "font-semibold underline decoration-2 underline-offset-[5px] transition-colors hover:text-coral-deep active:opacity-70";
 
 const STEPS = [
-  "Alex scans the code at the door and types a name.",
-  "A table is clean. LineLess says who fits it.",
-  "The host taps once, and Alex's phone turns green.",
-];
-
-const LIMITS = [
-  { title: "No real night yet.", text: "No restaurant has used it with real guests." },
-  { title: "Long waits are often off.", text: "On two pretend nights, 24% of guests told a wait were called within 5 minutes of it." },
-  { title: "The Spanish is unchecked.", text: "A machine translated it. No Spanish speaker has read it yet." },
+  { Picture: SignPicture, text: "Alex scans the code at the door and types a name." },
+  { Picture: WalkPicture, text: "The phone shows a number and a wait, so Alex goes for a walk." },
+  { Picture: TablePicture, text: "A table is clean. LineLess tells the host who fits it." },
 ];
 
 export default function Home() {
@@ -92,12 +87,12 @@ export default function Home() {
             <TapDemo />
           </div>
           <ol className={cn(grid, "mt-12 gap-y-6 text-surface lg:mt-14")}>
-            {STEPS.map((step, i) => (
-              <li key={step} className="flex gap-4 lg:col-span-4">
-                <span aria-hidden className={cn(h2, "w-8 shrink-0 text-[#ff9a80] lg:w-9")}>
-                  {i + 1}
-                </span>
-                <p className="text-pretty">{step}</p>
+            {STEPS.map(({ Picture, text }, i) => (
+              <li key={text} className="flex items-center gap-5 lg:col-span-4">
+                <Picture />
+                <p>
+                  <b className="font-display text-[#ff9a80]">{i + 1}.</b> {text}
+                </p>
               </li>
             ))}
           </ol>
@@ -108,36 +103,28 @@ export default function Home() {
       <section className={cn(wrap, band)}>
         <div className={cn(grid, "items-end gap-y-5")}>
           <h2 className={cn(h2, "lg:col-span-7")}>
-            In November, a list. <span className="block text-coral-deep">Now, the whole room.</span>
+            In November, English only. <span className="block text-coral-deep">Now, Spanish too.</span>
           </h2>
           <p className="lg:col-span-5 lg:col-start-8">
-            The same four guests are waiting in both.{" "}
-            <Link href="/then-and-now" className={cn(textLink, "text-navy")}>
-              See all three changes
+            The page follows the phone. Also new: the room map, and a line for any restaurant.{" "}
+            <Link href="/then-and-now" className={cn(textLink, "whitespace-nowrap text-navy")}>
+              See every change
             </Link>
           </p>
         </div>
-        <div className="mt-10 rounded-3xl bg-[linear-gradient(200deg,#8fd3c5,#cfeae3_70%)] p-4 pb-8 lg:mt-14 lg:rounded-[2.25rem] lg:p-12">
-          <div className={cn(grid, "items-start gap-y-8")}>
-            <figure className="lg:col-span-5 lg:row-start-1">
-              <figcaption className={cn(h3, "mb-4 font-display text-navy")}>November 4</figcaption>
-              <Image
-                src={novemberList}
-                alt="The old host stand: tables in a strip, guests in a list"
-                sizes="(min-width: 1024px) 460px, 92vw"
-                className="w-full rounded-2xl shadow-[0_20px_36px_-20px_rgb(14_92_79/0.6)]"
-              />
-            </figure>
-            <figure className="lg:col-span-7 lg:row-start-1 lg:mt-20">
-              <figcaption className={cn(h3, "mb-4 font-display text-navy")}>Now</figcaption>
-              <Image
-                src={nowRoom}
-                alt="The host stand now: a map of the room, with table 6 free and table 10 being cleaned"
-                sizes="(min-width: 1024px) 700px, 130vw"
-                className="w-full rounded-2xl shadow-[0_36px_56px_-22px_rgb(14_92_79/0.75)] max-sm:aspect-[4/3] max-sm:object-cover"
-              />
-            </figure>
-          </div>
+        <div className="mt-10 grid h-[25rem] grid-cols-2 gap-4 overflow-hidden rounded-3xl bg-[linear-gradient(200deg,#7fcabb,#cfeae3_75%)] px-4 sm:h-[36rem] lg:mt-14 lg:h-[42rem] lg:grid-cols-12 lg:gap-6 lg:rounded-[2.25rem] lg:px-12">
+          <OldNew
+            label="November"
+            src={spanishNovember}
+            alt="November 4: the join page in English, on a phone set to Spanish"
+            className="pt-16 lg:col-span-4 lg:col-start-2 lg:pt-28"
+          />
+          <OldNew
+            label="Now"
+            src={spanishNow}
+            alt="Now: the same join page in Spanish"
+            className="pt-6 lg:col-span-5 lg:col-start-7 lg:pt-12"
+          />
         </div>
       </section>
 
@@ -147,25 +134,29 @@ export default function Home() {
           <div className={cn(grid, "items-end gap-y-10")}>
             <div className="flex flex-col gap-6 lg:col-span-6">
               <h2 className={h2}>
-                I crashed it 32 times. <span className="block text-coral-deep">Nobody got two spots.</span>
+                The server crashes. <span className="block text-coral-deep">You keep your spot.</span>
               </h2>
-              <p className="max-w-[32rem]">
-                Two pretend nights, 16 server crashes each. Guests who tried again used to get a second spot in line. Now they keep the
-                one they have.
+              <p className="max-w-[31rem]">
+                I crashed it 32 times over two pretend nights. Guests who tried again used to get a second spot in line. Now they keep
+                the one they have.
               </p>
             </div>
             <ExtraSpots className="lg:col-span-6 lg:col-start-7" />
           </div>
-          <div className="mt-16 rounded-3xl bg-sand p-6 lg:mt-24 lg:p-12">
-            <h2 className={cn(h3, "text-coral-deep")}>What it can&apos;t do yet</h2>
-            <ul className="mt-6 grid gap-x-10 gap-y-6 lg:mt-8 lg:grid-cols-3">
-              {LIMITS.map(({ title, text }) => (
-                <li key={title}>
-                  <p className="font-semibold text-navy">{title}</p>
-                  <p className="mt-1">{text}</p>
-                </li>
-              ))}
-            </ul>
+          <div className={cn(grid, "mt-20 items-start gap-y-6 lg:mt-32")}>
+            <h2 className={cn(h2, "lg:col-span-7")}>
+              No real restaurant <span className="block">has used it yet.</span>
+            </h2>
+            <div className="flex flex-col gap-5 lg:col-span-5 lg:col-start-8 lg:pt-1">
+              <p>
+                <b className="font-semibold text-navy">Long waits are often off.</b> On two pretend nights, only 24% were right to within
+                5 minutes.
+              </p>
+              <p>
+                <b className="font-semibold text-navy">The Spanish is unchecked.</b> A machine translated it, and no Spanish speaker has
+                read it yet.
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -186,6 +177,7 @@ export default function Home() {
               <JoinQr />
             </Suspense>
             <p className="mt-4 max-md:hidden">Scan it with your phone, or</p>
+            <p className="mt-2 md:hidden">Pick any name. White Crab is made up, so nobody is really hungry.</p>
             <Link href={`/r/${DEMO_SLUG}/join`} className={cn(textLink, "inline-block py-2 text-navy")}>
               Join under your own name
             </Link>
@@ -210,6 +202,18 @@ export default function Home() {
         </div>
       </footer>
     </main>
+  );
+}
+
+// A real screenshot in a phone that runs off the bottom of the panel.
+function OldNew({ label, src, alt, className }: { label: string; src: StaticImageData; alt: string; className?: string }) {
+  return (
+    <figure className={className}>
+      <figcaption className={cn(h3, "mb-4 text-center font-display text-navy")}>{label}</figcaption>
+      <div className="mx-auto max-w-[23rem] rounded-[1.4rem] bg-navy-deep p-1 shadow-[0_30px_50px_-18px_rgb(14_92_79/0.8)] sm:rounded-[2.6rem] sm:p-2">
+        <Image src={src} alt={alt} sizes="(min-width: 640px) 352px, 44vw" className="w-full rounded-[1.15rem] sm:rounded-[2.1rem]" />
+      </div>
+    </figure>
   );
 }
 
