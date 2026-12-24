@@ -193,7 +193,11 @@ export function StatusView({
       )}
       {party.status === "seated" && (
         <>
-          <FriendlyMessage title={t.seated.title} message={t.seated.thanks(party.name)} />
+          <FriendlyMessage
+            title={t.seated.title}
+            message={t.seated.thanks(party.name)}
+            action={party.sample ? { href: "/then-and-now", label: t.ready.sampleChanges } : undefined}
+          />
           {order.lines.length > 0 && (
             <section className="mt-10 rounded-2xl bg-surface p-5">
               <h2 className="text-xl font-bold">{t.seated.yourOrder}</h2>

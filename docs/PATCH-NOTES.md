@@ -180,7 +180,7 @@ Dec 24. For someone who has never seen it.
 - **No dead ends.** Before: a guest who typed a name in the demo waited for a host who doesn't exist, and a wrong address showed a bare 404. After: the first is
   pointed to the host stand, and the second leads home. [`81e1d31`](https://github.com/Vedu-2011/ihs-hackathon/commit/81e1d31)
 - **Room for the next visitor.** Before: after eleven people called themselves, every table was held for 10 minutes and the next person got an error. After: whoever has seen the
-  green screen for a minute gives their table up, and old visitors leave a crowded line. [`93463f7`](https://github.com/Vedu-2011/ihs-hackathon/commit/93463f7)
+  green screen for a minute gives their table up. Nobody still waiting loses their place. [`93463f7`](https://github.com/Vedu-2011/ihs-hackathon/commit/93463f7)
 
 ## Still missing
 

@@ -68,9 +68,10 @@ const MAX_SPARE_TABLES = 5;
 const HOLD_MS = 10 * 60_000;
 // When every table is promised, whoever has looked at "Your table is ready!" this long gives theirs up.
 const SEEN_MS = 60_000;
-// Past this many visitors in line, the ones who tried it a while ago make room, so a new one isn't #18.
+// Past this many visitors in line, the ones called a while ago make room, so a new one isn't #18.
+// Someone still waiting keeps their spot.
 const CROWD = 6;
-const TRIED_MS = 10 * MINUTE;
+const CROWD_SEEN_MS = 3 * MINUTE;
 
 export type SampleJoin = { ok: true; party: Party; created: boolean } | { ok: false; reason: "too_many" };
 
@@ -122,9 +123,9 @@ export async function keepSampleTables(restaurant: Restaurant): Promise<void> {
 const at = (iso: string | null | undefined) => (iso ? new Date(iso).getTime() : 0);
 
 // Visitors who called themselves and have had time to see it, longest ago first.
-const seenIt = (parties: Party[]) =>
+const seenIt = (parties: Party[], ms: number) =>
   parties
-    .filter((p) => p.sample && !addedByApp(p) && p.status === "notified" && Date.now() - at(p.notifiedAt) > SEEN_MS)
+    .filter((p) => p.sample && !addedByApp(p) && p.status === "notified" && p.tableId && Date.now() - at(p.notifiedAt) > ms)
     .sort((a, b) => at(a.notifiedAt) - at(b.notifiedAt));
 
 // Their visit ends the way it would have: seated. Their table goes to the next visitor.
@@ -137,14 +138,8 @@ async function finishVisit(restaurant: Restaurant, visitor: Party): Promise<void
 async function thinCrowd(restaurant: Restaurant): Promise<void> {
   const parties = await listParties(restaurant.slug);
   const visitors = activeInOrder(parties).filter((p) => p.sample && !addedByApp(p));
-  const extra = visitors.length - CROWD;
-  if (extra <= 0) return;
-  const seen = seenIt(visitors).slice(0, extra);
-  for (const p of seen) await finishVisit(restaurant, p);
-  const tried = visitors.filter((p) => p.status === "waiting" && Date.now() - at(p.joinedAt) > TRIED_MS);
-  for (const p of tried.slice(0, extra - seen.length)) {
-    await updatePartyStatus(restaurant.slug, p.id, { status: "left", leftReason: "removed" }, "waiting");
-  }
+  const extra = Math.max(0, visitors.length - CROWD);
+  for (const p of seenIt(visitors, CROWD_SEEN_MS).slice(0, extra)) await finishVisit(restaurant, p);
 }
 const isMadeUp = (p: Party) => p.sample === true && addedByApp(p);
 
@@ -347,7 +342,7 @@ export async function callSampleVisitor(restaurant: Restaurant, partyId: string)
   await keepSampleTables(restaurant);
   let parties = await listParties(slug);
   let options = await tablesToHold(restaurant, parties, visitor.size);
-  const [longest] = seenIt(parties);
+  const [longest] = seenIt(parties, SEEN_MS);
   if (options.length === 0 && longest) {
     await finishVisit(restaurant, longest);
     parties = await listParties(slug);

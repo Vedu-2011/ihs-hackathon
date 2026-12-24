@@ -205,10 +205,18 @@ describe("POST /api/r/[slug]/parties/[id]/sample-call", () => {
       const { party } = (await join()).body;
       const line = (await listParties("demo")).filter((p) => p.status === "waiting" || p.status === "notified");
       places.push(line.length);
-      if (i % 2) expect((await call(party.id)).status, `visitor ${i + 1}`).toBe(200);
+      expect((await call(party.id)).status, `visitor ${i + 1}`).toBe(200);
       vi.setSystemTime(Date.now() + 90_000);
     }
-    expect(Math.max(...places)).toBeLessThanOrEqual(13);
+    expect(Math.max(...places)).toBeLessThanOrEqual(10);
+  });
+
+  it("never drops a visitor who is still waiting to make room", async () => {
+    const ids: string[] = [];
+    for (let i = 0; i < 9; i++) ids.push((await join()).body.party.id);
+    vi.setSystemTime(Date.now() + 12 * 60_000);
+    await join();
+    for (const id of ids) expect((await getParty("demo", id))?.status).toBe("waiting");
   });
 
   it("refuses made-up guests, people who typed a name, people who left, and unknown spots", async () => {
