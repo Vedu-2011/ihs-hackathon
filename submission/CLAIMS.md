@@ -16,6 +16,8 @@ For the two write-ups ([DEVPOST.md](DEVPOST.md) says which one to paste), the ga
 | Two harsher nights, 16 crashes each, 31 extra spots | `release-rough-seed-1.json` (12) and `release-rough-seed-2.json` (19), same made-up guests |
 | "Table is free" right 99% of the time, longer waits within 5 minutes 24% of the time, most called sooner | `node e2e/long-night/compare.mjs release-seed-1 release-seed-2`: 186 parties told "free", 167 told a wait, 65% of those called sooner than the quoted range. Real wait = from joining until called |
 | A stranger can add 60 fake parties in 15 minutes | `MAX_JOINS` in `src/lib/access.ts`; `src/lib/security-check.test.ts`, "made-up parties". On the public demo the limit is 300 |
+| A second tap calls you to a table | `src/app/api/r/[slug]/parties/[id]/sample-call/route.ts`, `src/lib/sample-line.test.ts`, `e2e/one-tap.spec.ts` |
+| The pictures on `/then-and-now` | November: the live site before v2, and commit `6d1dd4b` run on my computer. Now: this code run on my computer. `src/app/then-and-now/pictures/` |
 | One tap joins a sample line | `src/lib/sample-line.ts`, `src/components/tabletime/sample-line-button.tsx`, `e2e/one-tap.spec.ts` |
 | Name, tables, menu, PINs, QR sign | `src/app/start`, `src/app/sign`, `src/lib/create-restaurant.ts` |
 | Drag, tap or keyboard seating | `src/components/tabletime/floor-map.tsx`, `src/hooks/use-pointer-drag.ts`, `e2e/table-map.spec.ts` |

@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   description: APP_PITCH,
   applicationName: APP_NAME,
   openGraph: { title: SITE_TITLE, description: APP_PITCH, siteName: APP_NAME, type: "website" },
-  twitter: { card: "summary", title: SITE_TITLE, description: APP_PITCH },
+  twitter: { card: "summary_large_image", title: SITE_TITLE, description: APP_PITCH },
 };
 
 // Matches --navy in globals.css (browser UI can't read CSS variables).

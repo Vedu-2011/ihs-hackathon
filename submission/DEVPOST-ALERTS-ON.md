@@ -38,7 +38,9 @@ On November 4 it worked for exactly one restaurant, and I had made that restaura
 
 ### Try it
 
-**One tap:** open [getlineless.vercel.app](https://getlineless.vercel.app) and tap **Join the sample line**. You get a place in line and a wait at a made-up restaurant. No typing. Then tap **Open the host stand**, use the PIN it shows, and call yourself to a table.
+**One tap:** open [getlineless.vercel.app](https://getlineless.vercel.app) and tap **Join the sample line**. You get a place in line and a wait at a made-up restaurant. No typing. Then tap **Call me to a table** and your page turns green with your table number. Or call yourself from the real host stand, with the PIN it shows.
+
+**See what changed:** [getlineless.vercel.app/then-and-now](https://getlineless.vercel.app/then-and-now) puts the November 4 screens beside today's.
 
 **To try all of it:**
 

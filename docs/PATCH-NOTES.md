@@ -12,11 +12,11 @@ in between.
 | Seating guests | Take the suggested table, or pick from a list | Drag the party onto a map of the room, or tap, or use the keyboard |
 | Guest's language | English only | English or Spanish, picked from the phone |
 | "Table ready" | A chime, only while the page is open | An alert that arrives with the page closed (tested on a Mac, not on a phone yet) |
-| Trying it out | Type a name first | One tap on the home page |
+| Trying it out | Type a name first | One tap to join, one more to be called |
 | Staff PINs | One set, for the demo | Three per restaurant, stored scrambled, with a limit on wrong tries |
 | Automated tests | 200 | 540 (431 when the video was made), plus browser tests at phone and laptop size |
 
-The old demo still works, with the same PINs.
+The old demo still works, with the same PINs. Six pictures of old beside new are on the site at [/then-and-now](https://getlineless.vercel.app/then-and-now).
 
 ## 1. Any restaurant can open its own line
 
@@ -164,6 +164,17 @@ Dec 23, late.
 - **Easier by keyboard and easier to see.** Before: no way to skip the menu, and boxes with a very faint edge. After: a "Skip to the page" link first on each page, and a dark line under each box. [`aa23be0`](https://github.com/Vedu-2011/ihs-hackathon/commit/aa23be0)
 - **A visitor keeps their table.** Before: when the demo floor was full, a visitor's table could be cleared before a made-up one. After: made-up tables go first. [`ecdd57e`](https://github.com/Vedu-2011/ihs-hackathon/commit/ecdd57e)
 - **Security update.** Before: Next.js 16.4.5, with eight [notices](https://github.com/vercel/next.js/security/advisories) published Dec 15, five of them high. After: 16.5.3, which fixes all eight. The other packages `npm audit` listed were updated too, and it now lists none. [`5f2f557`](https://github.com/Vedu-2011/ihs-hackathon/commit/5f2f557)
+
+## 11. The first ten seconds
+
+Dec 24. For someone who has never seen it.
+
+- **Being called.** Before: a sample guest had to open the host stand, type a PIN, clear a table and pick themselves. After: "Call me to a table" on their own page
+  does it in one tap, with the same hold and the same green screen. Only sample guests get the button. A guest who typed a name, or is in a real restaurant's line, never does. [`1881c3c`](https://github.com/Vedu-2011/ihs-hackathon/commit/1881c3c)
+- **Saying what it is.** Before: the home page showed a headline and a room, and never said who it was for. After: one sentence says so, and the guest's own phone
+  turns green in the same moment as their table. [`d59918e`](https://github.com/Vedu-2011/ihs-hackathon/commit/d59918e)
+- **Old beside new.** Before: only the video and these notes showed November. After: `/then-and-now` shows the same link, the same four guests and the same Spanish phone, before and after. [`d59918e`](https://github.com/Vedu-2011/ihs-hackathon/commit/d59918e)
+- **The link preview.** Before: a pasted link showed words only. After: it shows the home page.
 
 ## Still missing
 

@@ -3,8 +3,8 @@
 A waitlist for small sit-down restaurants. Guests scan a code at the door, see their place and their wait, and go for a walk. The host
 drags them onto a free table, and their phone tells them it's ready. No app to download, no text messages to pay for.
 
-**Try it:** [getlineless.vercel.app](https://getlineless.vercel.app). Tap **Join the sample line**, then **Open the host stand** and
-call yourself to a table. The sample restaurant's PINs are on its sign-in screens. To open a line for your own restaurant,
+**Try it:** [getlineless.vercel.app](https://getlineless.vercel.app). Tap **Join the sample line**, then **Call me to a table**.
+[/then-and-now](https://getlineless.vercel.app/then-and-now) puts November's screens beside today's. The sample restaurant's PINs are on its sign-in screens. To open a line for your own restaurant,
 go to [/start](https://getlineless.vercel.app/start).
 
 ## Where it started
