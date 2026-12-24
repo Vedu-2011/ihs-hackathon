@@ -80,7 +80,7 @@ Browser tests: 65 passed, none failed, 3 skipped.
 - **1440 px:** 33 passed, 1 skipped.
 - **375 px:** 32 passed, 2 skipped.
 
-The two sizes ran at the same time, each with its own server. An earlier run that evening, at `45c5911`, had 2 failures at 1440 px. Reset demo now keeps guests who joined
+After that commit only documents and the names of two tests changed. The two sizes ran at the same time, each with its own server. An earlier run that evening, at `45c5911`, had 2 failures at 1440 px. Reset demo now keeps guests who joined
 in the last 10 minutes, so a guest the 375 px tests had just seated still had Table 6. The tests now clear those tables first, like staff would.
 The app's code was not changed for this.
 

@@ -21,7 +21,7 @@ Fixes 2 to 6 are in on `v2-app` since Dec 23, evening. Fix 1 is left out on purp
 **Does fix 4 work on Upstash?** It uses `SET … KEEPTTL`, which [Redis added in version 6.0](https://redis.io/docs/latest/commands/set/).
 [Upstash says](https://upstash.com/docs/redis/overall/rediscompatibility) it "supports Redis client protocol up to version 8.4", and its own library lists
 [`keepTtl` for SET](https://upstash.com/docs/redis/sdks/ts/commands/string/set) ("Keeps the old expiration if the key already exists"). Its docs do not mention KEEPTTL inside a
-Lua script, which is how this app uses it, and I have not run it on the real database. The first join and Notify after a deploy will show it.
+Lua script, which is how this app uses it, and I have not run it on the real database. The first **Notify** and **Seat** after a deploy will show it. A plain join does not use it, so a working join proves nothing here.
 
 ## The short version
 
@@ -50,7 +50,7 @@ change once it is fixed.
 - **Who:** nobody has to attack. Normal use does it, and fake joins speed it up.
 - **What happens:** one look at an **empty** line reads 2.1 KB with no history, 34.9 KB after 100 old parties, 328.5 KB after 1,000 and 980.8 KB after 3,000. Screens ask every 2 seconds. Party records, with guests' names, are kept forever.
 - **The bill:** even without history, one host look in the pretend night took about 7 database commands. One screen open for 5 hours is 9,000 looks, or about 63,000 commands. Upstash's free plan allows 500,000 a month ([pricing](https://upstash.com/pricing/redis)), so about 8 such screen-nights. I don't know which plan LineLess is on.
-- **Test:** B, "old parties are never cleared" (2 tests).
+- **Test:** B, "old parties pile up" (2 tests).
 - **Fixed:** `2-old-parties`. The same look then reads 7.2 KB, whether there are 100 or 3,000 old parties. Worst case, when hardly any old party was seated (after a flood of fakes, say), it is about 90 KB until five are seated. Some older parties are still read because the wait checks whether the host uses the table map. Without them the next day's first guest could be told a table is free when it isn't. That can still happen if the last 240 parties hardly included anyone who was seated. Names are still kept. To end that too, give party records an expiry when they are saved (`EXPIRE`, 90 days) and remove the same ids from the line's list.
 
 ### 3. A patient attacker with many addresses can guess a PIN. MEDIUM
@@ -63,7 +63,7 @@ change once it is fixed.
 
 ### 4. The guest is called but never alerted. MEDIUM, no attacker needed
 - **What happens:** if the database saves the Notify but its answer is lost, the guest is marked as called, 0 alerts go out, and the host reads "This party was already notified." The open guest page still updates. A closed one stays silent.
-- **Test:** B, "the guest is called but never alerted". The same steps without the fault sent the alert.
+- **Test:** B, "the host's answer gets lost". The same steps without the fault sent the alert.
 - **Fixed:** `4-missed-alert`. It also covers a Notify without a table, and two hosts tapping at once still send one alert. It relies on the database's KEEPTTL option (Redis 6 or later), which I tried only on the local stand-in, not on the real database.
 
 ### 5. Anyone can wipe the public demo during judging. MEDIUM this week, LOW otherwise

@@ -44,8 +44,8 @@ function subscription() {
   };
 }
 
-describe("old parties are never cleared", () => {
-  it("TODAY: every look at the line reads every party the restaurant ever had", async () => {
+describe("old parties pile up", () => {
+  it("a look at an empty line costs about the same however many parties came before", async () => {
     const spot = await r.open();
     const { createParty, updatePartyStatus } = await import("./store");
     const rows = [];
@@ -75,7 +75,6 @@ describe("old parties are never cleared", () => {
       });
     }
     measured("one look at an EMPTY line, by old parties", rows);
-    // FLIP: with a fix, an empty line should cost the same however many parties came before.
     expect(rows[3].kilobytesPerLook).toBeLessThan(rows[0].kilobytesPerLook + 10); // up to 15 older parties
   }, 120_000);
 
@@ -160,7 +159,7 @@ describe("the database does the work but its answer is lost", () => {
     return () => lost;
   };
 
-  it("TODAY: the guest is called but never alerted, and the host is told they already were", async () => {
+  it("the host's answer gets lost: the guest is still alerted, once", async () => {
     const spot = await r.open();
     const guest = await r.join(spot.slug, "Unlucky", 2);
     expect((await r.call("POST alert", spot.slug, { id: guest.id, body: { subscription: subscription(), language: "en" } })).status).toBe(200);
@@ -177,7 +176,7 @@ describe("the database does the work but its answer is lost", () => {
     expect(sendNotification).toHaveBeenCalledTimes(1);
     sendNotification.mockClear();
 
-    // Same steps without the lost answer: the alert goes out. (So the zero above is the fault, not the test.)
+    // Same steps without the lost answer: the alert goes out. (So the check above can see an alert.)
     const other = await r.join(spot.slug, "Lucky", 2);
     await r.call("POST alert", spot.slug, { id: other.id, body: { subscription: subscription(), language: "en" } });
     expect((await r.call("POST notify", spot.slug, { pin: spot.pins.host, id: other.id, body: { tableId: "T2" } })).status).toBe(200);

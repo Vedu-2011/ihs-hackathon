@@ -57,7 +57,7 @@ Before the release, no real Redis and no real phone was used in testing.
 This is also the first time v2 meets a real Redis.
 
 1. Home page: tap **Join the sample line**. You get a number.
-2. Tap **Open the host stand**, enter the PIN it shows, clear a table if asked, and drag yourself onto it. The first tab says your table is ready.
+2. Tap **Open the host stand**, enter the PIN it shows, clear a table if asked, and drag yourself onto it. The first tab says your table is ready. Then seat yourself. Calling and seating use the new save script (`KEEPTTL`), which has never run on the real database: if either shows an error, undo.
 3. `/start`: open a line with a made-up name. Open its host page with its own PIN. The demo's PIN must be refused there.
 4. On a phone: turn on the alert, lock it, and call that party from a laptop. If nothing arrives, the page must still chime when open.
 5. `/insights/demo` with the owner PIN shows the sample week.
