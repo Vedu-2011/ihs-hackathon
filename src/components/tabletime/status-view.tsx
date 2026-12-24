@@ -28,6 +28,8 @@ type StatusData = {
   estimate: WaitRange | null;
   // Minutes past the top of the range they were told; null while they aren't.
   overBy: number | null;
+  // Seats at the biggest table, only when this party doesn't fit it. They get no time: the host helps them.
+  biggestTable: number | null;
   order: PreorderSummary;
   // The table the host called them to, if any.
   table: { id: string; number: number; seats: number } | null;
@@ -153,17 +155,19 @@ export function StatusView({
       {party.status === "waiting" && (
         <>
           <WaitingState data={data} slug={slug} pushKey={pushKey} onCalled={load}>
-            <PreorderPanel
-              slug={slug}
-              partyId={partyId}
-              menu={menu}
-              preorder={party.preorder}
-              order={order}
-              cookMinutes={data.food.cookMinutes}
-              onSaved={(saved, savedOrder) =>
-                setData((d) => (d ? { ...d, party: saved, order: savedOrder } : d))
-              }
-            />
+            {menu.length > 0 && (
+              <PreorderPanel
+                slug={slug}
+                partyId={partyId}
+                menu={menu}
+                preorder={party.preorder}
+                order={order}
+                cookMinutes={data.food.cookMinutes}
+                onSaved={(saved, savedOrder) =>
+                  setData((d) => (d ? { ...d, party: saved, order: savedOrder } : d))
+                }
+              />
+            )}
           </WaitingState>
           {leaveError && (
             <p role="alert" className="mt-4 rounded-lg bg-alert-tint px-3 py-2 text-base text-alert">
@@ -237,7 +241,7 @@ function WaitingState({
 }) {
   const { t } = useGuestLanguage();
   const alert = useTableAlert(slug, data.party.id, pushKey);
-  const { party, position, startPosition, estimate, overBy } = data;
+  const { party, position, startPosition, estimate, overBy, biggestTable } = data;
   // The range they were told, once they have waited past the top of it.
   // "!= null" also covers an answer from the version before this one, which has no overBy.
   const late = overBy != null ? party.quotedRange : undefined;
@@ -260,7 +264,9 @@ function WaitingState({
           </p>
           <p className="mt-2 text-xl font-semibold text-navy">{t.status.afterPosition}</p>
           {/* Past the top of their range, a new number would be wrong more often than right (docs/WRONG-WAIT.md), so none is shown. */}
-          {late ? (
+          {biggestTable ? (
+            <p className="mt-3 font-display text-3xl leading-tight font-extrabold text-navy">{t.status.tooBig(biggestTable)}</p>
+          ) : late ? (
             <>
               <p className="mt-3 font-display text-3xl leading-tight font-extrabold text-navy">{t.late.title}</p>
               <p className="mt-2 text-lg text-navy">

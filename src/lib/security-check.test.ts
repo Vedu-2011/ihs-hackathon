@@ -27,7 +27,7 @@ const measured = (label: string, value: unknown) => console.info(`MEASURED ${lab
 const waitFor = async (spot: Spot, size: number) => {
   const { quoteFor } = await import("./wait");
   const info: WaitInfo = await (await r.call("GET wait", spot.slug)).json();
-  return { inLine: info.partiesInLine, ...quoteFor(info, size) };
+  return { inLine: info.partiesInLine, ...quoteFor(info, size)! };
 };
 const hostView = async (spot: Spot): Promise<{ parties: LineEntry[]; tables: TableView[] }> =>
   (await r.call("GET queue", spot.slug, { pin: spot.pins.host })).json();

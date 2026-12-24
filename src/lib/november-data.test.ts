@@ -81,7 +81,7 @@ describe("November's saved line and tables", () => {
     const states = await store.getTableStates(demo);
     const line = lineWithEstimates(await store.listParties("demo"), demo.tables, states, NOW);
     expect(line.map((p) => p.id)).toEqual(["oldest", "ordered", "called", "walkin"]);
-    expect(line.every((p) => p.estimate.low >= 0)).toBe(true);
+    expect(line.every((p) => p.estimate!.low >= 0)).toBe(true);
     expect((await store.getParty("demo", "ordered"))?.preorder).toEqual([{ itemId: "lemonade", qty: 2 }]);
     expect(states.T6.heldFor).toBe("called");
   });

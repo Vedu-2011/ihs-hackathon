@@ -285,7 +285,7 @@ export async function createParty(
   slug: string,
   name: string,
   size: number,
-  quotedMinutes: number,
+  quotedMinutes: number | null,
   joinedAtMs = Date.now(),
   walkIn = false,
   sample = false,
@@ -307,7 +307,7 @@ function newParty(
   slug: string,
   name: string,
   size: number,
-  quotedMinutes: number,
+  quotedMinutes: number | null,
   joinedAt: Date,
   marks: Pick<Party, "walkIn" | "sample" | "madeUp" | "quotedRange">,
 ): Party {
@@ -331,18 +331,21 @@ function newParty(
 
 // Puts a party in line under `id` (from partyIdFor). Asked again with the same id, it gives back the
 // party already there, and first finishes a join that was only half saved. If the party size was fixed
-// before asking again, the party in line gets the new one.
+// before asking again, the party in line gets the new one. No quote = no table seats them, so no time is kept.
 export async function joinLine(
   slug: string,
   id: string,
   name: string,
   size: number,
-  { low, high, mid: quotedMinutes, tableFree }: WaitRange,
+  quote: WaitRange | null,
   walkIn = false,
 ): Promise<Party> {
   const store = getBackend();
   const now = new Date();
-  const quotedRange = { low, high, ...(tableFree ? { tableFree } : {}), at: now.toISOString() };
+  const quotedMinutes = quote?.mid ?? null;
+  const quotedRange = quote
+    ? { low: quote.low, high: quote.high, ...(quote.tableFree ? { tableFree: quote.tableFree } : {}), at: now.toISOString() }
+    : undefined;
   const party = newParty(id, slug, name, size, quotedMinutes, now, { quotedRange, ...(walkIn ? { walkIn: true } : {}) });
   const isNew = await store.insertParty(party);
   const saved = isNew ? party : ((await savedParty(slug, id)) ?? party);

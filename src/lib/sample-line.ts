@@ -83,7 +83,7 @@ export async function addSampleGuests(restaurant: Restaurant, guests: SampleGues
     const states = await getTableStates(restaurant);
     const quote = quoteFor(waitInfo(parties, restaurant.tables, states, now), guest.size);
     const joinedAt = now - guest.minutesAgo * 60_000;
-    const party = await createParty(restaurant.slug, guest.name, guest.size, quote.mid, joinedAt, false, sample, true);
+    const party = await createParty(restaurant.slug, guest.name, guest.size, quote?.mid ?? null, joinedAt, false, sample, true);
     if (guest.preorder) {
       // Same checks as a guest's own order, so sample data can never hold an invalid order.
       const check = validatePreorder(guest.preorder, restaurant.menu);
@@ -309,7 +309,7 @@ export async function joinSampleLine(request: Request, restaurant: Restaurant, s
   const inLine = activeInOrder(parties);
   const states = await getTableStates(restaurant);
   const quote = quoteFor(waitInfo(parties, restaurant.tables, states, Date.now()), VISITOR_SIZE);
-  const party = await createParty(slug, freeName(inLine), VISITOR_SIZE, quote.mid, Date.now(), false, true);
+  const party = await createParty(slug, freeName(inLine), VISITOR_SIZE, quote?.mid ?? null, Date.now(), false, true);
   await keepSampleTables(restaurant);
   return { ok: true, party, created: true };
 }

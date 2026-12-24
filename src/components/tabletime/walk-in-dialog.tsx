@@ -30,6 +30,13 @@ export function WalkInDialog({
   const [seatNow, setSeatNow] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
+  // The box stays mounted while closed. "Seat now" is for one party, so it never carries over to the next.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setSeatNow(false);
+  }
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && !busy && onCancel();

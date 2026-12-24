@@ -650,7 +650,9 @@ function PartyRow({
             Party of {party.size}, waited {now ? formatWaited(party.joinedAt, now) : "…"}
             {party.overBy != null && party.quotedRange
               ? `, told ${party.quotedRange.tableFree ? "a table was free" : formatMinutes(party.quotedRange)}`
-              : !notified && <>, {formatRange(party.estimate)}{!party.estimate.tableFree && " to go"}</>}
+              : !notified && (party.estimate
+                  ? <>, {formatRange(party.estimate)}{!party.estimate.tableFree && " to go"}</>
+                  : `, no table seats ${party.size}`)}
           </p>
           {party.order.lines.length > 0 && (
             <p className={cn("mt-1.5 text-sm 2xl:text-lg", ringed && "font-medium")}>

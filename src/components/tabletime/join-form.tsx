@@ -76,7 +76,7 @@ export function JoinForm({ slug }: { slug: string }) {
     savedParty === null,
   );
 
-  // The new party would go to the back of the line.
+  // The new party would go to the back of the line. Null once we know the room = no table seats them.
   const preview = waitInfo ? quoteFor(waitInfo, size) : null;
 
   // Next.js keeps visited pages alive (hidden) instead of unmounting them, so a guest
@@ -166,10 +166,10 @@ export function JoinForm({ slug }: { slug: string }) {
         <h1 className="text-5xl leading-none font-extrabold">{t.joinLine}</h1>
         {/* What a guest decides on comes first: how long, and how many are ahead. */}
         <div className="mt-4 min-h-14" aria-live="polite">
-          {preview && waitInfo ? (
+          {waitInfo ? (
             <>
               <p className="font-display text-2xl font-bold text-coral-deep">
-                {size > waitInfo.biggestTable ? t.join.tooBig(waitInfo.biggestTable) : t.join.currentWait(preview)}
+                {preview ? t.join.currentWait(preview) : t.join.tooBig(waitInfo.biggestTable)}
               </p>
               <p>{t.join.partiesAhead(waitInfo.partiesInLine)}</p>
             </>

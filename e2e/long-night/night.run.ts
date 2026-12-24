@@ -208,7 +208,7 @@ async function arrive(place: Place, guest: Guest) {
   if (guest.tries === 0) {
     const wait = await ask(place, "GET", `/api/r/${place.slug}/wait`);
     if (wait.status !== 200) return; // no answer: they look again next step
-    const { low, high, mid, tableFree } = quoteFor(wait.body as unknown as WaitInfo, guest.size);
+    const { low, high, mid, tableFree } = quoteFor(wait.body as unknown as WaitInfo, guest.size)!; // makeGuests: every guest fits a table
     guest.quote = { low, high, mid, free: Boolean(tableFree) };
     if (low > guest.patience) return void Object.assign(guest, { stage: "gone", end: "didn't join, wait too long" });
   }
@@ -343,7 +343,7 @@ async function check(place: Place, when: string, afterRestart: boolean) {
       }
       const waited = (clock() - guest.joinedAt!) / MIN;
       if (party.status === "waiting" && !guest.overAt && waited > (guest.quote!.free ? 5 : guest.quote!.high)) {
-        guest.overAt = { waited, low: party.estimate.low, high: party.estimate.high, free: Boolean(party.estimate.tableFree) };
+        guest.overAt = { waited, low: party.estimate!.low, high: party.estimate!.high, free: Boolean(party.estimate!.tableFree) };
       }
       if (party.status === "notified") {
         const at = Date.parse(party.notifiedAt!);

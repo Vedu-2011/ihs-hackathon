@@ -95,7 +95,7 @@ describe("old parties pile up", () => {
     }
     vi.setSystemTime(today);
     const restaurant = (await getRestaurant(spot.slug))!;
-    const quote = quoteFor(waitInfo(await listParties(spot.slug), restaurant.tables, await getTableStates(restaurant), Date.now()), 2);
+    const quote = quoteFor(waitInfo(await listParties(spot.slug), restaurant.tables, await getTableStates(restaurant), Date.now()), 2)!;
     vi.useRealTimers();
     expect(quote.tableFree).toBeFalsy();
   });

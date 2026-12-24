@@ -191,7 +191,7 @@ Dec 24.
 Dec 24. I asked for fewer effects. The home page changed again after this (section 14).
 
 - **Movement.** Before: tables dropped into a tilted room, a phone slid up, and lights pulsed on the home page, the ready screen and the host map. After: one effect is
-  left, your page turning green when your table is ready. Everything that pulsed now has a plain ring, a color or a word, like "Loading tables…".
+  left, your page turning green when your table is ready. Everything that pulsed now has a plain ring, a color or a word, like "Loading tables…". [`74470af`](https://github.com/Vedu-2011/ihs-hackathon/commit/74470af)
 - **First screen.** Before: two links and a button. After: one sentence and one button, and they fit on one screen with the room and the guest's phone on a 375x812 phone and a 1440x900 laptop.
 - **Smaller page.** `tw-animate-css` is gone, and the home page is about 30 KB lighter.
 
@@ -213,10 +213,10 @@ Dec 24. This was another round of trying to break it, mostly on bad Wi-Fi. Each 
 
 Dec 24. Only the home page and the link picture changed. The app behind them is the same.
 
-- **You see it work first.** Before: a flat plan of the room with a phone beside it. After: table 6 comes free, and the phone turns green. It plays once, and stays still if your device asks for less motion.
+- **You see it work first.** Before: a flat plan of the room with a phone beside it. After: table 6 comes free, and the phone turns green. It plays once, and stays still if your device asks for less motion. [`3fc4ca7`](https://github.com/Vedu-2011/ihs-hackathon/commit/3fc4ca7) [`a0ea4bf`](https://github.com/Vedu-2011/ihs-hackathon/commit/a0ea4bf) [`b891313`](https://github.com/Vedu-2011/ihs-hackathon/commit/b891313)
 - **You can be the host.** Before: pictures of the host stand and the guest page. After: both side by side, and your tap on "Notify Alex" turns the phone green. This one is a copy with nothing behind it. The real ones are a tap away.
 - **Old next to new.** After: the November page and today's Spanish page, one behind the other.
-- **The limits are on the page.** No real restaurant has used it, only 9% of guests told a range were called inside it (section 15), and nobody who speaks Spanish has checked the Spanish.
+- **The limits are on the page.** No real restaurant has used it, only 9% of guests told a range were called inside it (section 15), and nobody who speaks Spanish has checked the Spanish. [`5e35c6f`](https://github.com/Vedu-2011/ihs-hackathon/commit/5e35c6f)
 
 ## 15. When the wait is wrong
 

@@ -56,6 +56,8 @@ const en = {
     joinedAt: (position: number) => `Joined at #${position}`,
     next: "You're next!",
     frontOfLine: "Front of the line",
+    // Bigger than the biggest table: no time, a person has to work it out.
+    tooBig: (seats: number) => `Our biggest table seats ${seats}. The host will help you.`,
     keepOpen: "Keep this page open. It updates automatically.",
     sampleTitle: "Now you be the host",
     sampleBody: "Nobody works here, so call yourself. It skips you past the line.",
@@ -246,6 +248,7 @@ const es: GuestText = {
     joinedAt: (position) => `Empezaste en el #${position}`,
     next: "¡Sigues tú!",
     frontOfLine: "Frente de la fila",
+    tooBig: (seats) => `Nuestra mesa más grande es para ${seats}. En la recepción te ayudan.`,
     keepOpen: "Deja esta página abierta. Se actualiza sola.",
     sampleTitle: "Ahora tú eres el anfitrión",
     sampleBody: "Aquí no trabaja nadie, así que llámate tú. Te adelanta en la fila.",

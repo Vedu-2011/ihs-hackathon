@@ -137,6 +137,7 @@ function InsightsDashboard({
                 label="Estimate accuracy"
                 value={tooFew ? "–" : percent(insights.estimateAccuracy)}
                 detail="of quotes were within 5 minutes"
+                note={data?.includeSample ? "Made-up sample data" : undefined}
               />
             </dl>
 
@@ -241,11 +242,12 @@ function Headline({ insights }: { insights: Insights }) {
   );
 }
 
-function StatCard({ label, value, detail }: { label: string; value: string; detail: string }) {
+function StatCard({ label, value, detail, note }: { label: string; value: string; detail: string; note?: string }) {
   return (
     <div>
       <dt className="text-sm font-semibold text-navy 2xl:text-base">{label}</dt>
       <dd className="font-display text-4xl font-extrabold text-navy tabular-nums sm:text-5xl 2xl:text-6xl">{value}</dd>
+      {note && <dd className="text-sm font-semibold text-coral-deep 2xl:text-base">{note}</dd>}
       <dd className="text-sm text-ink 2xl:text-base">{detail}</dd>
     </div>
   );

@@ -25,17 +25,17 @@ describe("a free table", () => {
 
   it("is said out loud instead of a guessed wait, only for a party that fits", () => {
     const info = waitInfo([], room, free, NOW);
-    expect(quoteFor(info, 2).tableFree).toBe(true);
-    expect(quoteFor(info, 4).tableFree).toBe(true);
-    expect(quoteFor(info, 5).tableFree).toBeUndefined();
+    expect(quoteFor(info, 2)!.tableFree).toBe(true);
+    expect(quoteFor(info, 4)!.tableFree).toBe(true);
+    expect(quoteFor(info, 5)).toBeNull();
     expect(info.biggestTable).toBe(4);
   });
 
   it("goes to whoever is ahead first", () => {
     const line = [party("a", { joinedAt: minutesAgo(9) }), party("b", { joinedAt: minutesAgo(8) }), party("c")];
     const entries = lineWithEstimates(line, room, free, NOW);
-    expect(entries.map((e) => Boolean(e.estimate.tableFree))).toEqual([true, true, false]);
-    expect(quoteFor(waitInfo(line, room, free, NOW), 2).tableFree).toBeUndefined();
+    expect(entries.map((e) => Boolean(e.estimate!.tableFree))).toEqual([true, true, false]);
+    expect(quoteFor(waitInfo(line, room, free, NOW), 2)!.tableFree).toBeUndefined();
   });
 
   it("held for a called party is neither free nor counted twice", () => {
@@ -50,6 +50,17 @@ describe("a free table", () => {
   });
 });
 
+it("a party bigger than every table gets no time, and doesn't change anyone else's", () => {
+  const room = tables(2, 6);
+  const free = freeTableStates(room, NOW);
+  const quotedRange = { low: 10, high: 15, at: minutesAgo(60) }; // told before the owner took out the big table
+  const line = [party("big", { size: 8, joinedAt: minutesAgo(60), quotedRange }), party("two")];
+  const [big, two] = lineWithEstimates(line, room, free, NOW);
+  expect(big).toMatchObject({ position: 1, estimate: null, overBy: null });
+  expect(two.estimate!.tableFree).toBe(true);
+  expect(quoteFor(waitInfo(line, room, free, NOW), 6)).not.toBeNull();
+});
+
 it("a room filled in seconds quotes the eighth party a real wait, not one minute", () => {
   const room = tables(4, 4, 4, 4, 4, 4);
   let states = freeTableStates(room, NOW);
@@ -58,7 +69,7 @@ it("a room filled in seconds quotes the eighth party a real wait, not one minute
     return party(`s${i}`, { status: "seated", tableId: t.id, seatedAt: minutesAgo(1 - i / 30) });
   });
   const waiting = Array.from({ length: 8 }, (_, i) => party(`w${i}`, { joinedAt: minutesAgo(0.5 - i / 100) }));
-  expect(quoteFor(waitInfo([...seated, ...waiting], room, states, NOW), 2).low).toBeGreaterThan(30);
+  expect(quoteFor(waitInfo([...seated, ...waiting], room, states, NOW), 2)!.low).toBeGreaterThan(30);
 });
 
 describe("a full room", () => {
@@ -76,15 +87,15 @@ describe("a full room", () => {
   it("with nobody in line quotes until the first table that fits could be done, not two minutes", () => {
     const { states, seated } = full([4, 10]);
     const info = waitInfo(seated, room, states, NOW);
-    expect(quoteFor(info, 2).low).toBeGreaterThanOrEqual(20);
+    expect(quoteFor(info, 2)!.low).toBeGreaterThanOrEqual(20);
     const { states: later, seated: sat } = full([25, 5]);
-    expect(quoteFor(waitInfo(sat, room, later, NOW), 4).low).toBeGreaterThanOrEqual(25); // only T2 fits four
+    expect(quoteFor(waitInfo(sat, room, later, NOW), 4)!.low).toBeGreaterThanOrEqual(25); // only T2 fits four
   });
 
   it("gives each party in line its own table to wait for", () => {
     const { states, seated } = full([10, 10]);
     const line = [party("a"), party("b", { joinedAt: minutesAgo(4) }), party("c", { joinedAt: minutesAgo(3) })];
-    const lows = lineWithEstimates([...seated, ...line], room, states, NOW).map((e) => e.estimate.low);
+    const lows = lineWithEstimates([...seated, ...line], room, states, NOW).map((e) => e.estimate!.low);
     expect(lows[0]).toBeGreaterThanOrEqual(20);
     expect(lows[2]).toBeGreaterThanOrEqual(50);
   });
@@ -92,7 +103,7 @@ describe("a full room", () => {
   it("keeps the shortest meal after one party is seated at the bar", () => {
     const { states, seated } = full([4, 6]);
     const bar = party("bar", { status: "seated", seatedAt: minutesAgo(1) });
-    expect(quoteFor(waitInfo([...seated, bar], room, states, NOW), 2).low).toBeGreaterThanOrEqual(24);
+    expect(quoteFor(waitInfo([...seated, bar], room, states, NOW), 2)!.low).toBeGreaterThanOrEqual(24);
   });
 
   it("doesn't jump to hours because of a party forgotten on the list", () => {

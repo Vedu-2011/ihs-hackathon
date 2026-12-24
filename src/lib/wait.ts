@@ -90,11 +90,17 @@ function quote(position: number, size: number, turn: number, spot: Spot | undefi
 
 export function waitInfo(parties: Party[], tables: TableDef[], states: TableStates, now: number): WaitInfo {
   const { line, spots, turn } = readRoom(parties, tables, states, now);
-  return { partiesInLine: line.length, turnIntervalMinutes: turn, spots, biggestTable: Math.max(0, ...tables.map((t) => t.seats)) };
+  return { partiesInLine: line.length, turnIntervalMinutes: turn, spots, biggestTable: biggestTable(tables) };
 }
 
-// The wait for a new party of `size` that joins at the back of the line.
-export function quoteFor(info: WaitInfo, size: number): WaitRange {
+export function biggestTable(tables: TableDef[]): number {
+  return Math.max(0, ...tables.map((t) => t.seats));
+}
+
+// The wait for a new party of `size` that joins at the back of the line. Null when no table seats them:
+// the host has to work something out, so any time would be made up.
+export function quoteFor(info: WaitInfo, size: number): WaitRange | null {
+  if (size > info.biggestTable) return null;
   return quote(info.partiesInLine + 1, size, info.turnIntervalMinutes, bestSpot(info.spots, size));
 }
 
@@ -110,15 +116,19 @@ function minutesOver({ status, quotedRange }: Party, now: number): number | null
   return over > 0 ? over : null;
 }
 
-export type LineEntry = Party & { position: number; estimate: WaitRange; overBy: number | null };
+export type LineEntry = Party & { position: number; estimate: WaitRange | null; overBy: number | null };
 
-// Everyone in line with their position and current estimate.
+// Everyone in line with their position and current estimate. No estimate for a party no table seats.
 export function lineWithEstimates(parties: Party[], tables: TableDef[], states: TableStates, now: number): LineEntry[] {
   const { line, taken, turn } = readRoom(parties, tables, states, now);
-  return line.map((party, index) => ({
-    ...party,
-    position: index + 1,
-    estimate: quote(index + 1, party.size, turn, taken.get(party.id)),
-    overBy: minutesOver(party, now),
-  }));
+  const biggest = biggestTable(tables);
+  return line.map((party, index) => {
+    const fits = party.size <= biggest;
+    return {
+      ...party,
+      position: index + 1,
+      estimate: fits ? quote(index + 1, party.size, turn, taken.get(party.id)) : null,
+      overBy: fits ? minutesOver(party, now) : null,
+    };
+  });
 }
