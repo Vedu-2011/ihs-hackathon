@@ -14,7 +14,7 @@ in between.
 | "Table ready" | A chime, only while the page is open | Built, but switched off on the live site: an alert that arrives with the page closed (tested on a Mac, not on a phone yet) |
 | Trying it out | Type a name first | One tap to join, one more to be called |
 | Staff PINs | One set, for the demo | Three per restaurant, stored scrambled, with a limit on wrong tries |
-| Automated tests | 200 | 568 (431 when the video was made), plus browser tests at phone and laptop size |
+| Automated tests | 200 | 571 (431 when the video was made), plus browser tests at phone and laptop size |
 
 The old demo still works, with the same PINs. Six pictures of old beside new are on the site at [/then-and-now](https://getlineless.vercel.app/then-and-now).
 
@@ -228,6 +228,16 @@ He hasn't tested LineLess, but his advice made me look at what a guest sees when
   have their place. It gives no new number, because the new one held for only 12% of late guests. [`acc2f60`](https://github.com/Vedu-2011/ihs-hackathon/commit/acc2f60) [`5c7f4db`](https://github.com/Vedu-2011/ihs-hackathon/commit/5c7f4db)
 - **The host.** Before: nothing marked a late party. After: "10 min over" is beside the name, with the range they were told. [`acc2f60`](https://github.com/Vedu-2011/ihs-hackathon/commit/acc2f60)
 - **Who isn't marked.** Guests who joined before this version, and one-tap visitors in the sample line.
+
+## 16. Small fixes after first-time readers
+
+Dec 24. Three AI readers who had never seen the app went through it. These are the problems they found that I fixed. [`5061e95`](https://github.com/Vedu-2011/ihs-hackathon/commit/5061e95)
+
+- **A party too big for every table.** Before: a party of 8 at a restaurant whose biggest table seats 6 was told "about 16–22 min". After: the page says "Our biggest table seats 6. The host will help you." and gives no time, in English and Spanish. The host's list says no table seats 8.
+- **No menu.** Before: a restaurant without a menu still showed "Order while you wait", with nothing inside. After: that box is gone.
+- **Seat now.** Before: the "Seat now" switch stayed on from the last walk-in. After: it is off each time the box opens.
+- **The demo owner's 91%.** Before: "Estimate accuracy 91%" had no note. After: "Made-up sample data" is right under it.
+- **Words about alerts.** The home page, the sign and the link picture no longer say a guest can walk away and be called back, because alerts are switched off on the live site. [`b37da87`](https://github.com/Vedu-2011/ihs-hackathon/commit/b37da87) [`1692b9c`](https://github.com/Vedu-2011/ihs-hackathon/commit/1692b9c)
 
 ## Still missing
 

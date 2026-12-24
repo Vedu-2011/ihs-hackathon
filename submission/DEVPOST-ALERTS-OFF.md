@@ -1,6 +1,6 @@
 # Devpost text, alerts OFF
 
-Use this one if the live site has no "Alert me" button. If not, use [DEVPOST-ALERTS-ON.md](DEVPOST-ALERTS-ON.md). Nothing here has been submitted. It describes `release-v3`, so paste it only once that version is live. Paste each part below the line into the matching box.
+Use this one if the live site has no "Alert me" button. If not, use [DEVPOST-ALERTS-ON.md](DEVPOST-ALERTS-ON.md). Nothing here has been submitted. It describes `release-v4`, so paste it only once that version is live. Paste each part below the line into the matching box.
 Four slots in double brackets wait for Vedhanth. Fill them before pasting, or delete the first two if there is no true answer.
 - WHY I CAME BACK: why did you go back to LineLess this week? Two or three sentences.
 - WHAT SURPRISED ME: which problem surprised you most this week, and why? One or two sentences.
@@ -16,7 +16,7 @@ LineLess
 
 ### Tagline
 
-Short (60 characters or less): `A restaurant waitlist an owner can open in about a minute`
+Short (60 characters or less): `38 seconds for a script to open a restaurant's own waitlist`
 
 Long (only if the box allows it): `A script opened a restaurant's waitlist in 38 seconds, and guests can see their place and wait on their own phone.`
 
@@ -34,11 +34,11 @@ next.js, react, typescript, tailwindcss, shadcn-ui, upstash, redis, node.js, vit
 
 ### About the project
 
-**LineLess is a waitlist for small sit-down restaurants, and it's my "Unfinished Business" because I left it in November.** Guests scan a code at the door and see their place in line and their wait on their own phone, and the host calls them to a table on that page when one is free. There is no app to download.
+**In November, LineLess only worked for one made-up restaurant. Now any restaurant can open its own line.** A script opened one in about **38 seconds**. But nearly all of that is pauses I set for typing, reading and writing down PINs, so an owner will take longer, and I haven't timed one.
+
+LineLess is a waitlist for small sit-down restaurants, and it's my "Unfinished Business" because I left it in November. Guests scan a code at the door and see their place in line and their wait on their own phone, and the host calls them to a table on that page when one is free. There is no app to download.
 
 [[WHY I CAME BACK]]
-
-On November 4 it only worked for one made-up restaurant. Now any restaurant can open its own line, and a script opened one in about **38 seconds**. But nearly all of that is pauses I set for typing, reading and writing down PINs, so an owner will take longer, and I haven't timed one.
 
 ### Try it
 
@@ -68,7 +68,7 @@ It didn't place, and then my next hackathon started and I left it there.
 | **Seating guests** | Take the suggested table, or pick from a list | Drag the party onto a map of the room, or tap, or use the keyboard |
 | **Guest's language** | English | English or Spanish, picked from the phone's settings |
 | **Trying it out** | Type a name first | One tap on the home page, and a new look on every screen |
-| **Automated tests** | 200 | 568 (431 when I made the video), plus browser tests at phone and laptop size |
+| **Automated tests** | 200 | 571 (431 when I made the video), plus browser tests at phone and laptop size |
 
 Every change is in the [patch notes](https://github.com/Vedu-2011/ihs-hackathon/blob/main/docs/PATCH-NOTES.md). Most of them have a before and an after, and most link their commit. I also built an alert that reaches a closed page and tested it on a Mac, but it is switched off on the live site, so the patch notes list it as built, not live.
 

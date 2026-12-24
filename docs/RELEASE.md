@@ -12,7 +12,8 @@
 
 **Next release (built, not live yet):** the tip of `v2-app`. It has 8-digit PINs for new restaurants, five security fixes, a sample line that refills itself,
 Next.js 16.5.3, and clearer errors and keyboard use on the forms. What changed: `docs/PATCH-NOTES.md`, section 10.
-The branch `release-v3` holds all of it plus the bad Wi-Fi fixes, the new home page and the words for a late guest (sections 11 to 15). It is not merged.
+The branch `release-v3` holds all of it plus the bad Wi-Fi fixes, the new home page and the words for a late guest (sections 11 to 15).
+The branch `release-v4` is `release-v3` plus the alerts-off words and the small fixes in section 16. It is the one to ship, and it is not merged yet.
 The branch `judge-round-2` adds the first ten seconds on top of it (section 11): the home page's phone, calling yourself, and `/then-and-now`. That page shows Sunny
 Corner Cafe working, so open that restaurant on the live site first (point 2).
 

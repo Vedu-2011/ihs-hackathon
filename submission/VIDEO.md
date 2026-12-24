@@ -41,6 +41,7 @@ In the voice video, everything from line 09 on comes about 2 seconds later (line
 | 22 | 2:28.4 to 2:35.4 | LineLess, the link, credits | Open your own line at getlineless.vercel.app. AI wrote the code. I chose what to build. |
 
 **Changed after filming (Dec 24):** shot 03 shows the home page with the tilted room, without the guest's phone and without the sentence under the headline. The room is now a drawing from above, where table 6 comes free once. The words of line 03 are still true.
+In `lineless-v2-voice-alerts-off.mp4` the old home page is on screen from 0:13.0 to 0:17.6 and nowhere else.
 
 Two lines to know about. Line 19 says 431 tests: that was right when I made the video, and more were added later (the final count is in the write-up). Line 17 doesn't say
 that 19,600 of its 22,950 answers were one check, looking up a guest through the wrong restaurant. The write-up does.
