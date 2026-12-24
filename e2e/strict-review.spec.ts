@@ -117,6 +117,20 @@ test("a walk-in whose answer is lost, then Cancel and the same party again: adde
   expect(await inLine(request, spot)).toHaveLength(1);
 });
 
+test("a walk-in whose answer is lost, box left open, tried again 5 minutes later: added once", async ({ page, request }) => {
+  const spot = await open(request, "Lost Then Slow");
+  await hostScreen(page, spot);
+  await loseAnswers(page, "**/walk-ins");
+  await page.getByRole("button", { name: "Add walk-in" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Sam");
+  await page.getByRole("button", { name: "Add to the line" }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+  await page.clock.setSystemTime(Date.now() + 5 * 60_000);
+  await page.getByRole("button", { name: "Add to the line" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect(await inLine(request, spot)).toHaveLength(1);
+});
+
 test("the join page open in two tabs gives one phone one place", async ({ page, request }) => {
   const spot = await open(request, "Two Tabs");
   const second = await page.context().newPage();

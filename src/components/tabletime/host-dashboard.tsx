@@ -60,7 +60,7 @@ export function HostDashboard({ slug, restaurantName, isDemo }: { slug: string; 
   );
 }
 
-// Later than this after a lost answer, the same name is somebody new.
+// After a lost answer, a box closed longer ago than this is about somebody new. An open box stays one try.
 const SAME_WALK_IN_MS = 2 * 60_000;
 
 function Dashboard({
@@ -100,7 +100,7 @@ function Dashboard({
   const [addingWalkIn, setAddingWalkIn] = useState(false);
   const [walkInError, setWalkInError] = useState<string | null>(null);
   // Same id while the host asks again after a lost answer (also after Cancel), a new one for the next party.
-  const walkInTry = useRef<{ id: string; at: number } | null>(null);
+  const walkInTry = useRef<{ id: string; closedAt: number | null } | null>(null);
   // Remove asks first: the guest loses their place and it can't be undone.
   const [removing, setRemoving] = useState<HostEntry | null>(null);
   // Party ids whose card is ringed because of a new/changed pre-order.
@@ -198,7 +198,8 @@ function Dashboard({
     setAddingWalkIn(true);
     setWalkInError(null);
     const last = walkInTry.current;
-    walkInTry.current = { id: last && Date.now() - last.at < SAME_WALK_IN_MS ? last.id : newTryId(), at: Date.now() };
+    const same = last && (last.closedAt === null || Date.now() - last.closedAt < SAME_WALK_IN_MS);
+    walkInTry.current = { id: same ? last.id : newTryId(), closedAt: null };
     const result = await apiRequest<{ party: Party }>(`/api/r/${slug}/walk-ins`, {
       method: "POST",
       headers: { ...pinHeaders(pin), "Content-Type": "application/json" },
@@ -219,6 +220,11 @@ function Dashboard({
     }
   }
 
+  function closeWalkIn() {
+    if (walkInTry.current) walkInTry.current.closedAt = Date.now();
+    setWalkInOpen(false);
+  }
+
   usePolling(async () => {
     await refresh();
   }, POLL_MS);
@@ -229,6 +235,7 @@ function Dashboard({
       setConfirmReset(false);
       setConfirmSample(false);
       setPicker(null);
+      if (walkInTry.current) walkInTry.current.closedAt = Date.now();
       setWalkInOpen(false);
       setRemoving(null);
     };
@@ -507,7 +514,7 @@ function Dashboard({
         busy={addingWalkIn}
         error={walkInError}
         onAdd={addWalkIn}
-        onCancel={() => setWalkInOpen(false)}
+        onCancel={closeWalkIn}
       />
       <TablePicker
         open={picker !== null && pickerParty !== undefined}
