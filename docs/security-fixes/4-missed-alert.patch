@@ -35,7 +35,7 @@ index 7db42ce..9f0cad6 100644
      return updateFailure(result.reason, "This party was already notified.");
    });
 diff --git a/src/lib/security-check-store.test.ts b/src/lib/security-check-store.test.ts
-index dab6e2a..4cca43d 100644
+index dab6e2a..3b454e2 100644
 --- a/src/lib/security-check-store.test.ts
 +++ b/src/lib/security-check-store.test.ts
 @@ -131,8 +131,9 @@ describe("the database does the work but its answer is lost", () => {
@@ -50,7 +50,7 @@ index dab6e2a..4cca43d 100644
  
      // Same steps without the lost answer: the alert goes out. (So the zero above is the fault, not the test.)
      const other = await r.join(spot.slug, "Lucky", 2);
-@@ -141,6 +142,33 @@ describe("the database does the work but its answer is lost", () => {
+@@ -141,6 +142,44 @@ describe("the database does the work but its answer is lost", () => {
      await vi.waitFor(() => expect(sendNotification).toHaveBeenCalledTimes(1));
    });
  
@@ -64,6 +64,17 @@ index dab6e2a..4cca43d 100644
 +    expect(lost()).toBe(1);
 +    await new Promise((resolve) => setTimeout(resolve, 100));
 +    expect(sendNotification).toHaveBeenCalledTimes(1);
++  });
++
++  it.each(["claimedBy", '["del"'])("a lost answer while taking the alert address (%s) still sends one alert", async (part) => {
++    const spot = await r.open();
++    const guest = await r.join(spot.slug, "Claimed", 2);
++    await r.call("POST alert", spot.slug, { id: guest.id, body: { subscription: subscription(), language: "en" } });
++    sendNotification.mockClear();
++    const lost = loseFirst((body) => body.includes(part));
++    expect((await r.call("POST notify", spot.slug, { pin: spot.pins.host, id: guest.id, body: {} })).status).toBe(200);
++    await vi.waitFor(() => expect(sendNotification).toHaveBeenCalledTimes(1), 5000);
++    expect(lost()).toBe(1);
 +  });
 +
 +  it("two hosts tapping Notify at once, with or without a table, alert the guest once", async () => {
@@ -85,61 +96,27 @@ index dab6e2a..4cca43d 100644
      const spot = await r.open();
      const guest = await r.join(spot.slug, "Seated Once", 2);
 diff --git a/src/lib/store.ts b/src/lib/store.ts
-index 9512e91..8bd7093 100644
+index 9512e91..2d042fc 100644
 --- a/src/lib/store.ts
 +++ b/src/lib/store.ts
-@@ -47,6 +47,7 @@ type Backend = {
-   // Plain JSON values by full key (restaurant records). replaceJson is compare-and-set like
-   // replaceTables: `prev` null = "only if the key is empty".
-   getJson<T>(key: string): Promise<T | null>;
-+  takeJson<T>(key: string): Promise<T | null>; // reads and deletes in one step
-   replaceJson(key: string, prev: unknown, next: unknown): Promise<boolean>;
-   // Counter that starts a fresh window of `ttlSeconds` on its first hit. Returns the new count.
-   increment(key: string, ttlSeconds: number): Promise<number>;
-@@ -113,6 +114,7 @@ function redisBackend(redis: Redis): Backend {
-       return replaced === 1;
-     },
-     getJson: (key) => redis.get(key),
-+    takeJson: (key) => redis.getdel(key),
-     replaceJson: async (key, prev, next) => {
-       const replaced = await redis.eval<string[], number>(
-         REPLACE_IF_UNCHANGED,
-@@ -188,6 +190,11 @@ function memoryBackend(): Backend {
-       return true;
-     },
-     // Stored as text and parsed on read, so callers get a fresh copy (like Redis).
-+    takeJson: async (key) => {
-+      const value = data.json.get(key);
-+      data.json.delete(key);
-+      return value === undefined ? null : JSON.parse(value);
-+    },
-     getJson: async (key) => {
-       const text = data.json.get(key);
-       return text === undefined ? null : JSON.parse(text);
-@@ -454,9 +461,7 @@ export async function savePushTarget(slug: string, id: string, target: PushTarge
+@@ -454,8 +454,18 @@ export async function savePushTarget(slug: string, id: string, target: PushTarge
  
  // Reads the address and deletes it: a party is notified once, so it's used once.
  export async function takePushTarget(id: string): Promise<PushTarget | null> {
 -  const target = await getBackend().getJson<PushTarget>(pushKey(id));
 -  if (target) await dropPushTargets([id]);
--  return target;
-+  return getBackend().takeJson<PushTarget>(pushKey(id)); // in one step, so two requests can't both get it
++  const store = getBackend();
++  type Claimed = PushTarget & { claimedBy?: string };
++  const target = await store.getJson<Claimed>(pushKey(id));
++  if (!target || target.claimedBy) return null;
++  // Two requests can read it at the same moment, so only the one that marks it as its own may use it.
++  // If the answer to that gets lost, the mark still shows it was ours.
++  const claimedBy = newId();
++  const won =
++    (await store.replaceJson(pushKey(id), target, { ...target, claimedBy })) ||
++    (await store.getJson<Claimed>(pushKey(id)))?.claimedBy === claimedBy;
++  if (!won) return null;
++  await dropPushTargets([id]);
+   return target;
  }
  
- // Never throws: the party was already seated or removed, and a failed cleanup must not turn that
-diff --git a/test-support/redis-stand-in.ts b/test-support/redis-stand-in.ts
-index d164706..644ce96 100644
---- a/test-support/redis-stand-in.ts
-+++ b/test-support/redis-stand-in.ts
-@@ -58,6 +58,11 @@ export async function startStandIn(now: () => number = Date.now, port = 0): Prom
-     switch (String(name).toUpperCase()) {
-       case "GET":
-         return live(args[0])?.value ?? null;
-+      case "GETDEL": {
-+        const value = live(args[0])?.value ?? null;
-+        values.delete(args[0]);
-+        return value;
-+      }
-       case "MGET":
-         return args.map((key) => live(key)?.value ?? null);
-       case "SET": {

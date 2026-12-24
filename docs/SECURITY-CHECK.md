@@ -15,7 +15,7 @@ against a local server and a small local stand-in for the database, never agains
 
 ## Pick what goes in
 
-From the branch you want to fix: `git apply docs/security-fixes/<name>.patch`. All six can go in together. With all six on: 455 of 456 tests passed. In the browser everything passed except one test, on both screen sizes. Both misses are the same rule, in finding 1. Two more browser tests timed out while the Mac was overloaded and passed when run alone. One pretend night (seed 1) ended the same way as without them, and no real guest was refused.
+From the branch you want to fix: `git apply docs/security-fixes/<name>.patch`. On the newest `v2-app`, use `2-old-parties-newest-v2-app` for the second one. All six can go in together. With all six on: 457 of 458 tests passed, and 495 of 496 on the newest `v2-app` (`175d628`). In the browser everything passed except one test, on both screen sizes. Both misses are the same rule, in finding 1. Two more browser tests timed out while the Mac was overloaded and passed when run alone. One pretend night (seed 1) ended the same way as without them, and no real guest was refused.
 
 | Pick | Patch | What it does | Tested |
 |---|---|---|---|
@@ -45,7 +45,7 @@ change once it is fixed, and each patch already changes its own.
 - **What happens:** one look at an **empty** line reads 2.1 KB with no history, 34.9 KB after 100 old parties, 328.5 KB after 1,000 and 980.8 KB after 3,000. Screens ask every 2 seconds. Party records, with guests' names, are kept forever.
 - **The bill:** even without history, one host look in the pretend night took about 7 database commands. One screen open for 5 hours is 9,000 looks, or about 63,000 commands. Upstash's free plan allows 500,000 a month ([pricing](https://upstash.com/pricing/redis)), so about 8 such screen-nights. I don't know which plan LineLess is on.
 - **Test:** B, "old parties are never cleared" (2 tests).
-- **Fix:** `2-old-parties`. The same look then reads 7.2 KB, whether there are 100 or 3,000 old parties. Some older parties are still read because the wait checks whether the host uses the table map. Without them the next day's first guest could be told a table is free when it isn't. That can still happen if the last 240 parties hardly included anyone who was seated. Names are still kept. To end that too, give party records an expiry when they are saved (`EXPIRE`, 90 days) and remove the same ids from the line's list.
+- **Fix:** `2-old-parties`. The same look then reads 7.2 KB, whether there are 100 or 3,000 old parties. Worst case, when hardly any old party was seated (after a flood of fakes, say), it is about 90 KB until five are seated. Some older parties are still read because the wait checks whether the host uses the table map. Without them the next day's first guest could be told a table is free when it isn't. That can still happen if the last 240 parties hardly included anyone who was seated. Names are still kept. To end that too, give party records an expiry when they are saved (`EXPIRE`, 90 days) and remove the same ids from the line's list.
 
 ### 3. A patient attacker with many addresses can guess a PIN. MEDIUM
 - **Who:** someone who rents many internet addresses. Not a bored guest.
@@ -58,7 +58,7 @@ change once it is fixed, and each patch already changes its own.
 ### 4. The guest is called but never alerted. MEDIUM, no attacker needed
 - **What happens:** if the database saves the Notify but its answer is lost, the guest is marked as called, 0 alerts go out, and the host reads "This party was already notified." The open guest page still updates. A closed one stays silent.
 - **Test:** B, "the guest is called but never alerted". The same steps without the fault sent the alert.
-- **Fix:** `4-missed-alert`. It also covers a Notify without a table, and takes the alert address in one step, so two hosts tapping at once send one alert.
+- **Fix:** `4-missed-alert`. It also covers a Notify without a table, and two hosts tapping at once still send one alert.
 
 ### 5. Anyone can wipe the public demo during judging. MEDIUM this week, LOW otherwise
 - **What happens:** the demo's owner PIN is printed on purpose, and it can reset the line while a judge is using it. The printed host PIN also shows any name typed there.
