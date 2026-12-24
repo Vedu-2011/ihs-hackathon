@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { MAX_PARTY_SIZE, NAME_MAX_LENGTH, validateJoin } from "@/lib/party";
+import { MAX_PARTY_SIZE, NAME_MAX_UNITS, validateJoin } from "@/lib/party";
 import { cn } from "@/lib/utils";
 
 const SIZES = Array.from({ length: MAX_PARTY_SIZE }, (_, i) => i + 1);
@@ -77,7 +77,7 @@ export function WalkInDialog({
             id="walk-in-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            maxLength={NAME_MAX_LENGTH}
+            maxLength={NAME_MAX_UNITS}
             autoComplete="off"
             autoFocus
             placeholder="e.g. Jordan"

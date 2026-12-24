@@ -43,11 +43,37 @@ export type Party = {
 };
 
 export const NAME_MAX_LENGTH = 30;
+// The longest name in stored units, so an endless one is refused before anything is counted. Room for
+// 30 thumbs-up with a skin tone (4 units each). The forms stop typing here.
+export const NAME_MAX_UNITS = NAME_MAX_LENGTH * 4;
 export const MIN_PARTY_SIZE = 1;
 export const MAX_PARTY_SIZE = 8;
 
 export function isActive(party: Party): boolean {
   return party.status === "waiting" || party.status === "notified";
+}
+
+// What one character may hold for free. Anything past this counts as more characters, so nobody can
+// hide a very wide or very tall name inside "one" character and break the host's screen.
+const FREE_ACCENTS = 4;
+const FREE_EMOJI_PARTS = 8; // a family of four, each with a skin tone
+// Missing in a few older browsers (Firefox before 125): there the server does the counting.
+const splitter = Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+
+// Counts close to what a person sees: an emoji, or a letter with its accents, is one character.
+function nameTooLong(name: string): boolean {
+  if (name.length > NAME_MAX_UNITS) return true;
+  if (!splitter) return false;
+  let count = 0;
+  for (const { segment } of splitter.segment(name)) {
+    const accents = segment.match(/\p{M}/gu)?.length ?? 0;
+    // NFC puts a letter typed in pieces (Korean, on some keyboards) back together. Joiners and the
+    // two halves of a flag are not parts of their own.
+    const parts = segment.normalize("NFC").match(/[^\p{M}\p{RI}\u200c\u200d]/gu)?.length ?? 0;
+    const freeParts = /\p{Extended_Pictographic}/u.test(segment) ? FREE_EMOJI_PARTS : 1;
+    count += 1 + Math.max(0, parts - freeParts) + Math.max(0, accents - FREE_ACCENTS);
+  }
+  return count > NAME_MAX_LENGTH;
 }
 
 // Returns an error message a guest can read, or null if the input is fine.
@@ -56,7 +82,7 @@ export function validateJoin(name: unknown, size: unknown): string | null {
   if (!cleaned) {
     return "Please enter a name for your party.";
   }
-  if (cleaned.length > NAME_MAX_LENGTH) {
+  if (nameTooLong(cleaned)) {
     return `Please keep the name to ${NAME_MAX_LENGTH} characters or fewer.`;
   }
   if (

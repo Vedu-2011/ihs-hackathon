@@ -51,7 +51,8 @@ function offsetMs(ms: number, timeZone: string): number {
 }
 
 // The instant when the zone's wall clock shows this date and time. Day overflow is fine
-// (day 0 = last day of the previous month), which makes "N days ago" easy.
+// (day 0 = last day of the previous month), which makes "N days ago" easy. A time the clocks skip in
+// spring moves later by the skipped hour, so a day that starts at 1:00 (Havana, Santiago) starts there.
 export function zonedTimeToUtc(
   year: number,
   month: number,
@@ -63,7 +64,10 @@ export function zonedTimeToUtc(
   const guess = Date.UTC(year, month - 1, day, hour, minute);
   const first = guess - offsetMs(guess, timeZone);
   // Re-check once in case the guess and the answer fall on different sides of a DST change.
-  return guess - offsetMs(first, timeZone);
+  const second = guess - offsetMs(first, timeZone);
+  const shown = zonedParts(second, timeZone);
+  const skipped = shown.hour !== hour || shown.minute !== minute;
+  return skipped ? Math.max(first, second) : second;
 }
 
 // "7 PM", "12 AM"

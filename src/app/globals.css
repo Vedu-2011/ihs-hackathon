@@ -166,6 +166,8 @@
     @apply border-border outline-ring/50;
   }
   body {
+    /* A guest's name can be 30 wide letters with no space. Break it instead of widening the page. */
+    overflow-wrap: break-word;
     @apply bg-background text-foreground;
   }
   html {

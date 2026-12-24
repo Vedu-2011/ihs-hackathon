@@ -21,8 +21,13 @@ export function startPositionOf(party: Party, parties: Party[]): number {
   const joined = ms(party.joinedAt);
   const stillInLineAt = (p: Party, t: number) =>
     (p.seatedAt === null || ms(p.seatedAt) > t) && (p.leftAt === null || ms(p.leftAt) > t);
+  // Joined in the same instant: whoever is listed first is ahead, the same as in activeInOrder.
+  const listed = parties.findIndex((p) => p.id === party.id);
   const ahead = parties.filter(
-    (p) => p.id !== party.id && ms(p.joinedAt) < joined && stillInLineAt(p, joined),
+    (p, i) =>
+      p.id !== party.id &&
+      (ms(p.joinedAt) < joined || (ms(p.joinedAt) === joined && i < listed)) &&
+      stillInLineAt(p, joined),
   );
   return ahead.length + 1;
 }
