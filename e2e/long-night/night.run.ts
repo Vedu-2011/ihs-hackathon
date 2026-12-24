@@ -21,6 +21,8 @@ const SEED = Number(process.env.NIGHT_SEED ?? 1);
 const MODE = process.env.NIGHT_MODE ?? "normal";
 // NIGHT_LABEL=release- keeps a rerun next to the older results instead of over them.
 const LABEL = process.env.NIGHT_LABEL ?? "";
+// NIGHT_UNTIL=50 stops after 50 pretend minutes, to repeat one moment many times.
+const UNTIL = Number(process.env.NIGHT_UNTIL ?? 0);
 const PORT = Number(process.env.NIGHT_PORT ?? 3145);
 const BASE = `http://127.0.0.1:${PORT}`;
 const MIN = 60_000;
@@ -83,7 +85,7 @@ const clock = () => pretend + (Date.now() - setAt);
 const problems: string[] = [];
 const interrupted: string[] = []; // rough nights: the save each kill landed on
 const refused: Record<string, number> = {};
-const seen = { restartDoubles: 0, savedButErrored: 0, kills: 0, requests: 0, statusPolls: 0 };
+const seen = { restartDoubles: 0, savedButErrored: 0, kills: 0, requests: 0, statusPolls: 0, movedUpAfterRemoval: 0 };
 
 let app: ChildProcess;
 async function startApp(url: string) {
@@ -289,6 +291,7 @@ async function check(place: Place, when: string, afterRestart: boolean) {
   if (!view) return void problems.push(`${when} ${place.key}: the host's screen didn't load`);
   const known = new Map(place.guests.filter((g) => g.id).map((g) => [g.id!, g]));
   const inLine = new Map<string, LineEntry>();
+  let removed = 0;
   for (const party of view.parties) {
     if (inLine.has(party.id)) problems.push(`${when} ${party.name} is in line twice under one id`);
     inLine.set(party.id, party);
@@ -298,6 +301,7 @@ async function check(place: Place, when: string, afterRestart: boolean) {
     if (!guest.restart) problems.push(`${when} ${party.name} is in line without having been told`);
     seen.restartDoubles++;
     await ask(place, "POST", `/api/r/${place.slug}/parties/${party.id}/remove`, host(place, 0));
+    removed++;
   }
   const spots = new Map<string, string[]>();
   for (const table of view.tables) if (table.partyId) spots.set(table.partyId, [...(spots.get(table.partyId) ?? []), table.id]);
@@ -333,14 +337,20 @@ async function check(place: Place, when: string, afterRestart: boolean) {
     if (guest.notifyOk > 1) problems.push(`${when} ${guest.name}: Notify said yes ${guest.notifyOk} times`);
   }
 
-  // A few guests look at their own phone: same place in line as the host sees?
+  // A few guests look at their own phone: same place in line as the host sees? If this check just removed an
+  // extra spot, everyone behind it has moved up, so the host's screen has to be read again first.
+  const newest = removed ? await look(place, 0) : view;
+  if (!newest) return void problems.push(`${when} ${place.key}: the host's screen didn't load again`);
+  const onScreen = new Map(newest.parties.map((p) => [p.id, p]));
   const phones = place.guests.filter((g) => !g.walkIn && (g.stage === "line" || g.stage === "called")).slice(0, 2);
   for (const guest of phones) {
     seen.statusPolls++;
     const answer = await ask(place, "GET", api(place, guest));
     const mine = answer.body as { position?: number; party?: LineEntry };
-    if (mine.position !== inLine.get(guest.id!)?.position || mine.party?.status !== inLine.get(guest.id!)?.status) {
-      problems.push(`${when} ${guest.name}'s phone disagrees with the host's screen`);
+    const hosts = onScreen.get(guest.id!);
+    if (removed && mine.position !== inLine.get(guest.id!)?.position) seen.movedUpAfterRemoval++;
+    if (mine.position !== hosts?.position || mine.party?.status !== hosts?.status) {
+      problems.push(`${when} ${guest.name}'s phone says ${mine.party?.status} ${mine.position}, the host's screen says ${hosts?.status} ${hosts?.position}`);
     }
   }
   place.old = view;
@@ -387,7 +397,7 @@ it(`a pretend Friday night, seed ${SEED}`, async () => {
     const killDelay = 5 + Math.floor(rnd() * 40); // real ms into the burst
     let restartNote = "";
     const kills = MODE === "rough" ? new Set(Array.from({ length: 16 }, (_, i) => OPEN + (30 + i * 15) * MIN)) : new Set(MODE === "normal" ? [killAt] : []);
-    const end = OPEN + (MODE === "control" ? 110 : NIGHT + DRAIN) * MIN;
+    const end = OPEN + (UNTIL || (MODE === "control" ? 110 : NIGHT + DRAIN)) * MIN;
     let lastKill = 0;
 
     for (let now = OPEN; now <= end; now += STEP) {
