@@ -294,7 +294,13 @@ test("every screen fits a phone 320 wide", async ({ page, request }) => {
   await look("insights demo pin");
   await enterPin(page, "359148");
   await look("insights demo");
-  const hours = await page.locator("*", { hasText: /^(9|11|1|3|5|7)[ap]$/ }).evaluateAll((els) => els.map((el) => el.getClientRects().length && el.getBoundingClientRect().height));
-  if (hours.length && Math.max(...hours) > 1.5 * Math.min(...hours.filter((h) => h > 0))) bad["insights hours"] = ["an hour label breaks onto two lines"];
+  const broken = await page.getByRole("columnheader").evaluateAll((els) =>
+    els.filter((el) => {
+      const words = document.createRange();
+      words.selectNodeContents(el);
+      return new Set([...words.getClientRects()].map((r) => Math.round(r.top))).size > 1;
+    }).map((el) => el.textContent),
+  );
+  if (broken.length) bad["insights hours"] = [`on two lines: ${broken.join(", ")}`];
   expect(bad).toEqual({});
 });

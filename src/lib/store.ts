@@ -270,9 +270,9 @@ function newId(): string {
 
 // The id for a new party. A phone sends the same random `tryId` when it asks again after a lost
 // answer, and the same try always gives the same id, so it can only ever make one party.
-export function partyIdFor(slug: string, tryId: unknown): string {
+export function partyIdFor(slug: string, tryId: unknown, name: string): string {
   if (typeof tryId !== "string" || !/^[0-9a-f]{32}$/.test(tryId)) return newId();
-  return idFrom(createHash("sha256").update(`${slug}:${tryId}`).digest().subarray(0, 16));
+  return idFrom(createHash("sha256").update(`${slug}:${tryId}:${cleanLine(name).toLowerCase()}`).digest().subarray(0, 16));
 }
 
 // quotedMinutes = the estimate shown at join time (midpoint of the range).
@@ -329,8 +329,8 @@ function newParty(
 }
 
 // Puts a party in line under `id` (from partyIdFor). Asked again with the same id, it gives back the
-// party already there, and first finishes a join that was only half saved. If the guest fixed their
-// name or party size before asking again, the party in line gets the new ones.
+// party already there, and first finishes a join that was only half saved. If the party size was fixed
+// before asking again, the party in line gets the new one.
 export async function joinLine(
   slug: string,
   id: string,

@@ -60,7 +60,7 @@ export function WalkInDialog({
         noValidate
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-md flex-col gap-5 rounded-2xl bg-surface p-6 shadow-lift motion-safe:animate-fade-in"
+        className="flex max-h-full w-full max-w-md flex-col gap-5 overflow-y-auto rounded-2xl bg-surface p-6 shadow-lift motion-safe:animate-fade-in"
       >
         <div>
           <h2 id="walk-in-title" className="text-2xl font-bold">

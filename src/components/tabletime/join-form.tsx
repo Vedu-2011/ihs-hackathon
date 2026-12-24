@@ -35,23 +35,33 @@ export function JoinForm({ slug }: { slug: string }) {
   const [savedParty, setSavedParty] = useState<Party | null>(null);
   // The spot this phone saved, until the server has said whether it is still in line.
   const unchecked = useRef<string | null>(null);
+  const looking = useRef<{ id: string; answer: Promise<"in line" | "free" | "unknown"> } | null>(null);
   const tryId = useRef<string | null>(null);
   const [waitInfo, setWaitInfo] = useState<WaitInfo | null>(null);
 
   // Is this phone already in line? "unknown" when the server can't be reached.
-  const checkSavedSpot = useCallback(async (): Promise<"in line" | "free" | "unknown"> => {
+  // One look at a time per spot: everyone who asks meanwhile gets the same answer, so a slow second
+  // one can't come in late and undo what the guest did since.
+  const checkSavedSpot = useCallback((): Promise<"in line" | "free" | "unknown"> => {
     const savedId = unchecked.current;
-    if (!savedId) return "free";
-    const result = await apiRequest<{ party: Party }>(`/api/r/${slug}/parties/${savedId}`);
-    if (isConnectionProblem(result)) return "unknown";
-    unchecked.current = null;
-    if (result.ok && isActive(result.data.party)) {
+    if (!savedId) return Promise.resolve("free");
+    if (looking.current?.id === savedId) return looking.current.answer;
+    const look = async () => {
+      const result = await apiRequest<{ party: Party }>(`/api/r/${slug}/parties/${savedId}`);
+      if (looking.current?.id === savedId) looking.current = null;
+      if (isConnectionProblem(result)) return "unknown";
+      if (!result.ok && result.status === 404 && loadSavedPartyId(slug) === savedId) clearSavedPartyId(slug);
+      // The page moved on to another spot meanwhile: that one still has to be looked at.
+      if (unchecked.current !== savedId) return "unknown";
+      unchecked.current = null;
+      if (!result.ok || !isActive(result.data.party)) return "free";
       setSavedParty(result.data.party);
       setSubmitting(false);
       return "in line";
-    }
-    if (!result.ok && result.status === 404) clearSavedPartyId(slug);
-    return "free";
+    };
+    const answer = look();
+    looking.current = { id: savedId, answer };
+    return answer;
   }, [slug]);
 
   // Keep "Current wait" fresh while the guest is filling in the form.
@@ -97,6 +107,8 @@ export function JoinForm({ slug }: { slug: string }) {
     setSubmitting(true);
     setError(null);
     // Never offer a second place to someone who may already have one.
+    // Another tab may have joined since this page opened, so look at what is saved now.
+    unchecked.current = loadSavedPartyId(slug) ?? unchecked.current;
     const spot = await checkSavedSpot();
     if (spot === "unknown") {
       setError(OFFLINE_MESSAGE);

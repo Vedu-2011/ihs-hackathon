@@ -60,6 +60,9 @@ export function HostDashboard({ slug, restaurantName, isDemo }: { slug: string; 
   );
 }
 
+// Later than this after a lost answer, the same name is somebody new.
+const SAME_WALK_IN_MS = 2 * 60_000;
+
 function Dashboard({
   slug,
   restaurantName,
@@ -96,8 +99,8 @@ function Dashboard({
   const [walkInOpen, setWalkInOpen] = useState(false);
   const [addingWalkIn, setAddingWalkIn] = useState(false);
   const [walkInError, setWalkInError] = useState<string | null>(null);
-  // Same id while the host asks again after a lost answer, a new one for the next party.
-  const walkInTry = useRef<string | null>(null);
+  // Same id while the host asks again after a lost answer (also after Cancel), a new one for the next party.
+  const walkInTry = useRef<{ id: string; at: number } | null>(null);
   // Remove asks first: the guest loses their place and it can't be undone.
   const [removing, setRemoving] = useState<HostEntry | null>(null);
   // Party ids whose card is ringed because of a new/changed pre-order.
@@ -194,11 +197,12 @@ function Dashboard({
   async function addWalkIn({ name, size, seatNow }: WalkIn) {
     setAddingWalkIn(true);
     setWalkInError(null);
-    walkInTry.current ??= newTryId();
+    const last = walkInTry.current;
+    walkInTry.current = { id: last && Date.now() - last.at < SAME_WALK_IN_MS ? last.id : newTryId(), at: Date.now() };
     const result = await apiRequest<{ party: Party }>(`/api/r/${slug}/walk-ins`, {
       method: "POST",
       headers: { ...pinHeaders(pin), "Content-Type": "application/json" },
-      body: JSON.stringify({ name, size, tryId: walkInTry.current }),
+      body: JSON.stringify({ name, size, tryId: walkInTry.current.id }),
     });
     if (!result.ok) {
       setWalkInError(result.error);
@@ -351,7 +355,6 @@ function Dashboard({
                 className="h-11 px-4 text-base"
                 onClick={() => {
                   setWalkInError(null);
-                  walkInTry.current = null;
                   setWalkInOpen(true);
                 }}
               >
