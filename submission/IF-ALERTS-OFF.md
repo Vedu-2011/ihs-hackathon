@@ -110,7 +110,7 @@ Built, but switched off on the live site: an alert that arrives with the page cl
 Old:
 
 ```text
-## 4. "Your table is ready" reaches a closed page
+## 4. An alert when the page is closed
 ```
 
 New:
