@@ -17,6 +17,9 @@ For the two write-ups ([DEVPOST.md](DEVPOST.md) says which one to paste), the ga
 | The same two nights after the fix, 0 extra spots | `retry-id-rough-seed-1.json` and `retry-id-rough-seed-2.json`. Same nights with the fix switched off: `no-retry-id-rough-seed-*.json` |
 | 954 told a range: 9% called inside it, 58% sooner, 26% later, middle overrun about 9 minutes, worst 59 | `node e2e/long-night/range.mjs seed-1 seed-2 seed-3 seed-4 seed-5 seed-6 seed-7 seed-8 seed-9 seed-10`. Simulated guests. The other 7% are unknown. Rules and tables in [WRONG-WAIT.md](../docs/WRONG-WAIT.md) |
 | "A table is free now" right 99% of the time | Same command: 1,081 of 1,093 called within 5 minutes |
+| On those nights the pretend hosts worked from the app's own suggestions | `e2e/long-night`; "The pretend Friday night" in `docs/SECURITY-CHECK.md` |
+| 378 of 1,776 called parties saw someone who joined later called first | `node e2e/long-night/compare.mjs 1 2 3 4 5 6 7 8 9 10`, the same ten nights. (177 of 856 in `docs/SECURITY-CHECK.md` is seeds 1 to 5.) The app suggests the best fit: `bestPartyFor` in `src/lib/tables.ts` |
+| The page can't chime while the phone is locked or on another app | `src/hooks/use-polling.ts` stops asking while the page is hidden and asks again when it comes back |
 | The new number held for 12% of late guests | Same command with seeds 6 to 10 only: 15 of 129, with a minute of slack |
 | What a late guest and the host see | `src/components/tabletime/status-view.tsx`, `host-dashboard.tsx`, `src/lib/wrong-wait.test.ts`, `e2e/wrong-wait.spec.ts` |
 | What Dick Larson of MIT wrote, and that I may quote him | His emails to me, Dec 24, 2026, not in this repo. He wrote about the idea and has not tested the app |
