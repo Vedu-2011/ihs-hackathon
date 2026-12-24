@@ -165,18 +165,36 @@ describe("the sample line keeps itself fresh", () => {
     expect(stats).toMatchObject({ avgWaitMinutes: 14, walkaways: 0 });
   });
 
-  it("moves along while someone watches: never a long wait, never an empty screen for long, never a pile of records", async () => {
-    let empty = 0;
+  it("moves along while someone watches: never a long wait, never an empty line, never a pile of records", async () => {
     for (let i = 0; i < 6 * 60; i++) {
       const { parties, stats } = await open();
-      empty = parties.length === 0 ? empty + 1 : 0;
-      expect(empty).toBeLessThanOrEqual(6);
-      if (parties.length > 0) expect(longest(parties)).toBeLessThanOrEqual(25);
+      expect(parties.length, `minute ${i}`).toBeGreaterThan(0);
+      expect(new Set(parties.map((p) => p.name)).size).toBe(parties.length);
+      expect(longest(parties)).toBeLessThanOrEqual(25);
       expect(stats.avgWaitMinutes).toBeGreaterThanOrEqual(10);
       expect(stats.avgWaitMinutes).toBeLessThanOrEqual(25);
       wait(1);
     }
     expect((await listParties("demo")).length).toBeLessThan(60);
+  });
+
+  it("never takes the table of a visitor the host just seated", async () => {
+    const demo = (await getRestaurant("demo"))!;
+    const { body } = await join();
+    const smallest = demo.tables.filter((t) => t.seats === 2);
+    const states = await getTableStates(demo);
+    for (const t of smallest) {
+      if (states[t.id].status === "occupied") await updateTable(demo, t.id, { kind: "guests-left" });
+      await updateTable(demo, t.id, { kind: "clean" });
+    }
+    const id = body.party.id;
+    const table = smallest[0].id;
+    expect((await updateTable(demo, table, { kind: "seat", partyId: id, notifiedHere: new Set(), waiting: new Set([id]) })).ok).toBe(true);
+    await updatePartyStatus("demo", id, { status: "seated", tableId: table });
+    wait(11);
+    const { parties } = await open();
+    expect(parties.map((p) => p.name)).not.toContain("Sandy");
+    expect((await getTableStates(demo))[table]).toMatchObject({ status: "occupied", partyId: id });
   });
 
   it("two host stands opened at once don't fill the line twice", async () => {

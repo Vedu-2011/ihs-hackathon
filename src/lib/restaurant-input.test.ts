@@ -51,11 +51,11 @@ describe("checkRestaurantInput", () => {
 });
 
 describe("what an owner types for spend per guest", () => {
-  it.each([["-30"], ["\u221230"], ["$-5,000,000,000"], ["9999"], ["1,000"], ["5e9"], ["abc"], [""], ["-"]])("turns away %j", (typed) => {
+  it.each([["-30"], ["\u221230"], ["$-5,000,000,000"], ["9999"], ["1,000"], ["5e9"], ["5e1"], ["0x1F"], [",50"], ["1,2,3"], ["."], ["abc"], [""], ["-"]])("turns away %j", (typed) => {
     expect(checkSpend(typedSpend(typed)).ok).toBe(false);
   });
 
-  it.each([["30", 30], ["$42.50", 42.5], [" 1 ", 1], ["500", 500], ["3,50", 3.5], ["42,5", 42.5]])("takes %j", (typed, value) => {
+  it.each([["30", 30], ["$42.50", 42.5], [" 1 ", 1], ["500", 500], ["3,50", 3.5], ["42,5", 42.5], ["42.", 42]])("takes %j", (typed, value) => {
     expect(checkSpend(typedSpend(typed))).toEqual({ ok: true, value });
   });
 });

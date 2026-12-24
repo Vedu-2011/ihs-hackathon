@@ -45,7 +45,13 @@ const QUIET_MS = 30 * MINUTE;
 // Made-up guests who are done are deleted after this long, so the demo doesn't pile up records.
 const FORGET_MS = 2 * 60 * MINUTE;
 const JUST_SEATED = { name: "Skipper", size: 2, waited: 14 };
-const MADE_UP_NAMES = new Set([...SAMPLE_GUESTS.map((g) => g.name), JUST_SEATED.name]);
+// Who comes in when the last made-up guest gets a table while someone is watching.
+const NEXT_IN: SampleGuest[] = [
+  { name: "Clem", size: 2, minutesAgo: 9 },
+  { name: "Oona", size: 4, minutesAgo: 5 },
+  { name: "Ray", size: 2, minutesAgo: 1 },
+];
+const MADE_UP_NAMES = new Set([...SAMPLE_GUESTS, ...NEXT_IN, JUST_SEATED].map((g) => g.name));
 const VISITOR_SIZE = 2;
 const VISITOR_NAMES = ["Pearl", "Reef", "Kelp", "Wade", "Brooke", "Shelly", "Gill", "Cliff", "Sailor", "Misty", "Drift", "Tide"];
 
@@ -115,10 +121,13 @@ function isStale(p: Party, now: number): boolean {
 }
 
 // The table a made-up guest gets: the smallest that fits, then whichever has been taken longest.
+// Never one where a visitor sits, or that someone at the host stand filled a moment ago.
 async function tableToTurnOver(restaurant: Restaurant, size: number): Promise<string | undefined> {
-  const states = await getTableStates(restaurant);
+  const [states, parties] = await Promise.all([getTableStates(restaurant), listParties(restaurant.slug)]);
+  const visitors = new Set(parties.filter((p) => !isMadeUp(p)).map((p) => p.id));
   return restaurant.tables
     .filter((t) => t.seats >= size && states[t.id]?.status === "occupied")
+    .filter((t) => !visitors.has(states[t.id].partyId ?? "") && Date.now() - at(states[t.id].since) > IDLE_MS)
     .sort((a, b) => a.seats - b.seats || states[a.id].since.localeCompare(states[b.id].since))[0]?.id;
 }
 
@@ -155,6 +164,8 @@ export async function keepLineEmpty(slug: string): Promise<void> {
   await replaceJson(quietKey(slug), saved, Date.now() + QUIET_MS);
 }
 
+const isQuiet = async (slug: string, now: number) => now < ((await readJson<number>(quietKey(slug))) ?? 0);
+
 type Jobs = { anyStale: boolean; fill: boolean; nobodySeated: boolean };
 
 // What the demo's line needs right now. Asks the store for more only when the line is empty.
@@ -164,7 +175,7 @@ async function jobsFor(restaurant: Restaurant, parties: Party[], now: number): P
   const fill =
     left.length === 0 &&
     idle(parties.flatMap((p) => [at(p.joinedAt), at(p.notifiedAt), at(p.seatedAt), at(p.leftAt)])) &&
-    now >= ((await readJson<number>(quietKey(restaurant.slug))) ?? 0) &&
+    !(await isQuiet(restaurant.slug, now)) &&
     // Someone may still be clearing or cleaning tables.
     idle(Object.values(await getTableStates(restaurant)).map((t) => at(t.since)));
   return {
@@ -206,6 +217,11 @@ async function runJobs(restaurant: Restaurant, parties: Party[]): Promise<void> 
     // Nobody is here, so the floor starts over too: no table that stood free while guests waited.
     await resetTables(restaurant);
     await addSampleGuests(restaurant, SAMPLE_GUESTS.slice(0, 3), true);
+  } else if (jobs.anyStale && !(await listParties(slug)).some(isActive) && !(await isQuiet(slug, now))) {
+    // The last one just got a table: the next guests come in. Not the names already sitting down.
+    const seated = (guest: SampleGuest) => Math.max(0, ...parties.filter((p) => p.name === guest.name).map((p) => at(p.joinedAt)));
+    const first = SAMPLE_GUESTS.slice(0, 3);
+    await addSampleGuests(restaurant, seated(first[0]) > seated(NEXT_IN[0]) ? NEXT_IN : first, true);
   }
   const { name, size, waited } = JUST_SEATED;
   if ((jobs.fill || jobs.nobodySeated) && (await tableToTurnOver(restaurant, size))) {

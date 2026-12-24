@@ -46,11 +46,11 @@ export function checkName(value: unknown): Checked<string> {
 }
 
 // The amount in the "Spend per guest" box: "$42.50", "42,50" and "1,000" are all read the way they're
-// written. Anything else (-30, abc) stays wrong, so checkSpend turns it away instead of guessing.
+// written. Anything else (-30, abc, 5e1) is NaN, so checkSpend turns it away instead of guessing.
 export function typedSpend(text: string): number {
-  const plain = text.replace(/[$\s]/g, "").replace(/[\u2212\u2013\u2014]/g, "-");
-  const amount = /^-?\d+,\d{1,2}$/.test(plain) ? plain.replace(",", ".") : plain.replace(/,/g, "");
-  return amount === "" ? NaN : Number(amount);
+  const plain = text.replace(/[$\s]/g, "");
+  if (/^\d+,\d{1,2}$/.test(plain)) return Number(plain.replace(",", "."));
+  return /^(\d+|\d{1,3}(,\d{3})+|(?=\.\d))(\.\d*)?$/.test(plain) ? Number(plain.replace(/,/g, "")) : NaN;
 }
 
 export function checkSpend(value: unknown): Checked<number> {
