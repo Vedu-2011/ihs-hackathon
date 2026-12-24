@@ -239,7 +239,8 @@ function WaitingState({
   const alert = useTableAlert(slug, data.party.id, pushKey);
   const { party, position, startPosition, estimate, overBy } = data;
   // The range they were told, once they have waited past the top of it.
-  const late = overBy !== null ? party.quotedRange : undefined;
+  // "!= null" also covers an answer from the version before this one, which has no overBy.
+  const late = overBy != null ? party.quotedRange : undefined;
   // How far the party has moved from where it started toward #1.
   const progress =
     position === null ? 0 : startPosition <= 1 ? 1 : (startPosition - position) / (startPosition - 1);

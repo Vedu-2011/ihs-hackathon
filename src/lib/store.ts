@@ -341,8 +341,9 @@ export async function joinLine(
   walkIn = false,
 ): Promise<Party> {
   const store = getBackend();
-  const quotedRange = { low, high, ...(tableFree ? { tableFree } : {}) };
-  const party = newParty(id, slug, name, size, quotedMinutes, new Date(), { quotedRange, ...(walkIn ? { walkIn: true } : {}) });
+  const now = new Date();
+  const quotedRange = { low, high, ...(tableFree ? { tableFree } : {}), at: now.toISOString() };
+  const party = newParty(id, slug, name, size, quotedMinutes, now, { quotedRange, ...(walkIn ? { walkIn: true } : {}) });
   const isNew = await store.insertParty(party);
   const saved = isNew ? party : ((await savedParty(slug, id)) ?? party);
   await store.addToQueue(slug, id, new Date(saved.joinedAt).getTime());

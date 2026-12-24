@@ -630,7 +630,7 @@ function PartyRow({
                 Notified {party.notifiedAt && now ? formatAgo(party.notifiedAt, now) : "just now"}
               </span>
             ) : null}
-            {party.overBy !== null && (
+            {party.overBy != null && (
               <span className="rounded-md bg-alert-tint px-2 py-0.5 text-xs font-semibold text-alert tabular-nums 2xl:text-sm">
                 {party.overBy} min over
               </span>
@@ -648,7 +648,7 @@ function PartyRow({
           </div>
           <p className="text-sm text-muted-foreground 2xl:text-lg">
             Party of {party.size}, waited {now ? formatWaited(party.joinedAt, now) : "…"}
-            {party.overBy !== null && party.quotedRange
+            {party.overBy != null && party.quotedRange
               ? `, told ${party.quotedRange.tableFree ? "a table was free" : formatMinutes(party.quotedRange)}`
               : !notified && <>, {formatRange(party.estimate)}{!party.estimate.tableFree && " to go"}</>}
           </p>

@@ -51,7 +51,7 @@ it("a guest past the top of their range is marked late, on their phone and for t
   later(10);
   const late = await phone(spot, ana);
   expect(late.overBy).toBe(10);
-  expect(late.party.quotedRange).toEqual({ low: 15, high: 20 });
+  expect(late.party.quotedRange).toMatchObject({ low: 15, high: 20 });
   expect((await line(spot)).map((p) => [p.name, p.position, p.overBy])).toEqual([["Ana", 1, 10]]);
 });
 
@@ -80,6 +80,7 @@ it("a sooner table is not late: the wait drops, then the guest is called", async
   expect([called.party.status, called.overBy]).toEqual(["notified", null]); // called: no longer waiting for a table
 });
 
+// Already true before this change. Here so it stays true.
 it("a guest passed over keeps their place", async () => {
   const { spot, ana } = await fullRoom();
   const bo = await routes.join(spot.slug, "Bo");
@@ -116,6 +117,20 @@ it("asking again with another party size keeps the range for the new size", asyn
   expect(six.id).toBe(two.id);
   expect(six.quotedRange).not.toEqual(two.quotedRange);
   expect(six.quotedMinutes).toBe(Math.round((six.quotedRange!.low + six.quotedRange!.high) / 2));
+});
+
+it("told a new range on a later try, a guest is late by that one, not by the first minute they joined", async () => {
+  const { spot } = await fullRoom();
+  const tryId = "b".repeat(32);
+  const ask = async (size: number): Promise<Party> => (await (await routes.call("POST join", spot.slug, { body: { name: "Cy", size, tryId } })).json()).party;
+  await ask(2);
+  later(12);
+  const again = await ask(6);
+  const top = again.quotedRange!.high;
+  later(top);
+  expect((await phone(spot, again)).overBy).toBeNull();
+  later(3);
+  expect((await phone(spot, again)).overBy).toBe(3);
 });
 
 it("a party saved before the range was kept is never called late", async () => {

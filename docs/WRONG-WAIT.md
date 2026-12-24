@@ -5,7 +5,7 @@ Dec 24, 2026. What happens when LineLess tells a guest a wait and the wait turns
 
 ## 1. What the app did before this change (commit 80dea2c)
 
-Each case was acted out against the real routes with the clock moved (`src/lib/wrong-wait.test.ts`).
+Each case was acted out against the real routes with the clock moved (`src/lib/wrong-wait.test.ts` as it was in commit `32e2980`).
 
 | Case | The guest's page | The host's screen |
 |---|---|---|
@@ -52,8 +52,9 @@ Three made-up restaurants, sped-up clock, stand-in database.
 
 - **One minute of slack hardly helps:** 11% inside over all ten nights.
 - **"A table is free now" held for 1,081 of 1,093 (99%).** 10 ran over, 2 are unknown.
-- **The second range was no better.** On the new nights 129 guests passed the top of a range. The range on their page at that moment held,
-  with a minute of slack, for 15 of them (12%). For 68 (53%) it ran over again. Another 4 had been told a table was free, and it held for 1.
+- **The second range was no better.** On the new nights 129 guests passed the top of a range. The range the app showed at that moment held,
+  with a minute of slack, for 15 of them (12%). For 68 (53%) it ran over again. 25 of the 129 were walk-ins with no page of their own; for
+  phone guests alone it was 12 of 104 (12%). Another 4 had been told a table was free, and it held for 1.
 - **Not measured:** ranges given before two parties had been seated. No guest in the new nights was told one, and the older nights didn't save it.
 
 So the range is much too narrow, and usually too long. This change does not fix that. It makes the page honest when it happens.
@@ -70,6 +71,7 @@ Widening it to fit these nights would only fit it to my own made-up guests. It n
 
 - The range a guest is told is now saved with their party. Before, only its midpoint was.
 - A guest told "a table is free" is late after 5 minutes.
+- A guest told a new range on a second try is late by the new one.
 - The order of the line doesn't change, and nobody is removed. A guest who is passed over gets the same words once they are late, not before.
 - Not marked: guests who joined before this version, the sample line's one-tap visitors, and anyone already called.
 - Not changed: a range given when only one party has been seated still looks like any other range, until the guest passes the top of it.

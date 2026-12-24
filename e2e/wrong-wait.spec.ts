@@ -105,3 +105,20 @@ test("a late guest is told so, keeps their place, and the host sees who is over"
     expect(await screen.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   }
 });
+
+test("answers from the version before this one never mark anyone late", async ({ page, context, request }) => {
+  const { spot, ana } = await fullRoom(request);
+  later(30);
+  const host = await context.newPage();
+  await context.route(/\/api\/r\/[^/]+\/(queue|parties\/[^/]+)$/, async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, body: (await answer.text()).replace(/"overBy":(\d+|null),?/g, "").replace(/,}/g, "}") });
+  });
+  await page.goto(`${BASE}/r/${spot.slug}/status/${ana.id}`);
+  await expect(page.getByText(/^about .* min$/)).toBeVisible();
+  await expect(page.getByText("Longer than we said")).toHaveCount(0);
+  await host.goto(`${BASE}/host/${spot.slug}`);
+  await enterPin(host, spot.pins.host);
+  await expect(host.getByLabel("Parties in line").getByText("Ana", { exact: true })).toBeVisible();
+  await expect(host.getByText(/min over/)).toHaveCount(0);
+});

@@ -101,11 +101,12 @@ export function quoteFor(info: WaitInfo, size: number): WaitRange {
 // Told "a table is free", a guest expects to be called about now. After this many minutes they are late.
 export const TABLE_FREE_MINUTES = 5;
 
-// Whole minutes a party has waited past the top of the range it was told, or null while it hasn't, or once it was called.
-function minutesOver({ status, joinedAt, quotedRange }: Party, now: number): number | null {
+// Whole minutes a party has waited past the top of the range it was told, counted from when it was told.
+// Null while it hasn't, or once it was called.
+function minutesOver({ status, quotedRange }: Party, now: number): number | null {
   if (status !== "waiting" || !quotedRange) return null;
   const top = quotedRange.tableFree ? TABLE_FREE_MINUTES : quotedRange.high;
-  const over = Math.floor((now - new Date(joinedAt).getTime()) / 60_000) - top;
+  const over = Math.floor((now - new Date(quotedRange.at).getTime()) / 60_000) - top;
   return over > 0 ? over : null;
 }
 

@@ -19,7 +19,7 @@ I wrote to Dick Larson, a professor at MIT who studies waiting in line, and he a
 
 He hasn't tested LineLess. But his advice made me look at the mistake a guest would notice first, which is a wait that turns out wrong.
 
-On ten pretend nights with simulated guests, 954 were told a range like "15–20 min". Only 9% were called inside it. Most were called sooner, but 26% waited longer than the range said, usually by about 9 minutes and once by 59. When a table was already free, the page was right 99% of the time.
+On ten pretend nights with simulated guests, 954 were told a range like "15–20 min". Only 9% were called inside it. Most were called sooner, but 26% waited longer than the range said, with a middle overrun of about 9 minutes and a worst of 59. When a table was already free, the page was right 99% of the time.
 
 Before this, a guest who had waited too long just saw a new number, and nothing said the first one was wrong. I tested that new number too, and it held for only 12% of late guests on five new pretend nights. So now the page says the wait is longer than we said, that we can't tell how much longer, and that they still have their place. The host sees who is over and by how many minutes.
 
