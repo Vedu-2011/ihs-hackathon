@@ -26,6 +26,8 @@ type StatusData = {
   position: number | null;
   startPosition: number;
   estimate: WaitRange | null;
+  // Minutes past the top of the range they were told; null while they aren't.
+  overBy: number | null;
   order: PreorderSummary;
   // The table the host called them to, if any.
   table: { id: string; number: number; seats: number } | null;
@@ -116,7 +118,7 @@ export function StatusView({
     setConfirmLeave(false);
     if (result.ok) {
       lastStatus.current = result.data.party.status;
-      setData((d) => (d ? { ...d, party: result.data.party, position: null, estimate: null } : d));
+      setData((d) => (d ? { ...d, party: result.data.party, position: null, estimate: null, overBy: null } : d));
     } else {
       setLeaveError(result.error);
     }
@@ -235,7 +237,10 @@ function WaitingState({
 }) {
   const { t } = useGuestLanguage();
   const alert = useTableAlert(slug, data.party.id, pushKey);
-  const { party, position, startPosition, estimate } = data;
+  const { party, position, startPosition, estimate, overBy } = data;
+  // The range they were told, once they have waited past the top of it.
+  // "!= null" also covers an answer from the version before this one, which has no overBy.
+  const late = overBy != null ? party.quotedRange : undefined;
   // How far the party has moved from where it started toward #1.
   const progress =
     position === null ? 0 : startPosition <= 1 ? 1 : (startPosition - position) / (startPosition - 1);
@@ -254,8 +259,16 @@ function WaitingState({
             #{position ?? "–"}
           </p>
           <p className="mt-2 text-xl font-semibold text-navy">{t.status.afterPosition}</p>
-          {estimate && (
-            <p className="mt-3 font-display text-3xl leading-tight font-extrabold text-navy">{t.waitRange(estimate)}</p>
+          {/* Past the top of their range, a new number would be wrong more often than right (docs/WRONG-WAIT.md), so none is shown. */}
+          {late ? (
+            <>
+              <p className="mt-3 font-display text-3xl leading-tight font-extrabold text-navy">{t.late.title}</p>
+              <p className="mt-2 text-lg text-navy">
+                {t.late.said(late)} {t.late.cantTell} {t.late.place}
+              </p>
+            </>
+          ) : (
+            estimate && <p className="mt-3 font-display text-3xl leading-tight font-extrabold text-navy">{t.waitRange(estimate)}</p>
           )}
         </div>
       </div>

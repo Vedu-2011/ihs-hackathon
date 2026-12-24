@@ -25,6 +25,9 @@ export type Party = {
   // Estimate shown at join time (midpoint of the range), used later to measure accuracy.
   // null for parties created before estimates existed.
   quotedMinutes: number | null;
+  // The range itself, as the guest was told it. Missing on parties from before Dec 24, 2026 and on the
+  // demo's made-up and one-tap guests: those are never marked as waiting longer than they were told.
+  quotedRange?: { low: number; high: number; tableFree?: true; at: string };
   preorder: PreorderItem[];
   // When the guest last sent or changed their pre-order; null if they never ordered.
   // Missing on parties created before pre-orders existed.

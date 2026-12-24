@@ -30,6 +30,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/r/[slug]/pa
       position: entry?.position ?? null,
       startPosition: startPositionOf(party, parties),
       estimate: entry?.estimate ?? null,
+      overBy: entry?.overBy ?? null,
       order: describePreorder(party.preorder, restaurant.menu),
       table: table && { id: table.id, number: table.number, seats: table.seats },
       food: {

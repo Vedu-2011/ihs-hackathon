@@ -98,7 +98,19 @@ export function quoteFor(info: WaitInfo, size: number): WaitRange {
   return quote(info.partiesInLine + 1, size, info.turnIntervalMinutes, bestSpot(info.spots, size));
 }
 
-export type LineEntry = Party & { position: number; estimate: WaitRange };
+// Told "a table is free", a guest expects to be called about now. After this many minutes they are late.
+export const TABLE_FREE_MINUTES = 5;
+
+// Whole minutes a party has waited past the top of the range it was told, counted from when it was told.
+// Null while it hasn't, or once it was called.
+function minutesOver({ status, quotedRange }: Party, now: number): number | null {
+  if (status !== "waiting" || !quotedRange) return null;
+  const top = quotedRange.tableFree ? TABLE_FREE_MINUTES : quotedRange.high;
+  const over = Math.floor((now - new Date(quotedRange.at).getTime()) / 60_000) - top;
+  return over > 0 ? over : null;
+}
+
+export type LineEntry = Party & { position: number; estimate: WaitRange; overBy: number | null };
 
 // Everyone in line with their position and current estimate.
 export function lineWithEstimates(parties: Party[], tables: TableDef[], states: TableStates, now: number): LineEntry[] {
@@ -107,5 +119,6 @@ export function lineWithEstimates(parties: Party[], tables: TableDef[], states: 
     ...party,
     position: index + 1,
     estimate: quote(index + 1, party.size, turn, taken.get(party.id)),
+    overBy: minutesOver(party, now),
   }));
 }
