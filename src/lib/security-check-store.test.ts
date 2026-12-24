@@ -280,6 +280,20 @@ describe("the server dies between two saves", () => {
     expect((await (await r.call("POST join", other.slug, { body })).json()).party.id).not.toBe(party.id);
   });
 
+  it("a lost answer, then somebody else's name with the same try: both are in line, also when the first is already seated", async () => {
+    const spot = await r.open();
+    const add = async (name: string, size: number, tryId: string) =>
+      (await (await r.call("POST walk-ins", spot.slug, { pin: spot.pins.host, body: { name, size, tryId } })).json()).party as { id: string; name: string };
+    const sam = await add("Sam", 2, "a".repeat(32));
+    expect((await add("Lee", 4, "a".repeat(32))).name).toBe("Lee");
+    expect((await hostView(spot)).parties.map((p) => [p.name, p.size])).toEqual([["Sam", 2], ["Lee", 4]]);
+    await r.call("POST seat", spot.slug, { pin: spot.pins.host, id: sam.id, body: { tableId: "T1" } });
+    expect((await add("Kim", 3, "a".repeat(32))).name).toBe("Kim");
+    expect((await hostView(spot)).parties.map((p) => p.name)).toEqual(["Lee", "Kim"]);
+    // Only capitals or spaces differ: still the same party.
+    expect((await add(" kim ", 3, "a".repeat(32))).id).toBe((await add("Kim", 3, "a".repeat(32))).id);
+  });
+
   it("during a join: the guest gets no spot and isn't in line, and joining again works once", async () => {
     const spot = await r.open();
     vi.spyOn(console, "error").mockImplementation(() => {});

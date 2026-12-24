@@ -21,6 +21,7 @@ export async function loadRoutes() {
     reset: import("@/app/api/r/[slug]/reset/route"),
     wait: import("@/app/api/r/[slug]/wait/route"),
     join: import("@/app/api/r/[slug]/parties/route"),
+    "walk-ins": import("@/app/api/r/[slug]/walk-ins/route"),
     party: import("@/app/api/r/[slug]/parties/[id]/route"),
     notify: import("@/app/api/r/[slug]/parties/[id]/notify/route"),
     seat: import("@/app/api/r/[slug]/parties/[id]/seat/route"),

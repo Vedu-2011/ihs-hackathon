@@ -85,6 +85,68 @@ test("a walk-in whose answer is lost is added once, and the next walk-in is a ne
   expect((await inLine(request, spot)).map((p) => p.name)).toEqual(["Bo", "Cy"]);
 });
 
+test("a walk-in whose answer is lost, then another party in the same box: both are in line", async ({ page, request }) => {
+  const spot = await open(request, "Lost Then Next");
+  await hostScreen(page, spot);
+  await loseAnswers(page, "**/walk-ins");
+  const add = async (name: string) => {
+    await page.getByLabel("Name", { exact: true }).fill(name);
+    await page.getByRole("button", { name: "Add to the line" }).click();
+  };
+  await page.getByRole("button", { name: "Add walk-in" }).click();
+  await add("Sam");
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+  await add("Lee");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect((await inLine(request, spot)).map((p) => p.name)).toEqual(["Sam", "Lee"]);
+});
+
+test("a walk-in whose answer is lost, then Cancel and the same party again: added once", async ({ page, request }) => {
+  const spot = await open(request, "Lost Then Cancel");
+  await hostScreen(page, spot);
+  await loseAnswers(page, "**/walk-ins");
+  await page.getByRole("button", { name: "Add walk-in" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Sam");
+  await page.getByRole("button", { name: "Add to the line" }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Add walk-in" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Sam");
+  await page.getByRole("button", { name: "Add to the line" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect(await inLine(request, spot)).toHaveLength(1);
+});
+
+test("the join page open in two tabs gives one phone one place", async ({ page, request }) => {
+  const spot = await open(request, "Two Tabs");
+  const second = await page.context().newPage();
+  await second.goto(`/r/${spot.slug}/join`);
+  await expect(second.getByText(/ahead|first in line/i).first()).toBeVisible();
+  await joinLine(page, spot.slug, "Ana", 2);
+  await second.getByLabel("Your name").fill("Ana");
+  await second.getByRole("button", { name: "Join the line" }).click();
+  await expect(second.getByRole("heading", { name: "You're already in line" })).toBeVisible();
+  expect(await inLine(request, spot)).toHaveLength(1);
+});
+
+test("a slow second look at the old spot never undoes 'Join as a different party'", async ({ page, request }) => {
+  const spot = await open(request, "Slow Look");
+  await joinLine(page, spot.slug, "Ana", 2);
+  // The first look is answered after 2 seconds. A second look, if the page sends one, after 5.
+  let looks = 0;
+  await page.route("**/parties/*", async (route) => {
+    const wait = ++looks === 1 ? 2000 : 5000;
+    const answer = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    await route.fulfill({ response: answer }).catch(() => {});
+  });
+  await page.goto(`/r/${spot.slug}/join`);
+  await page.getByRole("button", { name: "Join as a different party" }).click({ timeout: 15_000 });
+  await page.getByLabel("Your name").fill("Bo");
+  await page.waitForTimeout(6000);
+  await expect(page.getByLabel("Your name")).toHaveValue("Bo");
+});
+
 test("a guest already in line is not offered a second place when their spot can't be loaded", async ({ page, request }) => {
   const spot = await open(request, "Lost Lookup");
   await joinLine(page, spot.slug, "Ana", 2);
@@ -215,6 +277,11 @@ test("every screen fits a phone 320 wide", async ({ page, request }) => {
   await look("host");
   await page.getByRole("button", { name: "Add walk-in" }).click();
   await look("host walk-in");
+  // On a phone 568 tall, too: the whole box can be reached.
+  await page.setViewportSize({ width: 320, height: 568 });
+  const title = await page.getByRole("dialog").boundingBox();
+  if (!title || title.y < 0) bad["host walk-in, 568 tall"] = [`starts above the screen: ${title?.y}`];
+  await page.setViewportSize({ width: 320, height: 640 });
   await page.keyboard.press("Escape");
   await page.getByLabel("Parties in line").getByRole("button", { name: "Seated" }).last().click();
   await look("host which table");
@@ -227,5 +294,7 @@ test("every screen fits a phone 320 wide", async ({ page, request }) => {
   await look("insights demo pin");
   await enterPin(page, "359148");
   await look("insights demo");
+  const hours = await page.locator("*", { hasText: /^(9|11|1|3|5|7)[ap]$/ }).evaluateAll((els) => els.map((el) => el.getClientRects().length && el.getBoundingClientRect().height));
+  if (hours.length && Math.max(...hours) > 1.5 * Math.min(...hours.filter((h) => h > 0))) bad["insights hours"] = ["an hour label breaks onto two lines"];
   expect(bad).toEqual({});
 });
