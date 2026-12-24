@@ -110,7 +110,7 @@ export function SignedInAs({ role, onSwitch }: { role: Role; onSwitch: () => voi
 
 function Frame({ restaurantName, area, children }: { restaurantName: string; area: string; children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10">
+    <main id="content" tabIndex={-1} className="outline-none mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10">
       <p className="font-semibold text-ink">
         {area} at {restaurantName}
       </p>
@@ -182,7 +182,7 @@ function PinScreen({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="000000"
-          className="h-16 rounded-lg bg-sand-deep px-4 text-left font-display text-3xl font-bold tracking-[0.2em] tabular-nums text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground/50 focus-visible:ring-3 focus-visible:ring-ring"
+          className="h-16 rounded-lg bg-sand-deep inset-shadow-[0_-2px_0_0_var(--muted-ink)] px-4 text-left font-display text-3xl font-bold tracking-[0.2em] tabular-nums text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground/50 focus-visible:ring-3 focus-visible:ring-ring"
         />
         {error && (
           <p role="alert" className="rounded-lg bg-alert-tint px-3 py-2 text-sm text-alert">

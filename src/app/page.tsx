@@ -16,7 +16,7 @@ const textLink = "font-semibold underline underline-offset-4";
 
 export default function Home() {
   return (
-    <main className="flex flex-1 flex-col overflow-x-clip">
+    <main id="content" tabIndex={-1} className="flex flex-1 flex-col overflow-x-clip outline-none">
       {/* First screen: the name, one line, one thing to do, and the room. Everything else is below. */}
       <section className="h-svh min-h-[40rem] overflow-hidden">
         <div className="mx-auto flex w-full max-w-[90rem] flex-col px-5 pt-4 sm:px-10 lg:pt-6">
@@ -45,7 +45,7 @@ export default function Home() {
           <div className="flex max-w-xl flex-col gap-5 self-center md:pb-24">
             <h2 className="text-4xl leading-[1.02] font-extrabold text-surface lg:text-6xl">Your place in line, on your own phone.</h2>
             <p className="text-lg leading-relaxed">
-              Scan the code at the door and type a name. The page shows your number and an honest wait, worked out from
+              Scan the code at the door and type a name. The page shows your number and your wait, worked out from
               the free tables and how fast guests are being seated tonight. Order a drink while you wait, in English or Spanish.
             </p>
             <p className="text-lg leading-relaxed">Turn on the alert and it can reach you with the page closed. No app to download.</p>

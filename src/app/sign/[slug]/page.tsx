@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "QR sign" };
 // A one-page sign for the front door: the restaurant's name and a big QR code to its line.
 export default function SignPage({ params }: PageProps<"/sign/[slug]">) {
   return (
-    <main className="flex flex-1 flex-col items-center bg-sand px-4 py-6 print:bg-white print:p-0">
+    <main id="content" tabIndex={-1} className="outline-none flex flex-1 flex-col items-center bg-sand px-4 py-6 print:bg-white print:p-0">
       <Suspense fallback={<div className="h-[80vh] w-full max-w-[8.5in] rounded-2xl bg-foam motion-safe:animate-pulse" />}>
         {params.then(({ slug }) => <SignContent slug={slug} />)}
       </Suspense>

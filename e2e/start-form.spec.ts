@@ -49,3 +49,37 @@ for (const [locale, tooLong, badSpend] of [
     await context.close();
   });
 }
+
+test("/start ties each problem to its box and puts the cursor there", async ({ page }) => {
+  await page.goto("/start");
+  const name = page.getByLabel("Restaurant name");
+  const spend = page.getByLabel("Spend per guest");
+  const next = page.getByRole("button", { name: "Next" });
+
+  await next.click();
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(name).toHaveAccessibleDescription("Please enter your restaurant's name.");
+  await expect(spend).toHaveAttribute("aria-invalid", "false");
+
+  await name.fill("Copper Kettle");
+  await spend.fill("0");
+  await next.click();
+  await expect(spend).toBeFocused();
+  await expect(spend).toHaveAccessibleDescription("Average spend per guest should be between $1 and $500.");
+  await expect(name).toHaveAttribute("aria-invalid", "false");
+});
+
+for (const path of ["/", "/start", "/r/demo/join", "/host/demo", "/sign/demo"]) {
+  test(`the first Tab on ${path} offers a way past the top of the page`, async ({ page }) => {
+    await page.goto(path);
+    const target = page.locator("#content");
+    await expect(target).toHaveCount(1);
+    const skip = page.getByRole("link", { name: "Skip to the page" });
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await skip.focus();
+    await expect(skip).toBeInViewport();
+    await page.keyboard.press("Enter");
+    await expect(target).toBeFocused();
+  });
+}

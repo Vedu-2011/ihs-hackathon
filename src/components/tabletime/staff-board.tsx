@@ -106,7 +106,7 @@ function Board({
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6">
+      <div id="content" tabIndex={-1} className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 outline-none sm:px-6">
         {error && (
           <p role="alert" className="mb-4 rounded-lg bg-alert-tint px-3 py-2 text-sm text-alert">
             {error}

@@ -35,7 +35,7 @@ export function GuestScreen({
           <p className="mx-auto max-w-md px-4 py-2 text-sm text-navy">{note}</p>
         </div>
       )}
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-8 pb-10">{children}</div>
+      <div id="content" tabIndex={-1} className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-8 pb-10 outline-none">{children}</div>
     </main>
   );
 }

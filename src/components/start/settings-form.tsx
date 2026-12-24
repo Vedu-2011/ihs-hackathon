@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { LoadingBlocks } from "@/components/tabletime/guest-screen";
 import { pinHeaders } from "@/components/tabletime/host-gate";
 import { apiRequest, type ApiResult } from "@/lib/client-api";
-import { checkMenu, checkName, checkSpend, checkTables, typedSpend, type MenuDraft, type TableCount } from "@/lib/restaurant-input";
+import { checkMenu, checkTables, typedSpend, type MenuDraft, type TableCount } from "@/lib/restaurant-input";
 import { formError, ownerLanguage, type FormError } from "@/lib/i18n/start-text";
 import { cn } from "@/lib/utils";
+import { FieldError, fieldProblem, type Field } from "./field-error";
 import { MenuEditor, inputClass, newMenuRow, rowsToMenu, type MenuRow } from "./menu-editor";
 import { TableCountEditor, countsToRecord, recordToCounts } from "./table-count-editor";
 import { zoneOptions } from "./time-zones";
@@ -48,7 +49,15 @@ export function SettingsForm({
   const [form, setForm] = useState<Form | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setFormError] = useState<FormError | null>(null);
-  const setError = (text: string | null) => setFormError(text === null ? null : formError(text, ownerLanguage()));
+  // The box the problem is about, so it can say so and take the cursor. Null = the whole form.
+  const [badField, setBadField] = useState<Field | null>(null);
+  const nameBox = useRef<HTMLInputElement>(null);
+  const spendBox = useRef<HTMLInputElement>(null);
+  const setError = (text: string | null, field: Field | null = null) => {
+    setFormError(text === null ? null : formError(text, ownerLanguage()));
+    setBadField(field);
+    if (field) (field === "name" ? nameBox : spendBox).current?.focus();
+  };
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -100,7 +109,9 @@ export function SettingsForm({
     if (!form) return;
     const menu = rowsToMenu(form.menu);
     const tables = recordToCounts(form.tables);
-    const problem = [checkName(form.name), checkSpend(typedSpend(form.spend)), checkTables(tables), checkMenu(menu)].find((c) => !c.ok);
+    const typed = fieldProblem(form.name, form.spend);
+    if (typed) return setError(typed.error, typed.field);
+    const problem = [checkTables(tables), checkMenu(menu)].find((c) => !c.ok);
     if (problem && !problem.ok) return setError(problem.error);
 
     setSaving(true);
@@ -143,20 +154,27 @@ export function SettingsForm({
           <label className="flex flex-col gap-2">
             <span className="font-semibold text-navy">Restaurant name</span>
             <input
+              ref={nameBox}
               value={form.name}
               onChange={(e) => change({ name: e.target.value })}
+              aria-invalid={badField === "name"}
+              aria-describedby={badField === "name" ? "name-error" : undefined}
               className={cn(inputClass, "h-13 rounded-lg bg-foam px-4")}
             />
           </label>
+          {badField === "name" && error && <FieldError id="name-error" error={error} />}
           <div className="grid grid-cols-[8rem_1fr] gap-3">
             <label className="flex flex-col gap-2">
               <span className="font-semibold text-navy">Spend per guest</span>
               <span className="relative">
                 <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-navy">$</span>
                 <input
+                  ref={spendBox}
                   inputMode="decimal"
                   value={form.spend}
                   onChange={(e) => change({ spend: e.target.value })}
+                  aria-invalid={badField === "spend"}
+                  aria-describedby={badField === "spend" ? "spend-error" : undefined}
                   className={cn(inputClass, "h-13 w-full rounded-lg bg-foam pl-8")}
                 />
               </span>
@@ -170,6 +188,7 @@ export function SettingsForm({
               </select>
             </label>
           </div>
+          {badField === "spend" && error && <FieldError id="spend-error" error={error} />}
         </section>
 
         <section className="flex flex-col gap-4">
@@ -191,9 +210,7 @@ export function SettingsForm({
         </section>
       </fieldset>
 
-      {error && (
-        <p role="alert" lang={error.lang} className="rounded-lg bg-alert-tint px-4 py-3 text-sm font-medium text-alert">{error.text}</p>
-      )}
+      {error && !badField && <FieldError error={error} />}
       {saved && (
         <p role="status" className="rounded-lg bg-sea-tint px-4 py-3 text-sm font-medium text-navy">Saved.</p>
       )}

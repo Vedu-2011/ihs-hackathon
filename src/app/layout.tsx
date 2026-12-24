@@ -35,7 +35,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${hanken.variable} ${bricolage.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {/* Only shows for someone using the keyboard. Every page marks where its own part starts with id="content". */}
+        <a
+          href="#content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-navy focus:px-4 focus:py-3 focus:font-semibold focus:text-surface focus:outline-3 focus:outline-offset-2 focus:outline-ring print:hidden"
+        >
+          Skip to the page
+        </a>
+        {children}
+      </body>
     </html>
   );
 }

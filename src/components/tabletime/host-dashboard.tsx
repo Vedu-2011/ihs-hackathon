@@ -367,7 +367,7 @@ function Dashboard({
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8 2xl:max-w-[1600px]">
+      <div id="content" tabIndex={-1} className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 outline-none sm:px-6 lg:py-8 2xl:max-w-[1600px]">
         {loadError && (
           <p role="alert" className="rounded-xl bg-alert-tint px-3 py-2 text-sm text-alert">
             {loadError} Retrying automatically…

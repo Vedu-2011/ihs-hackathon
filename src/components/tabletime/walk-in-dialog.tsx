@@ -81,7 +81,7 @@ export function WalkInDialog({
             autoComplete="off"
             autoFocus
             placeholder="e.g. Jordan"
-            className="h-12 rounded-lg bg-foam px-4 text-base text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
+            className="h-12 rounded-lg bg-foam inset-shadow-[0_-2px_0_0_var(--muted-ink)] px-4 text-base text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
           />
         </div>
 
