@@ -21,7 +21,7 @@ const wrap = "mx-auto w-full max-w-[77.5rem] px-5";
 const grid = "grid gap-x-6 lg:grid-cols-12";
 const band = "py-20 lg:py-32";
 const h2 = "text-[2.375rem] leading-none font-extrabold tracking-[-0.04em] text-balance lg:text-[3.75rem]";
-const limit = "font-display text-[4rem] leading-none font-extrabold tracking-[-0.05em] text-surface lg:text-[6rem]";
+const limit = "font-display text-[4rem] leading-none font-extrabold tracking-[-0.05em] text-surface lg:text-[9rem]";
 const h3 = "text-2xl leading-[1.1] font-extrabold lg:text-[1.75rem]";
 const body = "text-lg leading-normal lg:text-xl lg:leading-normal";
 const textLink = "font-semibold underline decoration-2 underline-offset-[5px] transition-colors hover:text-coral-deep active:opacity-70";
@@ -123,13 +123,13 @@ export default function Home() {
             Phone in Spanish? <span className="block text-coral-deep">Now the line is too.</span>
           </h2>
           <p className="lg:col-span-5 lg:col-start-8">
-            The page follows your phone. Also new since November: the room map, and a line for any restaurant.{" "}
+            The page follows your phone.{" "}
             <Link href="/then-and-now" className={cn(textLink, "whitespace-nowrap text-navy")}>
-              See every change
+              See every change since November
             </Link>
           </p>
         </div>
-        <div className="relative mt-10 h-[35.75rem] overflow-hidden rounded-3xl bg-[linear-gradient(200deg,#7fcabb,#cfeae3_75%)] text-navy sm:h-[40rem] lg:mt-14 lg:h-[44rem] lg:rounded-[2.25rem]">
+        <div className="relative mt-10 h-[35.75rem] overflow-hidden rounded-3xl bg-[linear-gradient(200deg,#7fcabb,#cfeae3_75%)] text-navy sm:h-[40rem] lg:mt-14 lg:h-[36.5rem] lg:rounded-[2.25rem]">
           <div className="absolute inset-x-5 top-6 flex justify-between lg:inset-x-12 lg:top-1/2 lg:-translate-y-1/2">
             <p>
               <b className={cn(h3, "block font-display")}>November</b> English only
@@ -143,7 +143,7 @@ export default function Home() {
             <Shot
               src={spanishNovember}
               alt="November: the join page in English, on a phone set to Spanish"
-              className="w-[15.5rem] shrink-0 sm:mt-12 sm:-mr-14 sm:w-72 lg:mt-20 lg:-mr-8 lg:w-80"
+              className="w-[15.5rem] shrink-0 sm:mt-12 sm:-mr-14 sm:w-72 lg:mt-24 lg:-mr-8 lg:w-80"
             />
             <Shot src={spanishNow} alt="Now: the same join page in Spanish" className="relative mt-[6.25rem] w-[17.5rem] shrink-0 sm:mt-0 sm:w-88 lg:w-[25.5rem]" />
           </div>
@@ -151,14 +151,14 @@ export default function Home() {
       </section>
 
       {/* 5. What it can't do yet: two halves, each a number, a picture, then words. */}
-      <section className="bg-sea-darker text-sea-tint">
+      <section className="bg-sea-darker bg-[image:radial-gradient(60%_90%_at_95%_0%,#1f8a74,transparent)] text-sea-tint">
         <div className={cn(wrap, band)}>
           <h2 className={cn(h2, "text-surface")}>No real restaurant has used it yet.</h2>
           <div className={cn(grid, "mt-12 gap-y-14 lg:mt-16")}>
             <div className="lg:col-span-6">
-              <div className="flex h-18 items-center gap-6 lg:h-24 lg:gap-8">
+              <div className="flex h-18 items-center gap-6 lg:h-32">
                 <p className={limit}>24%</p>
-                <div aria-hidden className="grid flex-1 grid-cols-9 gap-x-1.5 gap-y-1.5 lg:grid-cols-[repeat(13,1fr)] lg:gap-x-2 lg:gap-y-3">
+                <div aria-hidden className="grid flex-1 grid-cols-9 gap-x-1.5 gap-y-1.5 lg:gap-x-2 lg:gap-y-2.5">
                   {Array.from({ length: 25 }, (_, i) => (
                     <Guest key={i} className={i < 6 ? "fill-coral [&>circle]:fill-surface" : "fill-surface/25 [&>circle]:fill-surface/25"} />
                   ))}
@@ -170,17 +170,17 @@ export default function Home() {
               </p>
             </div>
             <div className="lg:col-span-5 lg:col-start-8">
-              <div className="flex h-18 items-center gap-6 lg:h-24 lg:gap-8">
+              <div className="flex h-18 items-center gap-6 lg:h-32 lg:gap-8">
                 <p className={limit}>0</p>
                 <p
                   lang="es"
-                  className="relative rounded-2xl bg-surface px-5 py-4 leading-tight font-semibold text-navy before:absolute before:top-1/2 before:-left-2 before:size-5 before:-translate-y-1/2 before:rotate-45 before:rounded-sm before:bg-surface lg:px-7 lg:py-5"
+                  className="relative rounded-2xl bg-surface px-5 py-4 leading-tight font-semibold lg:text-[1.75rem] text-navy before:absolute before:top-1/2 before:-left-2 before:size-5 before:-translate-y-1/2 before:rotate-45 before:rounded-sm before:bg-surface lg:px-7 lg:py-5"
                 >
                   ¿Cuántas personas son?
                 </p>
               </div>
               <p className="mt-5">
-                <b className="font-semibold text-surface">Spanish speakers have checked the Spanish.</b> A&nbsp;machine translated it.
+                <b className="font-semibold text-surface">No Spanish speaker has checked the Spanish yet.</b> A&nbsp;machine translated it.
               </p>
             </div>
           </div>
@@ -199,7 +199,7 @@ export default function Home() {
           </div>
           {/* The sign, taped to a glass door. */}
           <div className="relative rounded-t-3xl bg-sea-darker p-4 pb-0 shadow-[0_0_70px_-10px_rgb(109_31_12/0.7)] lg:col-span-5 lg:col-start-8 lg:p-6 lg:pb-0">
-            <div className="relative rounded-t-xl bg-[linear-gradient(115deg,#cfeae3_28%,#e9f7f3_28%_44%,#cfeae3_44%_52%,#e9f7f3_52%_58%,#bfe3da_58%)] pt-12 pr-4 pb-14 pl-8 lg:px-16 lg:pt-14 lg:pb-12">
+            <div className="relative rounded-t-xl bg-[linear-gradient(115deg,#cfeae3_28%,#e9f7f3_28%_44%,#cfeae3_44%_52%,#e9f7f3_52%_58%,#bfe3da_58%)] pt-12 pr-4 pb-9 pl-8 lg:px-16 lg:pt-14 lg:pb-12">
               <span className="absolute top-1/2 left-3 h-32 w-3 -translate-y-1/2 rounded-md bg-navy shadow-[3px_5px_6px_rgb(10_30_51/0.3)] lg:left-5 lg:h-48 lg:w-4" />
               <div className="relative rounded-lg bg-surface p-3 pt-5 pb-4 text-center text-ink shadow-[0_18px_30px_-12px_rgb(10_30_51/0.5)] lg:p-7">
                 <span className="absolute -top-3 left-1/2 h-7 w-20 -translate-x-1/2 -rotate-2 bg-coral" />

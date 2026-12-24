@@ -48,9 +48,9 @@ export function ExtraSpots({ className }: { className?: string }) {
       </div>
       <p className="self-end font-display text-[10rem] leading-[0.74] font-extrabold text-sea-deep lg:text-[17rem]">0</p>
       <p>
-        <b className="font-semibold">31</b> extra spots before the fix
+        <b className="font-semibold">31</b> extra spots before
       </p>
-      <p>now</p>
+      <p className="text-center">now</p>
     </div>
   );
 }
