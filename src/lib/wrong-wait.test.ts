@@ -7,8 +7,8 @@ import type { Party } from "./party";
 
 const EVENING = Date.parse("2026-12-24T18:00:00-08:00");
 const later = (minutes: number) => vi.setSystemTime(Date.now() + minutes * 60_000);
-type Entry = Party & { position: number; estimate: WaitRange };
-type Phone = { party: Party; position: number | null; estimate: WaitRange | null };
+type Entry = Party & { position: number; estimate: WaitRange; overBy: number | null };
+type Phone = { party: Party; position: number | null; estimate: WaitRange | null; overBy: number | null };
 
 let routes: Awaited<ReturnType<typeof loadRoutes>>;
 beforeAll(async () => {
@@ -40,46 +40,88 @@ async function fullRoom() {
   }
   return { spot, ana: await routes.join(spot.slug, "Ana") };
 }
-const show = (name: string, seen: unknown) => console.info(`SEEN ${name}: ${JSON.stringify(seen)}`);
 
-it("1. still waiting past the high end", async () => {
+it("a guest past the top of their range is marked late, on their phone and for the host", async () => {
   const { spot, ana } = await fullRoom();
   const first = await phone(spot, ana);
-  later(first.estimate!.high + 10);
-  const after = await phone(spot, ana);
-  show("late guest", { first: told(first), after: told(after), position: after.position, answer: Object.keys(after), host: (await line(spot))[0] });
+  expect(told(first)).toBe("about 15–20 min");
+  expect(first.overBy).toBeNull();
+  later(20);
+  expect((await phone(spot, ana)).overBy).toBeNull(); // the top itself is still inside
+  later(10);
+  const late = await phone(spot, ana);
+  expect(late.overBy).toBe(10);
+  expect(late.party.quotedRange).toEqual({ low: 15, high: 20 });
+  expect((await line(spot)).map((p) => [p.name, p.position, p.overBy])).toEqual([["Ana", 1, 10]]);
 });
 
-it("2. a table frees up much sooner", async () => {
+it("being late never moves or drops anyone, and only the late one is marked", async () => {
   const { spot, ana } = await fullRoom();
-  const first = await phone(spot, ana);
+  later(15);
+  await routes.join(spot.slug, "Bo");
+  const before = (await line(spot)).map((p) => p.id);
+  later(8);
+  const after = await line(spot);
+  expect(after.map((p) => p.id)).toEqual(before);
+  expect(after.map((p) => [p.name, p.overBy])).toEqual([["Ana", 3], ["Bo", null]]);
+  expect((await phone(spot, ana)).position).toBe(1);
+});
+
+it("a sooner table is not late: the wait drops, then the guest is called", async () => {
+  const { spot, ana } = await fullRoom();
   later(4);
   await table(spot, "T1", "guests-left");
-  const dirty = await phone(spot, ana);
+  expect(told(await phone(spot, ana))).toBe("about 8–10 min");
   await table(spot, "T1", "clean");
-  const free = await phone(spot, ana);
+  expect(told(await phone(spot, ana))).toBe("A table is free now");
   await host(spot, "notify", ana, "T1");
-  show("sooner", { first: told(first), dirty: told(dirty), free: told(free), called: (await phone(spot, ana)).party.status });
+  later(60);
+  const called = await phone(spot, ana);
+  expect([called.party.status, called.overBy]).toEqual(["notified", null]); // called: no longer waiting for a table
 });
 
-it("3. the host seats someone from behind", async () => {
+it("a guest passed over keeps their place", async () => {
   const { spot, ana } = await fullRoom();
   const bo = await routes.join(spot.slug, "Bo");
-  const before = await phone(spot, ana);
   await table(spot, "T1", "guests-left");
   await table(spot, "T1", "clean");
-  const free = await phone(spot, ana);
   await host(spot, "seat", bo, "T1");
-  const after = await phone(spot, ana);
-  show("passed over", { before: [before.position, told(before)], free: told(free), after: [after.position, told(after)], host: (await line(spot)).map((p) => [p.name, p.position]) });
+  expect((await phone(spot, ana)).position).toBe(1);
+  expect((await line(spot)).map((p) => [p.name, p.position])).toEqual([["Ana", 1]]);
 });
 
-it("4. too few seatings to know", async () => {
-  const spot = await routes.open([{ seats: 4, count: 1 }]);
-  // The host doesn't use the map, so no table can be promised, and only one party was ever seated.
-  await host(spot, "seat", await routes.join(spot.slug, "First"));
+it("told a table is free, and still waiting after 5 minutes: late", async () => {
+  const spot = await routes.open([{ seats: 4, count: 3 }]);
   const ana = await routes.join(spot.slug, "Ana");
-  const first = await phone(spot, ana);
-  later(20);
-  show("too few", { first: told(first), after: told(await phone(spot, ana)) });
+  expect(told(await phone(spot, ana))).toBe("A table is free now");
+  later(5);
+  expect((await phone(spot, ana)).overBy).toBeNull();
+  later(2);
+  expect((await phone(spot, ana)).overBy).toBe(2);
+});
+
+it("a walk-in is marked for the host too", async () => {
+  const { spot } = await fullRoom();
+  expect((await routes.call("POST walk-ins", spot.slug, { pin: spot.pins.host, body: { name: "Bo", size: 2 } })).status).toBe(201);
+  later(120);
+  const bo = (await line(spot)).find((p) => p.name === "Bo")!;
+  expect(bo.overBy).toBe(120 - bo.quotedRange!.high);
+});
+
+it("asking again with another party size keeps the range for the new size", async () => {
+  const { spot } = await fullRoom();
+  const tryId = "a".repeat(32);
+  const ask = async (size: number): Promise<Party> => (await (await routes.call("POST join", spot.slug, { body: { name: "Cy", size, tryId } })).json()).party;
+  const [two, four] = [await ask(2), await ask(4)];
+  expect(four.id).toBe(two.id);
+  expect(four.quotedRange).not.toEqual(two.quotedRange);
+  expect(four.quotedMinutes).toBe(Math.round((four.quotedRange!.low + four.quotedRange!.high) / 2));
+});
+
+it("a party saved before the range was kept is never called late", async () => {
+  const { spot } = await fullRoom();
+  const { createParty } = await import("./store");
+  const old = await createParty(spot.slug, "Old", 2, 6);
+  later(90);
+  expect((await phone(spot, old)).overBy).toBeNull();
 });
