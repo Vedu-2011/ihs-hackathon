@@ -53,8 +53,8 @@ export default function ThenAndNow() {
       </section>
 
       <Change
-        title="The same four guests"
-        body="In November the host read a strip of tables and a list. Now the host sees the room, and drags a party onto a free table."
+        title="A strip of tables, now the whole room"
+        body="The same four guests are waiting in both. In November the host read down a list. Now the host drags a party onto a free table."
         link={{ href: "/host/demo", label: "Open the demo host stand" }}
         wide
       >
@@ -116,7 +116,7 @@ function Change({
     <section className={cn(wide && "bg-sand-deep")}>
       <div className={cn(row, "py-14 lg:py-24", wide && "lg:grid-cols-1 lg:gap-12")}>
         <div className="flex max-w-2xl flex-col items-start gap-3">
-          <h2 className="text-4xl leading-[1.02] font-extrabold lg:text-6xl">{title}</h2>
+          <h2 className="text-4xl leading-[1.02] font-extrabold text-balance lg:text-6xl">{title}</h2>
           <p className="text-lg leading-relaxed">{body}</p>
           <Link href={link.href} className={cn(textLink, "py-2 text-lg text-navy")}>
             {link.label}

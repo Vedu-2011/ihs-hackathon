@@ -369,7 +369,7 @@ function ReadyScreen({
       // Deep sea-foam (not the bright #2BB39A) so the white text passes AA.
       className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-sea-deep px-6 pt-2.5 pb-8 text-center text-surface"
     >
-      <div className="mx-auto flex w-full max-w-md shrink-0 justify-end">
+      <div className="flex w-full shrink-0 justify-end">
         <LanguageSwitch />
       </div>
       <div
@@ -390,7 +390,7 @@ function ReadyScreen({
           </h1>
         </div>
         {table && (
-          <p className="rounded-xl bg-surface px-7 py-3 font-display text-5xl font-extrabold text-sea-darker">
+          <p className="relative rounded-xl bg-surface px-7 py-3 font-display text-5xl font-extrabold text-sea-darker">
             {t.ready.table(table.number)}
           </p>
         )}

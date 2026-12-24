@@ -165,6 +165,10 @@
   * {
     @apply border-border outline-ring/50;
   }
+  p {
+    /* No single word alone on the last line. */
+    text-wrap: pretty;
+  }
   body {
     /* A guest's name can be 30 wide letters with no space. Break it instead of widening the page. */
     overflow-wrap: break-word;

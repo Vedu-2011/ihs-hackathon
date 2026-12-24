@@ -66,6 +66,11 @@ const SPARE_TABLES = 2;
 const MAX_SPARE_TABLES = 5;
 // A visitor who called themselves and wandered off keeps their table this long, then it can be given away.
 const HOLD_MS = 10 * 60_000;
+// When every table is promised, whoever has looked at "Your table is ready!" this long gives theirs up.
+const SEEN_MS = 60_000;
+// Past this many visitors in line, the ones who tried it a while ago make room, so a new one isn't #18.
+const CROWD = 6;
+const TRIED_MS = 10 * MINUTE;
 
 export type SampleJoin = { ok: true; party: Party; created: boolean } | { ok: false; reason: "too_many" };
 
@@ -115,6 +120,32 @@ export async function keepSampleTables(restaurant: Restaurant): Promise<void> {
 }
 
 const at = (iso: string | null | undefined) => (iso ? new Date(iso).getTime() : 0);
+
+// Visitors who called themselves and have had time to see it, longest ago first.
+const seenIt = (parties: Party[]) =>
+  parties
+    .filter((p) => p.sample && !addedByApp(p) && p.status === "notified" && Date.now() - at(p.notifiedAt) > SEEN_MS)
+    .sort((a, b) => at(a.notifiedAt) - at(b.notifiedAt));
+
+// Their visit ends the way it would have: seated. Their table goes to the next visitor.
+async function finishVisit(restaurant: Restaurant, visitor: Party): Promise<void> {
+  const tableId = visitor.tableId ?? undefined;
+  const done = await updatePartyStatus(restaurant.slug, visitor.id, { status: "seated", tableId }, "notified");
+  if (done.ok && tableId) await updateTable(restaurant, tableId, { kind: "release", partyId: visitor.id });
+}
+
+async function thinCrowd(restaurant: Restaurant): Promise<void> {
+  const parties = await listParties(restaurant.slug);
+  const visitors = activeInOrder(parties).filter((p) => p.sample && !addedByApp(p));
+  const extra = visitors.length - CROWD;
+  if (extra <= 0) return;
+  const seen = seenIt(visitors).slice(0, extra);
+  for (const p of seen) await finishVisit(restaurant, p);
+  const tried = visitors.filter((p) => p.status === "waiting" && Date.now() - at(p.joinedAt) > TRIED_MS);
+  for (const p of tried.slice(0, extra - seen.length)) {
+    await updatePartyStatus(restaurant.slug, p.id, { status: "left", leftReason: "removed" }, "waiting");
+  }
+}
 const isMadeUp = (p: Party) => p.sample === true && addedByApp(p);
 
 // In the demo's line for longer than anyone would believe.
@@ -272,6 +303,7 @@ export async function joinSampleLine(request: Request, restaurant: Restaurant, s
   // The lock stops two visitors (or a host stand refreshing the line) from doing this twice.
   if (await seedLock(slug)) {
     await clearStale(restaurant, await listParties(slug), Date.now());
+    await thinCrowd(restaurant);
     // Someone to wait behind.
     if (!(await listParties(slug)).some((p) => p.status === "waiting")) {
       await addSampleGuests(restaurant, SAMPLE_GUESTS.slice(0, 3), true);
@@ -288,10 +320,18 @@ export async function joinSampleLine(request: Request, restaurant: Restaurant, s
 }
 
 export const SAMPLE_VISITORS_ONLY = "Only the host can call this party.";
-export const NO_SAMPLE_TABLE = "Every table is taken right now. Please try again in a few minutes.";
+export const NO_SAMPLE_TABLE = "Every table is taken right now. Please try again in a minute.";
 
 type NotUpdated = Extract<UpdateResult, { ok: false }>["reason"];
 export type SampleCall = { ok: true; party: Party } | { ok: false; reason: NotUpdated | "not_a_visitor" | "no_table" };
+
+// Tables nobody sits at or was promised, clean ones first, then the smallest.
+async function tablesToHold(restaurant: Restaurant, parties: Party[], size: number) {
+  const isDirty = (status: string) => Number(status === "cleaning");
+  return tableViews(restaurant.tables, await getTableStates(restaurant), parties, Date.now())
+    .filter((t) => t.status !== "occupied" && !t.reservedFor && t.seats >= size)
+    .sort((a, b) => isDirty(a.status) - isDirty(b.status) || a.seats - b.seats || a.number - b.number);
+}
 
 // The host's Notify, done by a one-tap visitor for themselves: hold a table that fits, then call them
 // to it. Goes around whoever is ahead of them. Same holds as the host stand, so a table is never promised twice.
@@ -305,12 +345,14 @@ export async function callSampleVisitor(restaurant: Restaurant, partyId: string)
   if (visitor.status !== "waiting") return { ok: false, reason: "not_in_line" };
 
   await keepSampleTables(restaurant);
-  const parties = await listParties(slug);
-  const views = tableViews(restaurant.tables, await getTableStates(restaurant), parties, Date.now());
-  const isDirty = (status: string) => Number(status === "cleaning");
-  const options = views
-    .filter((t) => t.status !== "occupied" && !t.reservedFor && t.seats >= visitor.size)
-    .sort((a, b) => isDirty(a.status) - isDirty(b.status) || a.seats - b.seats || a.number - b.number);
+  let parties = await listParties(slug);
+  let options = await tablesToHold(restaurant, parties, visitor.size);
+  const [longest] = seenIt(parties);
+  if (options.length === 0 && longest) {
+    await finishVisit(restaurant, longest);
+    parties = await listParties(slug);
+    options = await tablesToHold(restaurant, parties, visitor.size);
+  }
 
   for (const table of options) {
     if (table.status === "cleaning") await updateTable(restaurant, table.id, { kind: "clean" });

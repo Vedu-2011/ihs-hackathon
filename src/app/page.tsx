@@ -88,7 +88,7 @@ export default function Home() {
             src={hostScreen}
             alt="The host stand: a map of the room with seated, free and held tables, and the line below"
             sizes="(min-width: 1440px) 1360px, (min-width: 768px) 100vw, 142vw"
-            className="w-full max-md:w-[142%] max-md:max-w-none max-md:-translate-x-[25.6%] max-md:-translate-y-[36%]"
+            className="w-full max-md:w-[142%] max-md:max-w-none max-md:-translate-x-[25.6%] max-md:-translate-y-[38.6%]"
           />
         </div>
       </section>
@@ -101,12 +101,12 @@ export default function Home() {
           <div className="flex max-w-xl flex-col items-start gap-4">
             <h2 className="text-4xl leading-[1.02] font-extrabold text-balance lg:text-5xl">Try it the way a guest does.</h2>
             <p className="text-lg leading-relaxed">
-              <span className="max-md:hidden">Point your phone at the code and join under any name. </span>
-              <span className="md:hidden">Join under any name. </span>
+              <span className="max-md:hidden">Point your phone at the code. </span>
+              <span className="md:hidden">Pick any name. </span>
               The restaurant is made up, so nobody is really hungry.
             </p>
             <Link href={`/r/${DEMO_SLUG}/join`} className={cn(textLink, "py-2 text-lg")}>
-              Try the demo
+              Join under your own name
             </Link>
           </div>
         </div>

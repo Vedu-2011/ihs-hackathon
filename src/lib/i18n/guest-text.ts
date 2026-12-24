@@ -171,7 +171,7 @@ const en = {
     orderBadQty: `Each item's quantity must be between 1 and ${MAX_ITEM_QTY}.`,
     orderRepeated: "Each menu item can only be listed once.",
     sampleVisitorsOnly: "Only the host can call this party.",
-    noSampleTable: "Every table is taken right now. Please try again in a few minutes.",
+    noSampleTable: "Every table is taken right now. Please try again in a minute.",
   },
 };
 
@@ -347,7 +347,7 @@ const es: GuestText = {
     orderBadQty: `La cantidad de cada producto debe ser de 1 a ${MAX_ITEM_QTY}.`,
     orderRepeated: "Cada producto del menú solo puede aparecer una vez.",
     sampleVisitorsOnly: "Solo el anfitrión puede llamar a este grupo.",
-    noSampleTable: "Todas las mesas están ocupadas. Inténtalo de nuevo en unos minutos.",
+    noSampleTable: "Todas las mesas están ocupadas. Inténtalo de nuevo en un minuto.",
   },
 };
 

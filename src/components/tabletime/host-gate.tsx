@@ -135,7 +135,7 @@ function PinScreen({
   initialError: string | null;
   onUnlock: (pin: string, role: Role) => void;
 }) {
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(demoPin ?? "");
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
 
@@ -165,7 +165,7 @@ function PinScreen({
       <p className="mt-3 text-ink">{WHO_CAN_OPEN[area] ?? "Staff, host or owner PIN"}</p>
       {demoPin && (
         <p className="mt-3 text-lg text-navy">
-          This is a sample restaurant. Its PIN is <strong className="tabular-nums">{demoPin}</strong>.
+          This is a sample restaurant, so its PIN is already typed in: <strong className="tabular-nums">{demoPin}</strong>.
         </p>
       )}
       <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4" noValidate>
@@ -179,6 +179,8 @@ function PinScreen({
           inputMode="numeric"
           autoComplete="off"
           autoFocus
+          // Typing another PIN replaces the one filled in.
+          onFocus={(e) => e.target.select()}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="000000"

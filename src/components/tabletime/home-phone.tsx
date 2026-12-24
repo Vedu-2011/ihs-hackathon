@@ -17,7 +17,7 @@ export function HomePhone({ className }: { className?: string }) {
           sizes={sizes}
           loading="eager"
           className="absolute inset-0 w-full motion-safe:animate-table-lit"
-          style={{ animationDelay: "1100ms" }}
+          style={{ animationDelay: "2200ms" }}
         />
       </div>
     </div>

@@ -182,6 +182,35 @@ describe("POST /api/r/[slug]/parties/[id]/sample-call", () => {
     expect(refused).toMatch(/taken right now/);
   });
 
+  it("frees the table of whoever was called longest ago once every table is promised", async () => {
+    const ids: string[] = [];
+    let last: Awaited<ReturnType<typeof call>>;
+    do {
+      ids.push((await join()).body.party.id);
+      last = await call(ids.at(-1)!);
+    } while (last.status === 200);
+    const first = (await getParty("demo", ids[0]))!;
+    vi.setSystemTime(Date.now() + 61_000);
+    const again = await call(ids.at(-1)!);
+    expect(again.status).toBe(200);
+    // The first visitor's page ends as "seated", never as "you left the line".
+    expect(await getParty("demo", ids[0])).toMatchObject({ status: "seated" });
+    expect(again.body.party.tableId).toBe(first.tableId);
+    expect((await getParty("demo", ids[1]))?.status).toBe("notified");
+  });
+
+  it("keeps a new visitor near the front, however many tried it before", async () => {
+    const places: number[] = [];
+    for (let i = 0; i < 40; i++) {
+      const { party } = (await join()).body;
+      const line = (await listParties("demo")).filter((p) => p.status === "waiting" || p.status === "notified");
+      places.push(line.length);
+      if (i % 2) expect((await call(party.id)).status, `visitor ${i + 1}`).toBe(200);
+      vi.setSystemTime(Date.now() + 90_000);
+    }
+    expect(Math.max(...places)).toBeLessThanOrEqual(13);
+  });
+
   it("refuses made-up guests, people who typed a name, people who left, and unknown spots", async () => {
     const visitor = (await join()).body.party;
     const madeUp = await createParty("demo", "Clem", 2, 5, Date.now(), false, true, true);

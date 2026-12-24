@@ -62,7 +62,8 @@ test("sample line: open the host stand, clear a table, call yourself, and the gu
   const opened = page.waitForEvent("popup");
   await page.getByRole("link", { name: "Or do it from the host stand" }).click();
   const host = await opened;
-  await expect(host.getByText(`Its PIN is ${DEMO_PINS.host}`)).toBeVisible();
+  await expect(host.getByText(`its PIN is already typed in: ${DEMO_PINS.host}`)).toBeVisible();
+  await expect(host.getByLabel("PIN")).toHaveValue(DEMO_PINS.host);
   await enterPin(host, DEMO_PINS.host);
 
   // The demo opens with every table taken; the host can clear one without the staff screen.

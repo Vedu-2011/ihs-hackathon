@@ -109,12 +109,12 @@ test("the switch changes the page, its lang and its title, and stays for the vis
 test("pages that are English only stay marked English after a guest picks Spanish", async ({ page }) => {
   await page.goto("/");
   const homeTitle = await page.title();
-  await page.getByRole("link", { name: "Try the demo" }).click();
+  await page.getByRole("link", { name: "Join under your own name" }).click();
   await page.getByRole("button", { name: "Español" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   // Back inside the app (no reload): the page's language and title must be put back.
   await page.goBack();
-  await expect(page.getByRole("link", { name: "Try the demo" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Join under your own name" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page).toHaveTitle(homeTitle);
 
