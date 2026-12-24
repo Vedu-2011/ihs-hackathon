@@ -6,14 +6,19 @@ import { cn } from "@/lib/utils";
 const BEFORE = 31;
 
 // 31 extra spots in line before the fix, none after. Counted on the same two pretend nights (docs/STRICT-REVIEW.md).
-// The 31 fade in the first time they are seen. Without script or motion, the end state shows.
+// The 31 fade in the first time they are seen. Without script, or with less motion asked for, the end state shows.
 export function ExtraSpots({ className }: { className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [waiting, setWaiting] = useState(false);
 
   useEffect(() => {
     const el = box.current;
-    if (!el || el.getBoundingClientRect().top < window.innerHeight) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!el || still || el.getBoundingClientRect().top < window.innerHeight) {
+      // Next keeps this page's state when you leave, so coming back half way must not leave them hidden.
+      setWaiting(false);
+      return;
+    }
     const seen = new IntersectionObserver(
       ([entry]) => {
         setWaiting(!entry.isIntersecting);

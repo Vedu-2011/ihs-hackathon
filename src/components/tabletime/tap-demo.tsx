@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { defaultPlaces, roomRows } from "@/lib/floor";
 import { DEMO_RESTAURANT } from "@/lib/restaurants";
@@ -16,6 +16,16 @@ const rows = roomRows(tables, places);
 // A copy of the two real screens with nothing behind it; the live ones are /host/demo and /r/demo.
 export function TapDemo() {
   const [told, setTold] = useState(false);
+  const phone = useRef<HTMLDivElement>(null);
+
+  function tap() {
+    setTold(!told);
+    // On a small screen the top of Alex's phone may be out of view, and the change is the whole point.
+    if (phone.current && phone.current.getBoundingClientRect().top < 0) {
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      phone.current.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+    }
+  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-12">
@@ -29,7 +39,7 @@ export function TapDemo() {
             <p role="status" className="text-lg leading-snug font-semibold text-navy">
               {told ? "Alex knows. Table 6 is held." : "Table 6 is ready for Alex, party\u00a0of\u00a03"}
             </p>
-            <Button variant={told ? "navy" : "default"} className="h-13 px-6 text-lg" onClick={() => setTold(!told)}>
+            <Button variant={told ? "navy" : "default"} className="h-13 px-6 text-lg" onClick={tap}>
               {told ? "Do it again" : "Notify Alex"}
             </Button>
           </div>
@@ -55,8 +65,8 @@ export function TapDemo() {
         </div>
       </div>
       {/* On a phone Alex's screen comes first, right above the button, so the change is in view. */}
-      <div role="img" aria-label={told ? "Alex's phone: Your table is ready, Table 6" : "Alex's phone: number 1 in line"} className="max-lg:order-first lg:col-span-4">
-        <HomePhone ready={told} className="mx-auto h-[25.5rem] w-full max-w-[19rem] max-lg:[&_.called]:justify-end max-lg:[&_.called]:pb-9 max-lg:[&_.called>:first-child]:block max-lg:[&_.called>:last-child]:hidden lg:h-full lg:max-w-none" />
+      <div ref={phone} role="img" aria-label={told ? "Alex's phone: Your table is ready, Table 6" : "Alex's phone: number 1 in line"} className="scroll-mt-4 max-lg:order-first lg:col-span-4">
+        <HomePhone ready={told} className="mx-auto h-[25.5rem] w-full max-w-[19rem] max-lg:[&_.called>:first-child]:block lg:h-full lg:max-w-none" />
       </div>
     </div>
   );

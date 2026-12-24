@@ -214,7 +214,7 @@ Dec 24. Only the home page and the link picture changed. The app behind them is 
 - **You see it work first.** Before: a flat plan of the room with a phone beside it. After: table 6 comes free, and the phone turns green. It plays once, and stays still if your device asks for less motion.
 - **You can be the host.** Before: pictures of the host stand and the guest page. After: both side by side, and your tap on "Notify Alex" turns the phone green. This one is a copy with nothing behind it. The real ones are a tap away.
 - **Old next to new.** After: the November page and today's Spanish page, one behind the other.
-- **The limits are on the page.** No real restaurant has used it, 24% of guests were called within 5 minutes of the wait they were told, and nobody who speaks Spanish has checked the Spanish.
+- **The limits are on the page.** No real restaurant has used it, 24% of guests told a wait were called within 5 minutes of it, and nobody who speaks Spanish has checked the Spanish.
 
 ## Still missing
 

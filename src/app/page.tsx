@@ -21,13 +21,14 @@ const wrap = "mx-auto w-full max-w-[77.5rem] px-5";
 const grid = "grid gap-x-6 lg:grid-cols-12";
 const band = "py-20 lg:py-32";
 const h2 = "text-[2.375rem] leading-none font-extrabold tracking-[-0.04em] text-balance lg:text-[3.75rem]";
+const limit = "font-display text-[4rem] leading-none font-extrabold tracking-[-0.05em] text-surface lg:text-[6rem]";
 const h3 = "text-2xl leading-[1.1] font-extrabold lg:text-[1.75rem]";
 const body = "text-lg leading-normal lg:text-xl lg:leading-normal";
 const textLink = "font-semibold underline decoration-2 underline-offset-[5px] transition-colors hover:text-coral-deep active:opacity-70";
 
 const STEPS = [
   { Picture: SignPicture, text: "Alex scans the code at the door and types a name." },
-  { Picture: WalkPicture, text: "The phone shows a number and a wait, so Alex goes for a walk." },
+  { Picture: WalkPicture, text: "The phone shows the wait, so Alex goes for a walk." },
   { Picture: TablePicture, text: "A table is clean. LineLess tells the host who fits it." },
 ];
 
@@ -137,40 +138,49 @@ export default function Home() {
               <b className={cn(h3, "block font-display")}>Now</b> Spanish too
             </p>
           </div>
-          <div className="absolute inset-x-0 top-28 flex justify-center sm:top-32 lg:top-14">
+          {/* On a phone only the top of the old page shows, above the new one. */}
+          <div className="absolute inset-x-0 top-26 grid justify-center justify-items-center max-sm:*:[grid-area:1/1] sm:top-32 sm:flex lg:top-14">
             <Shot
               src={spanishNovember}
               alt="November: the join page in English, on a phone set to Spanish"
-              className="-mr-[12.5rem] w-56 shrink-0 sm:mt-12 sm:-mr-14 sm:w-72 lg:mt-20 lg:-mr-8 lg:w-80"
+              className="w-[15.5rem] shrink-0 sm:mt-12 sm:-mr-14 sm:w-72 lg:mt-20 lg:-mr-8 lg:w-80"
             />
-            <Shot src={spanishNow} alt="Now: the same join page in Spanish" className="relative mt-[5.375rem] w-[17.5rem] shrink-0 sm:mt-0 sm:w-88 lg:w-[25.5rem]" />
+            <Shot src={spanishNow} alt="Now: the same join page in Spanish" className="relative mt-[6.25rem] w-[17.5rem] shrink-0 sm:mt-0 sm:w-88 lg:w-[25.5rem]" />
           </div>
         </div>
       </section>
 
-      {/* 5. What it can't do yet. */}
-      <section className="bg-sand-deep">
+      {/* 5. What it can't do yet: two halves, each a number, a picture, then words. */}
+      <section className="bg-sea-darker text-sea-tint">
         <div className={cn(wrap, band)}>
-          <h2 className={h2}>No real restaurant has used it yet.</h2>
-          <div className={cn(grid, "mt-12 gap-y-12 lg:mt-16")}>
+          <h2 className={cn(h2, "text-surface")}>No real restaurant has used it yet.</h2>
+          <div className={cn(grid, "mt-12 gap-y-14 lg:mt-16")}>
             <div className="lg:col-span-6">
-              <div className="flex items-center gap-6 lg:gap-8">
-                <p className={cn(h2, "font-display text-coral-deep")}>24%</p>
-                <div aria-hidden className="grid flex-1 grid-cols-[repeat(13,1fr)] gap-x-1 gap-y-2 lg:gap-x-2.5 lg:gap-y-3">
+              <div className="flex h-18 items-center gap-6 lg:h-24 lg:gap-8">
+                <p className={limit}>24%</p>
+                <div aria-hidden className="grid flex-1 grid-cols-9 gap-x-1.5 gap-y-1.5 lg:grid-cols-[repeat(13,1fr)] lg:gap-x-2 lg:gap-y-3">
                   {Array.from({ length: 25 }, (_, i) => (
-                    <Guest key={i} className={i < 6 ? "fill-coral" : "fill-navy/20 [&>circle]:fill-navy/20"} />
+                    <Guest key={i} className={i < 6 ? "fill-coral [&>circle]:fill-surface" : "fill-surface/25 [&>circle]:fill-surface/25"} />
                   ))}
                 </div>
               </div>
-              <p className="mt-5">
-                <b className="font-semibold text-navy">Waits are often off.</b> On two pretend nights, 24% of guests were called within 5
-                minutes of the wait they were told. Most were called sooner.
+              <p className="mt-5 max-w-[34rem]">
+                <b className="font-semibold text-surface">Waits are often off.</b> On two pretend nights, 24% of guests told a wait were called
+                within 5 minutes of it. Most were called sooner.
               </p>
             </div>
-            <div className="flex gap-6 lg:col-span-5 lg:col-start-8 lg:gap-8 lg:pt-1.5">
-              <p className={cn(h2, "font-display text-coral-deep")}>0</p>
-              <p className="lg:pt-0.5">
-                <b className="font-semibold text-navy">Spanish speakers have checked the Spanish.</b> A machine translated it.
+            <div className="lg:col-span-5 lg:col-start-8">
+              <div className="flex h-18 items-center gap-6 lg:h-24 lg:gap-8">
+                <p className={limit}>0</p>
+                <p
+                  lang="es"
+                  className="relative rounded-2xl bg-surface px-5 py-4 leading-tight font-semibold text-navy before:absolute before:top-1/2 before:-left-2 before:size-5 before:-translate-y-1/2 before:rotate-45 before:rounded-sm before:bg-surface lg:px-7 lg:py-5"
+                >
+                  ¿Cuántas personas son?
+                </p>
+              </div>
+              <p className="mt-5">
+                <b className="font-semibold text-surface">Spanish speakers have checked the Spanish.</b> A&nbsp;machine translated it.
               </p>
             </div>
           </div>
@@ -212,12 +222,12 @@ export default function Home() {
         <div className={cn(wrap, "flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-8")}>
           <p>White Crab and its guests are made up.</p>
           <div className="flex flex-wrap gap-x-8">
-            <Link href={`/host/${DEMO_SLUG}`} className="py-2 font-semibold text-surface underline-offset-4 hover:underline">
+            <Link href={`/host/${DEMO_SLUG}`} className="py-2 font-semibold text-surface underline-offset-4 hover:underline focus-visible:outline-surface">
               Demo host stand
             </Link>
             <a
               href="https://github.com/Vedu-2011/ihs-hackathon/blob/main/docs/PATCH-NOTES.md"
-              className="py-2 font-semibold text-surface underline-offset-4 hover:underline"
+              className="py-2 font-semibold text-surface underline-offset-4 hover:underline focus-visible:outline-surface"
             >
               Patch notes
             </a>

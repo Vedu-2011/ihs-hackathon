@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-// The first screen's picture: White Crab's dining room from above, with the same tables the host map has.
+// The first screen's picture: White Crab's dining room from above, with tables 1 to 10 of the host map.
 // Everyone is eating. Table 6 gets up and leaves, the table turns green, and the phone beside it says so. Once.
 
 const HAIR = ["#2b1d16", "#6b3f24", "#1c1a22", "#c9a26b", "#8a8f98", "#4a2a1a"];
