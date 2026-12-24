@@ -41,7 +41,7 @@ Old:
 
 ```text
 1. **Alerts are off on the live site.** Add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (table below) and deploy again. Until then the "Alert me"
-   button is hidden, but the home page still says "Turn on the alert and it can reach you with the page closed."
+   button is hidden, but the home page still says "Go for a walk."
    What to change if they stay off, or once they are on: `submission/IF-ALERTS-OFF.md`.
 ```
 

@@ -5,14 +5,15 @@
 **Still open, in this order:**
 
 1. **Alerts are off on the live site.** Add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (table below) and deploy again. Until then the "Alert me"
-   button is hidden, but the home page still says "Turn on the alert and it can reach you with the page closed."
-   The new home page on `look-v3` no longer says it. What to change if they stay off, or once they are on: `submission/IF-ALERTS-OFF.md`.
+   button is hidden, but the home page still says "Go for a walk."
+   What to change if they stay off, or once they are on: `submission/IF-ALERTS-OFF.md`.
 2. **"Sunny Corner Cafe" is not open on the live site.** Its link is in the video and still says "Restaurant not found".
 3. Whether the 3-minute check, the demo reset and the Upstash limit were done is not recorded here.
 
 **Next release (built, not live yet):** the tip of `v2-app`. It has 8-digit PINs for new restaurants, five security fixes, a sample line that refills itself,
 Next.js 16.5.3, and clearer errors and keyboard use on the forms. What changed: `docs/PATCH-NOTES.md`, section 10.
-The branch `judge-round-2` adds the first ten seconds on top of it (section 11): the home page's phone, calling yourself, and `/then-and-now`. It is not merged. That page shows Sunny
+The branch `release-v3` holds all of it plus the bad Wi-Fi fixes, the new home page and the words for a late guest (sections 11 to 15). It is not merged.
+The branch `judge-round-2` adds the first ten seconds on top of it (section 11): the home page's phone, calling yourself, and `/then-and-now`. That page shows Sunny
 Corner Cafe working, so open that restaurant on the live site first (point 2).
 
 The rest of this page is the plan the release followed, kept for undo and for the next release.

@@ -21,7 +21,8 @@ The exact edits for step 5, and one command that makes them, are in [ALERTS-ON-S
    `node $LL/alerts-off/apply.mjs <repo folder>`
    Run it before writing down that Sunny Corner Cafe is open: change 11 names the cafe, and still says it is not.
    Then paste [DEVPOST-ALERTS-OFF.md](DEVPOST-ALERTS-OFF.md) into Devpost.
-2. The home page and door sign changes need a deploy, which means the usual gate and a merge.
+2. The home page and door sign changes need a deploy, which means the usual gate and a merge. The link picture shows the home page's headline, so make it again
+   (`npm run build`, start the app, `node scripts/link-card.mjs <its address>`).
 3. **Cards:** leave out `07-alert.jpg`. Take 06, 08, 11 and 12 from `$LL/gallery/alerts-off/`. That makes 11 cards and the thumbnail. All captions stay as they are.
 4. **Video:** upload `lineless-v2-voice-alerts-off.mp4` (2:14), not the first one. The music credit in [VIDEO.md](VIDEO.md) still goes in its description.
 5. **Voice:** already in that file. Nothing to record.
@@ -152,9 +153,19 @@ New:
 Right on your phone.
 ```
 
-**8.** Nothing to change. The sentence about the alert is no longer on the home page.
+**8.** The second of the three steps.
 
-`apply.mjs` still looks for the older words of 7 and 8, so it will stop there. Update 7 and take out 8 in that script before running it.
+Old:
+
+```text
+so Alex goes for a walk.
+```
+
+New:
+
+```text
+and Alex keeps the page open.
+```
 
 ### Door sign: `src/app/sign/[slug]/page.tsx`
 
@@ -174,12 +185,12 @@ Keep the page open. It tells you when your table is ready. No app needed.
 
 ### Release notes: `docs/RELEASE.md`
 
-**10.** The home page no longer says this.
+**10.** The home page no longer says this once 7 is made.
 
 Old:
 
 ```text
-button is hidden, but the home page still says "Turn on the alert and it can reach you with the page closed."
+button is hidden, but the home page still says "Go for a walk."
 ```
 
 New:
@@ -320,4 +331,20 @@ New:
 
 ```text
 3. Alerts stay off, so put the new home page and door sign words on the live site. This video shows them.
+```
+
+### Link picture's description: `src/app/opengraph-image.alt.txt`
+
+**20.** Same headline as 7.
+
+Old:
+
+```text
+Go for a walk.
+```
+
+New:
+
+```text
+Right on your phone.
 ```
