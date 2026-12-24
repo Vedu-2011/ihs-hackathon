@@ -65,6 +65,19 @@ export function PreorderPanel({
   const items = itemsFromCart(cart, menu);
   const total = describePreorder(items, menu).total;
 
+  // The total bar can appear right under a finger that is tapping "+" twice.
+  // For a moment, taps go through it to the dish, so the second one can't send the order.
+  const showBar = items.length > 0 || hasOrder;
+  const [barReady, setBarReady] = useState(false);
+  useEffect(() => {
+    if (!open || !showBar) return;
+    const timer = setTimeout(() => setBarReady(true), 700);
+    return () => {
+      clearTimeout(timer);
+      setBarReady(false);
+    };
+  }, [open, showBar]);
+
   function changeQty(itemId: string, delta: number) {
     setCart((c) => ({ ...c, [itemId]: Math.min(MAX_ITEM_QTY, Math.max(0, (c[itemId] ?? 0) + delta)) }));
   }
@@ -211,8 +224,13 @@ export function PreorderPanel({
       ))}
 
       {/* Stays on screen while the guest scrolls the menu. Not before they pick something: it would cover the dishes. */}
-      {(items.length > 0 || hasOrder) && (
-        <div className="sticky bottom-3 flex flex-col gap-2 rounded-2xl bg-navy p-4 text-surface shadow-lift">
+      {showBar && (
+        <div
+          className={cn(
+            "sticky bottom-3 flex flex-col gap-2 rounded-2xl bg-navy p-4 text-surface shadow-lift",
+            !barReady && "pointer-events-none",
+          )}
+        >
           {error && (
             <p role="alert" className="rounded-lg bg-surface px-3 py-2 text-base text-alert">
               {guestError(error, language)}

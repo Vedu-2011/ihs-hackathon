@@ -98,6 +98,29 @@ test("the menu opens with its dishes in view, and the total comes once something
   await expect(send).toBeInViewport({ ratio: 1 });
 });
 
+test("two quick taps on a dish low on the screen add two, and don't send the order", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Join the sample line" }).click();
+  await page.getByRole("button", { name: /^Order while you wait/ }).click();
+  // Put a dish's "+" where the "Send to kitchen" button is about to appear.
+  const dish = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: /^Add one/ }) }).nth(3);
+  const add = dish.getByRole("button", { name: /^Add one/ });
+  await add.evaluate((el) => window.scrollBy({ top: el.getBoundingClientRect().bottom - (window.innerHeight - 32), behavior: "instant" }));
+  const box = (await add.boundingBox())!;
+  const spot = [box.x + box.width / 2, box.y + box.height / 2] as const;
+  await page.mouse.click(...spot);
+  const send = page.getByRole("button", { name: "Send to kitchen" });
+  await expect(send).toBeVisible();
+  const bar = (await send.boundingBox())!;
+  expect(spot[1]).toBeGreaterThan(bar.y);
+  expect(spot[1]).toBeLessThan(bar.y + bar.height);
+  expect(spot[0]).toBeGreaterThan(bar.x);
+  expect(spot[0]).toBeLessThan(bar.x + bar.width);
+  await page.mouse.click(...spot);
+  await expect(dish.getByText("2", { exact: true })).toBeVisible();
+  await expect(send).toBeVisible();
+});
+
 test("a wrong address says so and leads home", async ({ page }) => {
   expect((await page.goto("/nope"))?.status()).toBe(404);
   await page.getByRole("link", { name: "Go to the home page" }).click();
