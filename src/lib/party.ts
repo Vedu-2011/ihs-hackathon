@@ -41,11 +41,32 @@ export type Party = {
 };
 
 export const NAME_MAX_LENGTH = 30;
+// The longest name in stored units: room for 30 emoji with a skin tone (4 units each), and an end to
+// endless ones. The forms stop typing here; anything between 30 characters and this gets the message.
+export const NAME_MAX_UNITS = NAME_MAX_LENGTH * 4;
 export const MIN_PARTY_SIZE = 1;
 export const MAX_PARTY_SIZE = 8;
 
 export function isActive(party: Party): boolean {
   return party.status === "waiting" || party.status === "notified";
+}
+
+// Real writing puts at most about this many accents on one letter. Any more count as characters, so
+// nobody can stack a tower of them on the host's screen.
+const MAX_ACCENTS = 4;
+// Missing in a few older browsers (Firefox before 125): there the server does the counting.
+const splitter = Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+
+// Counts what a person sees: an emoji, or a letter with its accents, is one character.
+function nameTooLong(name: string): boolean {
+  if (name.length > NAME_MAX_UNITS) return true;
+  if (!splitter) return false;
+  let count = 0;
+  for (const { segment } of splitter.segment(name)) {
+    const accents = segment.match(/\p{M}/gu)?.length ?? 0;
+    count += 1 + Math.max(0, accents - MAX_ACCENTS);
+  }
+  return count > NAME_MAX_LENGTH;
 }
 
 // Returns an error message a guest can read, or null if the input is fine.
@@ -54,7 +75,7 @@ export function validateJoin(name: unknown, size: unknown): string | null {
   if (!cleaned) {
     return "Please enter a name for your party.";
   }
-  if (cleaned.length > NAME_MAX_LENGTH) {
+  if (nameTooLong(cleaned)) {
     return `Please keep the name to ${NAME_MAX_LENGTH} characters or fewer.`;
   }
   if (

@@ -175,9 +175,19 @@ describe("odd names", () => {
     }
   });
 
+  it("a name of 30 emoji or 30 accented letters is taken whole, by phone and at the stand", async () => {
+    const spot = await open();
+    for (const name of ["🎉".repeat(30), "e\u0301".repeat(30)]) {
+      expect((await join(spot.slug, name)).name).toBe(name);
+      const walkIn = await call("POST walk-ins", spot.slug, { pin: spot.pins.host, body: { name, size: 2 } });
+      expect(walkIn.status).toBe(201);
+      expect((await walkIn.json()).party.name).toBe(name);
+    }
+  });
+
   it("a very long name, or something that isn't text, gets a friendly 400", async () => {
     const spot = await open();
-    for (const name of ["x".repeat(31), "x".repeat(1_000_000), 42, null, { toString: "x" }, ["Ana"], undefined]) {
+    for (const name of ["x".repeat(31), "🎉".repeat(31), "e" + "\u0301".repeat(60), "x".repeat(1_000_000), 42, null, { toString: "x" }, ["Ana"], undefined]) {
       expect((await call("POST join", spot.slug, { body: { name, size: 2 } })).status).toBe(400);
     }
     for (const size of [0, 9, -1, 2.5, "2", null, Number.MAX_SAFE_INTEGER]) {

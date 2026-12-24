@@ -10,7 +10,7 @@ import { guestError } from "@/lib/i18n/guest-text";
 import {
   isActive,
   MAX_PARTY_SIZE,
-  NAME_MAX_LENGTH,
+  NAME_MAX_UNITS,
   validateJoin,
   type Party,
 } from "@/lib/party";
@@ -146,7 +146,7 @@ export function JoinForm({ slug }: { slug: string }) {
           id="party-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          maxLength={NAME_MAX_LENGTH}
+          maxLength={NAME_MAX_UNITS}
           autoComplete="given-name"
           placeholder={t.join.namePlaceholder}
           className="h-13 rounded-lg bg-foam px-4 text-lg text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
