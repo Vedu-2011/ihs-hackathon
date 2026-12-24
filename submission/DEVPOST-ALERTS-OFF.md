@@ -83,14 +83,14 @@ I also ran two pretend Friday nights on my own computer, with 421 made-up partie
 ### Usefulness: who it helps
 
 - **Guests** don't have to stand at the door. If a table that fits is free and nobody ahead needs it, the page says so. If not, it shows the wait, usually as a range, based on how fast the last few parties were seated and how long each table has been taken. It never assumes a meal is shorter than 30 minutes. Until two parties have been seated, it starts from a guess of 6 minutes per party.
-- **Hosts** see the line and the room together, and a late tap can't give away a promised table.
-- **Owners** see how many parties gave up and an estimate of what that cost. A new restaurant sees "Not enough data yet" until about 10 parties, instead of made-up numbers.
+- **Hosts** see the line and the room together.
+- **Owners** see how many parties gave up and an estimate of what that cost. A new restaurant sees "Not enough data yet" until about 10 parties.
 
 ### How it works
 
 LineLess is made with Next.js and TypeScript on Vercel, and Upstash Redis holds the shared data. The guest's place in line and the host and staff screens refresh every 2 seconds.
 
-The hard part, in November and this week, was two people changing the same thing at once. So every change to a table or a party checks that nobody else changed it first. If somebody did, it is tried again on the newer version or refused with a message. PINs are stored only as salted hashes.
+The hard part, in November and this week, was two people changing the same thing at once. So every change to a table or a party checks that nobody else changed it first. If somebody did, it is tried again on the newer version or refused with a message, so a late tap can't give away a promised table. PINs are stored only as salted hashes.
 
 ### What already exists
 
@@ -98,7 +98,7 @@ Restaurant waitlists are not a new idea. [Bzz](https://peerpush.com/p/bzz) lists
 
 ### What I learned
 
-The November version only had to work for one restaurant. When there was a second one, the PINs, the sample data and even the empty screens were wrong, which testing with one restaurant could not show.
+The November version only had to work for one restaurant. When there was a second one, the PINs, the sample data and even the empty screens were wrong, and one restaurant could never show that.
 
 [[WHAT SURPRISED ME]]
 
@@ -115,7 +115,7 @@ The November version only had to work for one restaurant. When there was a secon
 
 ### What's next
 
-The next step is one real restaurant trying it for one busy evening, with the owner's setup timed. The guest pages also need a Spanish speaker to fix the words, and the alert for a closed page still has to be switched on and tested on real iPhones and Android phones.
+The next step is one real restaurant trying it for one busy evening, with the owner's setup timed. A Spanish speaker also has to fix the guest pages, and the alert for a closed page still has to be switched on and tested on real iPhones and Android phones.
 
 ### How I used AI
 

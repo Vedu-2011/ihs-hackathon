@@ -128,7 +128,7 @@ Three AI reviewers used the app as first-time visitors and scored it like judges
 - **Old parties.** Before: a party nobody seated or removed stayed in line forever. After: it leaves the line after 12
   hours and is not counted as a guest who gave up. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82)
 - **Tips for owners.** Before: four parties were enough for staffing tips. After: tips and accuracy wait for 10 parties. [`3823a82`](https://github.com/Vedu-2011/ihs-hackathon/commit/3823a82)
-- **Old data.** A test starts from the line and tables the November version saved, and works them in v2. [`d4a9ff9`](https://github.com/Vedu-2011/ihs-hackathon/commit/d4a9ff9)
+- **Old data.** A test loads the line and tables the November version saved, and checks that they still work in v2. [`d4a9ff9`](https://github.com/Vedu-2011/ihs-hackathon/commit/d4a9ff9)
 
 ## 8. Security update and alert wording
 
@@ -177,8 +177,8 @@ Dec 24.
 - **The link preview.** Before: a pasted link showed words only. After: it shows the top of the home page, fitted to the shape of a link card. [`47327ee`](https://github.com/Vedu-2011/ihs-hackathon/commit/47327ee)
 - **Called at the same moment.** Before: if you were called in the same instant a made-up guest was being seated, they could take your table. After: it stays yours. A test
   checks that exact moment. [`e03a9db`](https://github.com/Vedu-2011/ihs-hackathon/commit/e03a9db)
-- **Demo guests and wrong addresses.** Before: a guest who typed a name in the demo waited for a host who doesn't exist, and a wrong address showed a bare 404. After: the first is
-  pointed to the host stand, and the second leads home. [`81e1d31`](https://github.com/Vedu-2011/ihs-hackathon/commit/81e1d31)
+- **Demo guests and wrong addresses.** Before: a guest who typed a name in the demo waited for a host who doesn't exist, and a wrong address showed a bare 404. After: the guest is
+  pointed to the host stand, and a wrong address shows a page with a link home. [`81e1d31`](https://github.com/Vedu-2011/ihs-hackathon/commit/81e1d31)
 - **Full sample restaurant.** Before: after eleven people called themselves, every table was held for 10 minutes and the next person got an error. After: when every table is
   promised, whoever has seen the green screen for a minute gives theirs up. Nobody still waiting loses their place. [`93463f7`](https://github.com/Vedu-2011/ihs-hackathon/commit/93463f7)
 - **The menu.** Before: on a phone, "Order while you wait" opened behind a big "Total $0.00" bar that covered the first dishes. After: it opens on the dishes, and the total comes once
