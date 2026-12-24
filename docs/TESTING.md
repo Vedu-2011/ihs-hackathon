@@ -74,6 +74,20 @@ kill each: nobody lost, in line twice or called twice. Two rough nights with 16 
 
 ## Results of the last full run
 
+Dec 23, 2026, evening, on the code of commit `45d8c2e` (Next.js 16.4.5). Type check, lint and a build from clean passed. Unit and route tests: 532 passed.
+Browser tests: 65 passed, none failed, 3 skipped.
+
+- **1440 px:** 33 passed, 1 skipped.
+- **375 px:** 32 passed, 2 skipped.
+
+The two sizes ran at the same time, each with its own server. An earlier run that evening, at `45c5911`, had 2 failures at 1440 px. Reset demo now keeps guests who joined
+in the last 10 minutes, so a guest the 375 px tests had just seated still had Table 6. The tests now clear those tables first, like staff would.
+The app's code was not changed for this.
+
+The person's-pace timing was run again by itself, now with 8-digit PINs: 38.6 seconds at 375 px and 38.5 at 1440. Its pause for writing down the PINs is still a fixed 15 seconds.
+
+## Results for the first v2 release
+
 Dec 23, 2026, on the code of commit `500a165` (Next.js 16.4.5). Type check and lint passed. Two builds from clean both passed the first time. Unit and route tests: 431 passed.
 Browser tests, old demo flow included: 53 passed, none failed, 3 skipped.
 
@@ -84,7 +98,7 @@ One browser test isn't fully steady. In an earlier run (commit `559664b`, 427 un
 `service-worker.spec.ts` at 375 px didn't show within 5 seconds while the Mac was very busy. Run again by itself it passed
 10 out of 10. I don't know the exact cause.
 
-Skipped on purpose: the person's-pace timing (both sizes) and the 50-restaurant run at 375 px (it ran at 1440).
+Skipped on purpose, in both runs: the person's-pace timing (both sizes) and the 50-restaurant run at 375 px (it ran at 1440).
 
 ## Run it again
 

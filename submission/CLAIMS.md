@@ -4,7 +4,7 @@ For [DEVPOST.md](DEVPOST.md), the gallery and the video. Names in `code` can be 
 
 | Claim | Proof |
 | --- | --- |
-| 38 seconds to open a line | `e2e/human-pace.spec.ts`, production builds, 375 px and 1440 px: 38.7 s and 38.1 s on the final build (Dec 23, 2026), 38.4 s and 38.4 s before the redesign, 39.4 s and 38.0 s on Dec 22. Middle of six: 38.4 s. A script, not a person |
+| 38 seconds to open a line | `e2e/human-pace.spec.ts`, production builds, 375 px and 1440 px: 38.7 s and 38.1 s on the final build (Dec 23, 2026), 38.4 s and 38.4 s before the redesign, 39.4 s and 38.0 s on Dec 22. Middle of six: 38.4 s. Run again that evening with 8-digit PINs (`45d8c2e`): 38.6 s and 38.5 s. A script, not a person |
 | About 37 of the 38 seconds are typing speed and pauses I set | Added up from `e2e/human-pace.spec.ts`: 36.8 seconds with its 25-character name and 2 menu items |
 | One made-up restaurant at kickoff | `git show 6d1dd4b:src/lib/restaurants.ts` |
 | Other links said "Restaurant not found" | `git show 6d1dd4b:src/app/r/[slug]/join/page.tsx`, and the live old site on Dec 23 |
