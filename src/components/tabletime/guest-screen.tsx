@@ -63,16 +63,15 @@ export function FriendlyMessage({
   );
 }
 
-// Quiet blocks in the shape of the page (a big number, then lines), shown while the first poll is in flight.
+// The words, then quiet blocks in the shape of the page (a big number, then lines), shown while the first poll is in flight.
 export function LoadingBlocks({ label }: { label: string }) {
   return (
     <div className="flex flex-1 flex-col gap-4" role="status" aria-live="polite">
-      <div className="h-6 w-32 rounded-md bg-sand-deep" />
+      <p className="text-muted-foreground">{label}</p>
       <div className="h-32 w-44 rounded-2xl bg-sand-deep" />
       <div className="h-9 w-56 rounded-md bg-sand-deep" />
       <div className="mt-4 h-4 w-full rounded-md bg-sand-deep" />
       <div className="h-20 w-full rounded-2xl bg-sand-deep" />
-      <span className="sr-only">{label}</span>
     </div>
   );
 }

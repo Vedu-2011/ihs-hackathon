@@ -282,8 +282,8 @@ function ChartCard({
 
 function InsightsSkeleton() {
   return (
-    <div className="flex flex-col gap-6" role="status" aria-label="Loading insights">
-      <div className="h-64 rounded-2xl bg-sand-deep" />
+    <div className="flex flex-col gap-6" role="status">
+      <p className="h-64 rounded-2xl bg-sand-deep p-5">Loading insights…</p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="h-28 rounded-2xl bg-sand-deep" />

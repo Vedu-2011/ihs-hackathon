@@ -174,7 +174,7 @@ Dec 24. For someone who has never seen it.
 - **Saying what it is.** Before: the home page showed a headline and a room, and never said who it was for. After: one sentence says so, and the guest's own phone
   is beside the room. [`d59918e`](https://github.com/Vedu-2011/ihs-hackathon/commit/d59918e)
 - **Old beside new.** Before: only the video and these notes showed November. After: `/then-and-now` shows the same link, the same four guests and the same Spanish phone, before and after. [`d59918e`](https://github.com/Vedu-2011/ihs-hackathon/commit/d59918e)
-- **The link preview.** Before: a pasted link showed words only. After: it shows the home page. [`47327ee`](https://github.com/Vedu-2011/ihs-hackathon/commit/47327ee)
+- **The link preview.** Before: a pasted link showed words only. After: it shows the top of the home page, fitted to the shape of a link card. [`47327ee`](https://github.com/Vedu-2011/ihs-hackathon/commit/47327ee)
 - **A visitor keeps their table, again.** Before: if you were called in the same instant a made-up guest was being seated, they could take your table. After: it stays yours. A test
   steps in at that exact moment. [`e03a9db`](https://github.com/Vedu-2011/ihs-hackathon/commit/e03a9db)
 - **No dead ends.** Before: a guest who typed a name in the demo waited for a host who doesn't exist, and a wrong address showed a bare 404. After: the first is
@@ -189,8 +189,8 @@ Dec 24. For someone who has never seen it.
 Dec 24. I asked for fewer effects.
 
 - **The pages hold still.** Before: tables dropped into a tilted room, a phone slid up, and lights pulsed on the home page, the ready screen and the host map. After: one effect is
-  left, your page turning green when your table is ready. Everything that pulsed now has a plain ring or color.
-- **A shorter first screen.** Before: two links and a button competed. After: one sentence, one button, and the room with the guest's phone beside it, all in view on a phone and a laptop.
+  left, your page turning green when your table is ready. Everything that pulsed now has a plain ring, a color or a word, like "Loading tables…".
+- **A shorter first screen.** Before: two links and a button competed. After: one sentence, one button, and the room with the guest's phone beside it, all in view on a 375x812 phone and a 1440x900 laptop.
 - **One library less.** `tw-animate-css` is gone, and the home page is about 30 KB lighter.
 
 ## Still missing

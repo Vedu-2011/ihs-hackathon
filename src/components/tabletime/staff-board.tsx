@@ -114,7 +114,7 @@ function Board({
         )}
         <section aria-label="Tables" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {tables === null
-            ? Array.from({ length: 6 }, (_, i) => <div key={i} className="h-36 rounded-2xl bg-sand-deep" />)
+            ? Array.from({ length: 6 }, (_, i) => <div key={i} className="h-36 rounded-2xl bg-sand-deep p-4">{i === 0 && "Loading tables…"}</div>)
             : tables.map((table) => (
                 <StaffTile
                   key={table.id}

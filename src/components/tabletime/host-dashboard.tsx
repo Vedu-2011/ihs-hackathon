@@ -34,7 +34,7 @@ type Toast = { id: number; text: string; tone: "order" | "error" };
 const POLL_MS = 2000;
 // Notified parties that haven't come back after this long get a red timer.
 const NOTIFIED_WARN_MINUTES = 10;
-// How long a card glows (and its toast stays up) after a new or changed pre-order.
+// How long a card is ringed (and its toast stays up) after a new or changed pre-order.
 const PREORDER_HIGHLIGHT_MS = 4000;
 // Error toasts stay a little longer so there's time to read them.
 const ERROR_TOAST_MS = 6000;
@@ -95,8 +95,8 @@ function Dashboard({
   const [walkInOpen, setWalkInOpen] = useState(false);
   const [addingWalkIn, setAddingWalkIn] = useState(false);
   const [walkInError, setWalkInError] = useState<string | null>(null);
-  // Party ids whose card is glowing because of a new/changed pre-order.
-  const [glowing, setGlowing] = useState<Set<string>>(() => new Set());
+  // Party ids whose card is ringed because of a new/changed pre-order.
+  const [ringed, setRinged] = useState<Set<string>>(() => new Set());
   const [toasts, setToasts] = useState<Toast[]>([]);
   // Party id → newest preorderUpdatedAt seen. null until the first poll, so orders that
   // already existed when the dashboard opened don't all flash at once.
@@ -115,9 +115,9 @@ function Dashboard({
 
   function highlightPreorder(party: HostEntry, changed: boolean) {
     showToast(preorderToastText(party.name, party.order, changed), "order", PREORDER_HIGHLIGHT_MS);
-    setGlowing((g) => new Set(g).add(party.id));
+    setRinged((g) => new Set(g).add(party.id));
     setTimeout(() => {
-      setGlowing((g) => {
+      setRinged((g) => {
         const rest = new Set(g);
         rest.delete(party.id);
         return rest;
@@ -373,7 +373,7 @@ function Dashboard({
             {loadError} Retrying automatically…
           </p>
         )}
-        {data === null && !loadError && <div className="h-[28rem] rounded-2xl bg-sand-deep" />}
+        {data === null && !loadError && <p role="status" className="h-[28rem] rounded-2xl bg-sand-deep p-5">Loading the room…</p>}
         {data && (
           <>
             <FloorMap
@@ -414,7 +414,7 @@ function Dashboard({
                 key={party.id}
                 party={party}
                 now={now}
-                glowing={glowing.has(party.id)}
+                ringed={ringed.has(party.id)}
                 pending={pending[party.id]}
                 onAction={(action) => requestAction(party, action)}
               />
@@ -544,13 +544,13 @@ function Stat({
 function PartyRow({
   party,
   now,
-  glowing,
+  ringed,
   pending,
   onAction,
 }: {
   party: HostEntry;
   now: number;
-  glowing: boolean;
+  ringed: boolean;
   pending: HostAction | undefined;
   onAction: (action: HostAction) => void;
 }) {
@@ -568,7 +568,7 @@ function PartyRow({
         "flex flex-col gap-3 rounded-2xl bg-surface p-4 transition-colors duration-150 sm:flex-row sm:items-center 2xl:p-6",
         overdue && "bg-alert-tint",
         // New/changed pre-order: coral tint and a still coral band for a few seconds.
-        glowing && "bg-coral-tint ring-4 ring-coral",
+        ringed && "bg-coral-tint ring-4 ring-coral",
       )}
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -604,7 +604,7 @@ function PartyRow({
             {!notified && <>, {formatRange(party.estimate)}{!party.estimate.tableFree && " to go"}</>}
           </p>
           {party.order.lines.length > 0 && (
-            <p className={cn("mt-1.5 text-sm 2xl:text-lg", glowing && "font-medium")}>
+            <p className={cn("mt-1.5 text-sm 2xl:text-lg", ringed && "font-medium")}>
               <span className="mr-1.5 rounded-md bg-coral px-2 py-0.5 text-xs font-bold text-navy tabular-nums 2xl:text-sm">
                 Pre-order {formatPrice(party.order.total)}
               </span>
