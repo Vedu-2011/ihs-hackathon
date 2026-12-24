@@ -2,7 +2,7 @@
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
 Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 
- RUN  v4.1.12 /Users/mellamputivedhanth/Hackathons/_worktrees/lineless--app
+ RUN  v4.1.12 .
 
 
  Test Files  29 passed (29)
