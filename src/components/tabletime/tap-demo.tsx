@@ -20,10 +20,11 @@ export function TapDemo() {
 
   function tap() {
     setTold(!told);
-    // On a small screen the top of Alex's phone may be out of view, and the change is the whole point.
-    if (phone.current && phone.current.getBoundingClientRect().top < 0) {
+    // On a small screen the end of Alex's phone may be out of view, and the change is the whole point.
+    const box = phone.current?.getBoundingClientRect();
+    if (box && (box.top < 0 || box.bottom > window.innerHeight)) {
       const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      phone.current.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+      phone.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
     }
   }
 
@@ -43,8 +44,9 @@ export function TapDemo() {
               {told ? "Do it again" : "Notify Alex"}
             </Button>
           </div>
+          {/* A phone shows the two rows around table 6, so Alex's screen fits right under the button. */}
           <div aria-hidden className="rounded-2xl bg-sand-deep p-2 sm:p-4">
-            <div className="relative [--cell:1rem] sm:[--cell:1.7rem]" style={{ height: `calc(var(--cell) * ${rows})` }}>
+            <div className="relative h-[calc(var(--cell)*7)] overflow-hidden [--cell:1rem] sm:h-[calc(var(--cell)*var(--rows))] sm:[--cell:1.7rem]" style={{ "--rows": rows } as React.CSSProperties}>
               {tables.map((def) => {
                 const six = def.id === "T6";
                 const table: TableView = {
@@ -64,8 +66,7 @@ export function TapDemo() {
           </div>
         </div>
       </div>
-      {/* On a phone Alex's screen comes first, right above the button, so the change is in view. */}
-      <div ref={phone} role="img" aria-label={told ? "Alex's phone: Your table is ready, Table 6" : "Alex's phone: number 1 in line"} className="scroll-mt-4 max-lg:order-first lg:col-span-4">
+      <div ref={phone} role="img" aria-label={told ? "Alex's phone: Your table is ready, Table 6" : "Alex's phone: number 1 in line"} className="scroll-my-4 lg:col-span-4">
         <HomePhone ready={told} className="mx-auto h-[25.5rem] w-full max-w-[19rem] max-lg:[&_.called>:first-child]:block lg:h-full lg:max-w-none" />
       </div>
     </div>

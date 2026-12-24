@@ -34,7 +34,7 @@ export function HomePhone({ ready, className }: { ready: boolean | "play"; class
             ready === "play" && "animate-turn-in [animation-delay:1.9s]",
           )}
         >
-          <p className="absolute top-5 left-5 font-display text-xl leading-none font-extrabold max-lg:hidden">White Crab</p>
+          <p className="absolute top-5 font-display text-xl leading-none font-extrabold max-lg:hidden">White Crab</p>
           <p>Alex, party of 3</p>
           <p className="font-display text-[2.5rem] leading-none font-extrabold tracking-tight text-balance">Your table is ready!</p>
           <p className="rounded-xl bg-surface px-5 py-3 font-display text-3xl leading-none font-extrabold text-sea-darker">Table 6</p>

@@ -6,7 +6,9 @@ test("home page: one tap shows your place in a sample line within 10 seconds", a
   const started = Date.now();
   await page.goto("/");
   await page.getByRole("button", { name: "Join the sample line" }).click();
-  await expect(page.getByText(/^#\d+$/)).toBeVisible({ timeout: 10_000 });
+  // The home page draws a "#1" of its own and stays hidden in the DOM, so look only at the guest's page.
+  await page.waitForURL(/\/r\/demo\/status\/.+/, { timeout: 10_000 });
+  await expect(page.locator("main:visible").getByText(/^#\d+$/)).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText(/about \d+(–\d+)? min|less than|table is free/i).first()).toBeVisible();
   const seconds = (Date.now() - started) / 1000;
   console.log(`page load to place in line: ${seconds.toFixed(1)} s`);
@@ -56,7 +58,9 @@ test("sample line: open the host stand, clear a table, call yourself, and the gu
   // Nothing covers the link for owners.
   await page.getByRole("link", { name: "Open your restaurant's line" }).click({ trial: true });
   await page.getByRole("button", { name: "Join the sample line" }).click();
-  await expect(page.getByText(/^#\d+$/)).toBeVisible({ timeout: 10_000 });
+  // The home page draws a "#1" of its own and stays hidden in the DOM, so look only at the guest's page.
+  await page.waitForURL(/\/r\/demo\/status\/.+/, { timeout: 10_000 });
+  await expect(page.locator("main:visible").getByText(/^#\d+$/)).toBeVisible({ timeout: 10_000 });
   const name = (await page.getByText(/^\S+, party of 2$/).textContent())!.split(",")[0];
 
   const opened = page.waitForEvent("popup");

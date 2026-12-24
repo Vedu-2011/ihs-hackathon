@@ -1,7 +1,7 @@
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ExtraSpots, Guest } from "@/components/tabletime/extra-spots";
+import { ExtraSpots } from "@/components/tabletime/extra-spots";
 import { HomePhone } from "@/components/tabletime/home-phone";
 import { HomeRoom } from "@/components/tabletime/home-room";
 import { JoinQrCode } from "@/components/tabletime/join-qr-code";
@@ -20,8 +20,7 @@ import spanishNow from "./then-and-now/pictures/spanish-now.webp";
 const wrap = "mx-auto w-full max-w-[77.5rem] px-5";
 const grid = "grid gap-x-6 lg:grid-cols-12";
 const band = "py-20 lg:py-32";
-const h2 = "text-[2.375rem] leading-none font-extrabold tracking-[-0.04em] text-balance lg:text-[3.75rem]";
-const limit = "font-display text-[4rem] leading-none font-extrabold tracking-[-0.05em] text-surface lg:text-[9rem]";
+const h2 = "text-[8.1vw] leading-none font-extrabold tracking-[-0.04em] sm:text-[2.75rem] lg:text-[3.75rem]";
 const h3 = "text-2xl leading-[1.1] font-extrabold lg:text-[1.75rem]";
 const body = "text-lg leading-normal lg:text-xl lg:leading-normal";
 const textLink = "font-semibold underline decoration-2 underline-offset-[5px] transition-colors hover:text-coral-deep active:opacity-70";
@@ -49,7 +48,7 @@ export default function Home() {
           </div>
         </nav>
         <div className={cn(grid, "items-end pt-2 lg:pt-4")}>
-          <h1 className="text-[12.2vw] leading-[0.95] font-extrabold tracking-[-0.05em] sm:text-[clamp(3.5rem,7.1vw,6.5rem)] lg:col-span-7">
+          <h1 className="text-[12.2vw] leading-[0.95] font-extrabold tracking-[-0.045em] sm:text-[clamp(3.5rem,7.1vw,6.5rem)] lg:col-span-7">
             Know your wait. <span className="block text-coral-deep">Go for a walk.</span>
           </h1>
           <div className="mt-5 flex flex-col gap-5 lg:col-span-5 lg:col-start-8 lg:mt-0 lg:gap-6 lg:pb-2">
@@ -102,8 +101,8 @@ export default function Home() {
 
       {/* 3. The number. */}
       <section className="bg-sand-deep">
-        <div className={cn(wrap, band, grid, "items-end gap-y-10")}>
-          <div className="flex flex-col gap-6 lg:col-span-7">
+        <div className={cn(wrap, band, grid, "items-center gap-y-10")}>
+          <div className="flex flex-col gap-6 lg:col-span-6">
             <h2 className={h2}>
               The server crashes. <span className="block text-coral-deep">You keep your spot.</span>
             </h2>
@@ -112,7 +111,7 @@ export default function Home() {
               one they have.
             </p>
           </div>
-          <ExtraSpots className="lg:col-span-5 lg:col-start-8" />
+          <ExtraSpots className="lg:col-span-6 lg:col-start-7" />
         </div>
       </section>
 
@@ -129,7 +128,7 @@ export default function Home() {
             </Link>
           </p>
         </div>
-        <div className="relative mt-10 h-[35.75rem] overflow-hidden rounded-3xl bg-[linear-gradient(200deg,#7fcabb,#cfeae3_75%)] text-navy sm:h-[40rem] lg:mt-14 lg:h-[36.5rem] lg:rounded-[2.25rem]">
+        <div className="relative mt-10 h-[42.5rem] overflow-hidden max-sm:-mx-2 rounded-3xl bg-[linear-gradient(200deg,#7fcabb,#cfeae3_75%)] text-navy sm:h-[40rem] lg:mt-14 lg:h-[36.5rem] lg:rounded-[2.25rem]">
           <div className="absolute inset-x-5 top-6 flex justify-between lg:inset-x-12 lg:top-1/2 lg:-translate-y-1/2">
             <p>
               <b className={cn(h3, "block font-display")}>November</b> English only
@@ -143,43 +142,45 @@ export default function Home() {
             <Shot
               src={spanishNovember}
               alt="November: the join page in English, on a phone set to Spanish"
-              className="w-[15.5rem] shrink-0 sm:mt-12 sm:-mr-14 sm:w-72 lg:mt-24 lg:-mr-8 lg:w-80"
+              className="w-[17.5rem] max-w-[calc(100vw-5.5rem)] shrink-0 sm:mt-12 sm:-mr-14 sm:w-72 lg:mt-24 lg:-mr-8 lg:w-80"
             />
-            <Shot src={spanishNow} alt="Now: the same join page in Spanish" className="relative mt-[6.25rem] w-[17.5rem] shrink-0 sm:mt-0 sm:w-88 lg:w-[25.5rem]" />
+            <Shot
+              src={spanishNow}
+              alt="Now: the same join page in Spanish"
+              className="relative mt-[10.25rem] w-[20.5rem] max-w-[calc(100vw-2.75rem)] shrink-0 sm:mt-0 sm:w-88 sm:max-w-none lg:w-[25.5rem]"
+            />
           </div>
         </div>
       </section>
 
-      {/* 5. What it can't do yet: two halves, each a number, a picture, then words. */}
+      {/* 5. What it can't do yet: two halves, each one picture of the same height, then words. */}
       <section className="bg-sea-darker bg-[image:radial-gradient(60%_90%_at_95%_0%,#1f8a74,transparent)] text-sea-tint">
         <div className={cn(wrap, band)}>
           <h2 className={cn(h2, "text-surface")}>No real restaurant has used it yet.</h2>
           <div className={cn(grid, "mt-12 gap-y-14 lg:mt-16")}>
             <div className="lg:col-span-6">
-              <div className="flex h-18 items-center gap-6 lg:h-32">
-                <p className={limit}>24%</p>
-                <div aria-hidden className="grid flex-1 grid-cols-9 gap-x-1.5 gap-y-1.5 lg:gap-x-2 lg:gap-y-2.5">
+              <div className="flex h-36 items-center gap-5 rounded-3xl bg-surface px-5 lg:h-48 lg:gap-7 lg:px-8">
+                <p className="font-display text-[3.75rem] leading-none font-extrabold tracking-[-0.05em] text-navy lg:text-[7rem]">24%</p>
+                <div aria-hidden className="grid flex-1 grid-cols-7 gap-1.5 lg:gap-2">
                   {Array.from({ length: 25 }, (_, i) => (
-                    <Guest key={i} className={i < 6 ? "fill-coral [&>circle]:fill-surface" : "fill-surface/25 [&>circle]:fill-surface/25"} />
+                    <Clock key={i} onTime={i < 6} />
                   ))}
                 </div>
               </div>
-              <p className="mt-5 max-w-[34rem]">
+              <p className="mt-6 max-w-[34rem]">
                 <b className="font-semibold text-surface">Waits are often off.</b> On two pretend nights, 24% of guests told a wait were called
                 within 5 minutes of it. Most were called sooner.
               </p>
             </div>
             <div className="lg:col-span-5 lg:col-start-8">
-              <div className="flex h-18 items-center gap-6 lg:h-32 lg:gap-8">
-                <p className={limit}>0</p>
-                <p
-                  lang="es"
-                  className="relative rounded-2xl bg-surface px-5 py-4 leading-tight font-semibold lg:text-[1.75rem] text-navy before:absolute before:top-1/2 before:-left-2 before:size-5 before:-translate-y-1/2 before:rotate-45 before:rounded-sm before:bg-surface lg:px-7 lg:py-5"
-                >
-                  ¿Cuántas personas son?
-                </p>
-              </div>
-              <p className="mt-5">
+              {/* The wavy line is what a spell checker draws under words nobody has checked. */}
+              <p
+                lang="es"
+                className="relative flex h-36 items-center justify-center rounded-3xl bg-surface px-4 text-center font-display text-2xl leading-tight font-extrabold tracking-tight text-navy underline decoration-coral decoration-wavy decoration-2 underline-offset-[6px] before:absolute before:-bottom-2 before:left-10 before:size-6 before:rotate-45 before:rounded-sm before:bg-surface lg:h-48 lg:text-[2.25rem] lg:underline-offset-8"
+              >
+                ¿Cuántas personas son?
+              </p>
+              <p className="mt-6">
                 <b className="font-semibold text-surface">No Spanish speaker has checked the Spanish yet.</b> A&nbsp;machine translated it.
               </p>
             </div>
@@ -191,7 +192,9 @@ export default function Home() {
       <section className="overflow-hidden bg-coral bg-[image:radial-gradient(60%_90%_at_95%_0%,#ff9a80,transparent)] text-navy">
         <div className={cn(wrap, grid, "items-center gap-y-14 pt-20 lg:pt-32")}>
           <div className="flex flex-col items-start gap-6 lg:col-span-7 lg:gap-8 lg:pb-32">
-            <h2 className={h2}>Run a restaurant? Open your line tonight.</h2>
+            <h2 className={h2}>
+              Run a restaurant? <span className="block">Open your line tonight.</span>
+            </h2>
             <p className="max-w-[34rem]">Type your tables and menu, print the sign, tape it to the door. It&apos;s free.</p>
             <Link href="/start" className={cn(buttonVariants({ variant: "navy" }), "h-15 rounded-xl px-7 text-lg max-sm:w-full lg:text-xl")}>
               Open your restaurant&apos;s line
@@ -235,6 +238,16 @@ export default function Home() {
         </div>
       </footer>
     </main>
+  );
+}
+
+// One guest's wait. Coral = called within 5 minutes of what we said.
+function Clock({ onTime }: { onTime: boolean }) {
+  return (
+    <svg viewBox="0 0 40 40" className="w-full">
+      <circle cx={20} cy={20} r={19} className={onTime ? "fill-coral" : "fill-sand-deep"} />
+      <path d="M20 9v11l7 5" fill="none" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" className={onTime ? "stroke-navy" : "stroke-navy/35"} />
+    </svg>
   );
 }
 
