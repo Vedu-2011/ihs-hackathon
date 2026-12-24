@@ -1,8 +1,8 @@
-# LineLess: design direction (v2, Dec 23 2026)
+# LineLess: design direction (v3, Dec 24 2026)
 
-**Artifact:** a dining room seen from above. Tables with chairs, numbers on them, one table lit up: yours.
-**The one memorable thing:** the room plan on the home page, with your table in coral and your phone beside it. It is the same
-table component the host drags parties onto, not a drawing of it. (Dec 24: it used to be tilted and to move. Now it is flat and still.)
+**Artifact:** a dining room seen from above. Tables with chairs, numbers on them, and one that just came free.
+**The one memorable thing:** the first screen. Table 6 turns green, and the phone beside it says "Your table is ready!".
+The room there is a drawing. The host's screen further down uses the same table component as the real host stand.
 
 ## Colors, one job each
 | Name | Hex | Job |
@@ -21,25 +21,24 @@ No mono face: links and PINs use Hanken with tabular figures. No other project u
 
 ## Shape and motion
 Buttons and inputs 10 px, panels 14 to 22 px, table tops 10 px. No borders. Round only for icon buttons and dots.
-One effect in the whole app (Dec 24): your page turning green when your table is ready, a 160 ms fade. The home page never moves.
+In the app there is one effect: your page turning green when your table is ready, a 160 ms fade.
+The home page has three, and each plays once: table 6 comes free and the phone turns green (about 2 seconds), your own tap on "Notify Alex" turns the
+phone green, and the 31 extra spots fade in the first time you see them. Nothing loops or follows the scroll.
 Dialogs and short messages fade in the same 160 ms, and colors change in 150 ms. No glow, slide, pulse, tilt or shrinking buttons.
-The green fade stops with `prefers-reduced-motion`.
+With `prefers-reduced-motion` every one of these shows its last frame at once.
 
-## First screen (375 and 1440)
-```
-[ LineLess ]          New since November
-Know your wait.
-Then go for a walk.
-One sentence: what it is and who it is for.
-[ Join the sample line ]
-Sample restaurant. No sign-up.
-  [1]  [2]  [3]  [4]    | Your table |
-    [5]  [6]  [7]       | is ready!  |   <- the room, table 6 in coral, and the guest's phone
------------------------------- scroll
-QR for a phone, what guests get, what owners get, open your own line
-```
+## The home page (v3)
+One 1200 px column and one 12-column grid. Words start on column 1 or column 8. In this order:
 
-## Scores before this pass (worst first)
+1. **First screen.** "Know your wait. Go for a walk.", one sentence, one button, one link, then the room and the phone.
+2. **The host taps once.** The host stand and the guest's phone side by side on navy. You press "Notify Alex". Three steps below.
+3. **Phone in Spanish?** The November page and today's, old behind new, on mint.
+4. **The server crashes. You keep your spot.** 31 extra spots before, 0 now. Under it, what isn't proven yet.
+5. **Open your line tonight.** The sign taped to a glass door, with a code you can scan.
+
+`scripts/link-card.mjs` takes the link preview picture from the first screen.
+
+## Scores before the v2 pass (worst first)
 Out of 10 against DESIGN-GUIDE section 5, VEDHANTH-TASTE and premium-ui. Seen at 375 and 1440 in full; 768 and 1920
 checked for sideways scroll by script (none).
 
@@ -58,7 +57,7 @@ checked for sideways scroll by script (none).
 | Guest status | 6 | place is big, but the bar says little and every row is a card |
 | Table ready | 8 | one message, one color; pill for the table number |
 
-## Scores after this pass
+## Scores after the v2 pass
 A fresh reviewer who didn't build it scored the screenshots at 375 and 1440, and was told not to raise a score because a screen changed.
 Rows marked * were changed again because of that review; that score is my own. 768, 1920 and Spanish were looked at but not scored separately.
 

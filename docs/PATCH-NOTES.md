@@ -207,6 +207,15 @@ Dec 24. I went through it again like someone who wants it to fail, mostly on bad
 - **At the host stand.** Before: a slow answer could put an old line back on screen, a dropped connection wiped the PIN you had typed, and one slip on Remove lost a guest's place.
   After: old answers are ignored, the PIN stays, and Remove asks first. The top of the "Add walk-in" box was cut off on a very small phone; now it fits. A big pre-order total like $1,234.50 split over two lines on a phone; now it stays whole. [`1b37172`](https://github.com/Vedu-2011/ihs-hackathon/commit/1b37172) [`e22cb02`](https://github.com/Vedu-2011/ihs-hackathon/commit/e22cb02) [`d42fed2`](https://github.com/Vedu-2011/ihs-hackathon/commit/d42fed2)
 
+## 14. A new front page
+
+Dec 24. Only the home page and the link picture changed. The app behind them is the same.
+
+- **You see it work first.** Before: a flat plan of the room with a phone beside it. After: table 6 comes free, and the phone turns green. It plays once, and stays still if your device asks for less motion.
+- **You can be the host.** Before: pictures of the host stand and the guest page. After: both side by side, and your tap on "Notify Alex" turns the phone green. This one is a copy with nothing behind it. The real ones are a tap away.
+- **Old next to new.** After: the November page and today's Spanish page, one behind the other.
+- **The limits are on the page.** No real restaurant has used it, 24% of guests were called within 5 minutes of the wait they were told, and nobody who speaks Spanish has checked the Spanish.
+
 ## Still missing
 
 - A stranger with the join link can still add fake parties, and the host removes them one by one.
