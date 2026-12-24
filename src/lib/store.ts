@@ -8,6 +8,7 @@ import type { Language } from "./i18n/language";
 import { activeInOrder } from "./line";
 import { isActive, type LeftReason, type Party, type PreorderItem } from "./party";
 import { DEMO_SLUG, type Restaurant } from "./restaurants";
+import { withoutCommand } from "./safe-error";
 import { busyTableIds, changeTable, demoTableStates, freeTableStates, type TableChange, type TableStates } from "./tables";
 
 // Vercel preview deployments share production's Redis, so each preview BRANCH gets its own
@@ -510,7 +511,7 @@ async function dropPushTargets(ids: string[]): Promise<void> {
   try {
     await getBackend().deleteKeys(ids.map(pushKey));
   } catch (error) {
-    console.error("[LineLess] Couldn't delete a push address:", error);
+    console.error("[LineLess] Couldn't delete a push address:", withoutCommand(error));
   }
 }
 

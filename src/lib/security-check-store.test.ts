@@ -130,6 +130,14 @@ describe("the database refuses a request", () => {
     expect(opened.status).toBe(500);
     expect(logged()).not.toContain("scrypt$");
 
+    // The demo tidies up a guest who joined long ago, and the database refuses that save.
+    const { createParty } = await import("./store");
+    await createParty("demo", "Secret Regular", 2, 10, Date.now() - 91 * 60_000);
+    db.onRequest = (commands) => (text(commands).includes("Secret Regular") ? "refuse" : "ok");
+    expect((await r.call("GET queue", "demo", { pin: "713206" })).status).toBe(200);
+    expect(logged()).toContain("The sample line could not be refreshed");
+    expect(logged()).not.toContain("Secret Regular");
+
     const salt = randomBytes(16);
     const from = performance.now();
     for (let i = 0; i < 20; i++) scryptSync(String(i), salt, 32);

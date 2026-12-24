@@ -72,6 +72,8 @@ If 1, 2 or 3 fails, undo.
 - **In git:** `git revert -m 1 <the merge commit>` and push. Never reset or force-push `main`.
 - **Data:** nothing to undo. v2 keeps the November keys and adds new ones beside them (restaurants, layouts, PIN counters, push addresses).
   The November app ignores those, so lines opened at `/start` show "Restaurant not found" until v2 is back.
+- **For the version after `a80e891`:** new restaurants get 8-digit PINs, and `a80e891` takes only 6. Rolling back to `a80e891` locks out the staff of
+  restaurants opened after this version, until it is back. Their data is kept. Restaurants opened before it keep their 6-digit PINs and are not affected.
 
 ## Old saved data
 
@@ -86,7 +88,8 @@ If 1, 2 or 3 fails, undo.
 - If a database reply is lost after a save, the retry can report "someone else changed this". The save is kept. If it was a Notify, the guest is still alerted when the host taps it again.
 - A screen reads the last 24 hours of parties plus a few older ones. Old party records, with guests' names, are still kept in the database.
 - A stranger with the join link can still add fake parties: 60 per connection in 15 minutes (300 on the demo). The host removes them one by one. The tighter limit is left out because it would block a full restaurant on one Wi-Fi (`docs/SECURITY-CHECK.md`, finding 1).
-- **Reset demo** keeps everyone who joined in the last 10 minutes, so a judge who just joined keeps their spot. To clear your own test parties sooner, remove them one by one.
+- **Reset demo** keeps everyone who joined in the last 10 minutes, so a judge who just joined keeps their spot, or their table if they were already seated. To clear your own test parties sooner, remove the ones in line and tap **Guests left** at their tables, then reset.
+- For about 10 minutes after this version goes live, a reset can also keep made-up guests the version before it created. Reset once more after that.
 - Not tested: real Redis, real iPhones or Android phones, heavy traffic on the live site, the Spanish by a Spanish speaker.
 - `npm audit` also lists notices in other packages (one critical, in `cross-spawn`, for Windows only). Not changed or studied further.
 

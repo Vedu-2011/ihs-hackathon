@@ -106,7 +106,7 @@ bash $V/scripts/mix.sh $V/out/picture-voice-off.mp4 $V/voice/track-timeline-voic
 
 ## Filmed again
 
-Shots 02, 09 and 10 were filmed again on Dec 23, 2026 from the app code that is live now (`500a165`), because the first takes showed words about a
+Shots 02, 09 and 10 were filmed again on Dec 23, 2026 from the app code that was live on Dec 23 (`500a165`), because the first takes showed words about a
 locked phone that were never tested. Every other shot is from the first filming. Nothing visible in those changed since: only the alert words and
 the Next.js version did. The alert in 15 and its 1.4 seconds are from the first filming too, so Lucia turning her alert on (10) and
 Lucia getting it (15) are two takes of the same steps.

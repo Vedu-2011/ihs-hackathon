@@ -6,6 +6,7 @@ import { activeInOrder } from "./line";
 import { isActive, type Party } from "./party";
 import { validatePreorder } from "./preorder";
 import { DEMO_SLUG, type Restaurant } from "./restaurants";
+import { withoutCommand } from "./safe-error";
 import { SAMPLE_GUESTS, type SampleGuest } from "./sample-guests";
 import {
   createParty,
@@ -199,7 +200,7 @@ export async function refreshSampleLine(restaurant: Restaurant, parties: Party[]
     await runJobs(restaurant, await listParties(restaurant.slug));
     return true;
   } catch (error) {
-    console.error("[LineLess] The sample line could not be refreshed.", error);
+    console.error("[LineLess] The sample line could not be refreshed.", withoutCommand(error));
     return false;
   }
 }
