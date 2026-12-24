@@ -75,6 +75,19 @@ kill each: nobody lost, in line twice or called twice. Two rough nights with 16 
 
 ## Results of the last full run
 
+Dec 24, 2026, on commit `eaa54f6`, the calmer version (Next.js 16.5.3). Type check, lint and a build passed. Unit and route tests: 552 passed.
+Browser tests: 95 passed, none failed, 3 skipped. After that commit only documents and pictures changed.
+
+- **375 px:** 47 passed, 2 skipped.
+- **1440 px:** 48 passed, 1 skipped.
+
+The two sizes ran at the same time on separate servers, except the alert tests, which ran one size at a time for the reason given below.
+Lighthouse on the home page, phone setting, on my own Mac, three runs: 100 in performance, accessibility, best practices and SEO each time.
+
+Saved outputs: `unit-eaa54f6.txt` and `browser-eaa54f6.txt`, in [`test-runs/`](test-runs).
+
+## Results of the run on `8b56b8f`
+
 Dec 24, 2026, on commit `8b56b8f` (Next.js 16.5.3). Type check, lint and a build from clean passed. Unit and route tests: 552 passed.
 Browser tests, one size after the other: 95 passed, none failed, 3 skipped. After that commit only documents changed.
 

@@ -1,0 +1,127 @@
+== phone
+
+Running 42 tests using 1 worker
+
+  ✓   1 [phone-375] › e2e/axe.spec.ts:22:1 › guest screens have no serious axe problems (9.9s)
+  ✓   2 [phone-375] › e2e/axe.spec.ts:42:1 › restaurant screens have no serious axe problems (13.9s)
+  ✓   3 [phone-375] › e2e/break-it.spec.ts:28:1 › script tags in every name show as plain text and never run (5.9s)
+  ✓   4 [phone-375] › e2e/break-it.spec.ts:50:1 › a double tap joins once, and a closed tab finds its spot again (2.3s)
+  ✓   5 [phone-375] › e2e/break-it.spec.ts:74:1 › two hosts, one party, a double tap each: seated once, no crash (1.6s)
+  ✓   6 [phone-375] › e2e/break-it.spec.ts:94:1 › loops are stopped with a friendly message (1.9s)
+  ✓   7 [phone-375] › e2e/break-it.spec.ts:121:1 › odd links show a friendly page, not a crash (4.0s)
+  ✓   8 [phone-375] › e2e/break-it.spec.ts:141:1 › a party whose table was removed: the host gets to pick another one (690ms)
+  ✓   9 [phone-375] › e2e/demo-flow.spec.ts:5:1 › demo: join → staff frees a table → host notifies → guest sees table ready → insights (6.5s)
+  -  10 [phone-375] › e2e/human-pace.spec.ts:15:1 › open a restaurant at a person's pace
+  -  11 [phone-375] › e2e/many-restaurants.spec.ts:7:1 › 50 restaurants and 400 guests at once: nothing crosses over
+  ✓  12 [phone-375] › e2e/new-restaurant.spec.ts:6:1 › new restaurant: /start to first guest seated (5.7s)
+  ✓  13 [phone-375] › e2e/new-restaurant.spec.ts:49:1 › second and third restaurants run side by side with no mixing (6.0s)
+  ✓  14 [phone-375] › e2e/new-restaurant.spec.ts:91:1 › home page leads to /start first, the demo second (257ms)
+page load to place in line: 0.4 s
+  ✓  15 [phone-375] › e2e/one-tap.spec.ts:5:1 › home page: one tap shows your place in a sample line within 10 seconds (733ms)
+  ✓  16 [phone-375] › e2e/one-tap.spec.ts:25:1 › sample line: call yourself to a table, then see November beside now (1.6s)
+  ✓  17 [phone-375] › e2e/one-tap.spec.ts:45:1 › someone who typed their own name can't call themselves (1.3s)
+  ✓  18 [phone-375] › e2e/one-tap.spec.ts:54:1 › sample line: open the host stand, clear a table, call yourself, and the guest page says it's ready (2.3s)
+  ✓  19 [phone-375] › e2e/one-tap.spec.ts:85:1 › the demo's host stand says it is a sample (436ms)
+  ✓  20 [phone-375] › e2e/one-tap.spec.ts:91:1 › the menu opens with its dishes in view, and the total comes once something is picked (1.4s)
+  ✓  21 [phone-375] › e2e/one-tap.spec.ts:103:1 › quick taps on a dish low on the screen all count, and don't send the order (2.3s)
+  ✓  22 [phone-375] › e2e/one-tap.spec.ts:130:1 › a wrong address says so and leads home (387ms)
+  ✓  23 [phone-375] › e2e/spanish-guest.spec.ts:15:1 › a guest joins, orders, is called and is seated in Spanish; another leaves (7.4s)
+  ✓  24 [phone-375] › e2e/spanish-guest.spec.ts:88:1 › the switch changes the page, its lang and its title, and stays for the visit (2.0s)
+  ✓  25 [phone-375] › e2e/spanish-guest.spec.ts:109:1 › pages that are English only stay marked English after a guest picks Spanish (2.2s)
+  ✓  26 [phone-375] › e2e/start-form.spec.ts:6:3 › /start has no errors in America/New_York and picks that zone (193ms)
+  ✓  27 [phone-375] › e2e/start-form.spec.ts:6:3 › /start has no errors in America/Los_Angeles and picks that zone (279ms)
+  ✓  28 [phone-375] › e2e/start-form.spec.ts:6:3 › /start has no errors in UTC and picks that zone (274ms)
+  ✓  29 [phone-375] › e2e/start-form.spec.ts:26:3 › /start turns away a very long name and a silly spend (en-US) (1.2s)
+  ✓  30 [phone-375] › e2e/start-form.spec.ts:26:3 › /start turns away a very long name and a silly spend (es-MX) (1.2s)
+  ✓  31 [phone-375] › e2e/start-form.spec.ts:54:1 › /start ties each problem to its box and puts the cursor there (338ms)
+  ✓  32 [phone-375] › e2e/start-form.spec.ts:74:1 › owner settings tie each problem to its box, and save nothing until it's fixed (1.6s)
+  ✓  33 [phone-375] › e2e/start-form.spec.ts:107:3 › Tab on / reaches a way past the top of the page (242ms)
+  ✓  34 [phone-375] › e2e/start-form.spec.ts:107:3 › Tab on /r/demo/join reaches a way past the top of the page (205ms)
+  ✓  35 [phone-375] › e2e/start-form.spec.ts:107:3 › Tab on /sign/demo reaches a way past the top of the page (142ms)
+  ✓  36 [phone-375] › e2e/start-form.spec.ts:107:3 › Shift+Tab Shift+Tab on /start reaches a way past the top of the page (220ms)
+  ✓  37 [phone-375] › e2e/start-form.spec.ts:107:3 › Shift+Tab on /host/demo reaches a way past the top of the page (174ms)
+  ✓  38 [phone-375] › e2e/start-form.spec.ts:107:3 › Shift+Tab on /staff/demo reaches a way past the top of the page (197ms)
+  ✓  39 [phone-375] › e2e/start-form.spec.ts:107:3 › Shift+Tab on /insights/demo reaches a way past the top of the page (199ms)
+  ✓  40 [phone-375] › e2e/start-form.spec.ts:107:3 › Shift+Tab on /settings/demo reaches a way past the top of the page (919ms)
+  ✓  41 [phone-375] › e2e/table-map.spec.ts:34:1 › a host seats guests by drag, by tap and by keyboard, and shapes the room (12.0s)
+  ✓  42 [phone-375] › e2e/table-map.spec.ts:165:1 › demo: a finger drag from the list to the table that was just cleaned (7.3s)
+
+  2 skipped
+  40 passed (1.8m)
+== desktop
+
+Running 42 tests using 1 worker
+
+  ✓   1 [desktop-1440] › e2e/axe.spec.ts:22:1 › guest screens have no serious axe problems (10.2s)
+  ✓   2 [desktop-1440] › e2e/axe.spec.ts:42:1 › restaurant screens have no serious axe problems (13.5s)
+  ✓   3 [desktop-1440] › e2e/break-it.spec.ts:28:1 › script tags in every name show as plain text and never run (6.5s)
+  ✓   4 [desktop-1440] › e2e/break-it.spec.ts:50:1 › a double tap joins once, and a closed tab finds its spot again (2.2s)
+  ✓   5 [desktop-1440] › e2e/break-it.spec.ts:74:1 › two hosts, one party, a double tap each: seated once, no crash (608ms)
+  ✓   6 [desktop-1440] › e2e/break-it.spec.ts:94:1 › loops are stopped with a friendly message (1.2s)
+  ✓   7 [desktop-1440] › e2e/break-it.spec.ts:121:1 › odd links show a friendly page, not a crash (4.1s)
+  ✓   8 [desktop-1440] › e2e/break-it.spec.ts:141:1 › a party whose table was removed: the host gets to pick another one (1.5s)
+  ✓   9 [desktop-1440] › e2e/demo-flow.spec.ts:5:1 › demo: join → staff frees a table → host notifies → guest sees table ready → insights (5.6s)
+  -  10 [desktop-1440] › e2e/human-pace.spec.ts:15:1 › open a restaurant at a person's pace
+simulated load: {"restaurants":50,"guests":400,"requests":22950,"answersSearched":22950,"wrongPinTries":600,"crossGuestTries":19600,"crossActionTries":450,"pages":70,"mostAtOnce":400,"seconds":32.002}
+  ✓  11 [desktop-1440] › e2e/many-restaurants.spec.ts:7:1 › 50 restaurants and 400 guests at once: nothing crosses over (32.0s)
+  ✓  12 [desktop-1440] › e2e/new-restaurant.spec.ts:6:1 › new restaurant: /start to first guest seated (5.6s)
+  ✓  13 [desktop-1440] › e2e/new-restaurant.spec.ts:49:1 › second and third restaurants run side by side with no mixing (6.9s)
+  ✓  14 [desktop-1440] › e2e/new-restaurant.spec.ts:91:1 › home page leads to /start first, the demo second (311ms)
+page load to place in line: 1.0 s
+  ✓  15 [desktop-1440] › e2e/one-tap.spec.ts:5:1 › home page: one tap shows your place in a sample line within 10 seconds (1.4s)
+  ✓  16 [desktop-1440] › e2e/one-tap.spec.ts:25:1 › sample line: call yourself to a table, then see November beside now (956ms)
+  ✓  17 [desktop-1440] › e2e/one-tap.spec.ts:45:1 › someone who typed their own name can't call themselves (1.5s)
+  ✓  18 [desktop-1440] › e2e/one-tap.spec.ts:54:1 › sample line: open the host stand, clear a table, call yourself, and the guest page says it's ready (1.7s)
+  ✓  19 [desktop-1440] › e2e/one-tap.spec.ts:85:1 › the demo's host stand says it is a sample (394ms)
+  ✓  20 [desktop-1440] › e2e/one-tap.spec.ts:91:1 › the menu opens with its dishes in view, and the total comes once something is picked (740ms)
+  ✓  21 [desktop-1440] › e2e/one-tap.spec.ts:103:1 › quick taps on a dish low on the screen all count, and don't send the order (2.2s)
+  ✓  22 [desktop-1440] › e2e/one-tap.spec.ts:130:1 › a wrong address says so and leads home (457ms)
+  ✓  23 [desktop-1440] › e2e/spanish-guest.spec.ts:15:1 › a guest joins, orders, is called and is seated in Spanish; another leaves (7.5s)
+  ✓  24 [desktop-1440] › e2e/spanish-guest.spec.ts:88:1 › the switch changes the page, its lang and its title, and stays for the visit (2.9s)
+  ✓  25 [desktop-1440] › e2e/spanish-guest.spec.ts:109:1 › pages that are English only stay marked English after a guest picks Spanish (2.3s)
+  ✓  26 [desktop-1440] › e2e/start-form.spec.ts:6:3 › /start has no errors in America/New_York and picks that zone (240ms)
+  ✓  27 [desktop-1440] › e2e/start-form.spec.ts:6:3 › /start has no errors in America/Los_Angeles and picks that zone (281ms)
+  ✓  28 [desktop-1440] › e2e/start-form.spec.ts:6:3 › /start has no errors in UTC and picks that zone (215ms)
+  ✓  29 [desktop-1440] › e2e/start-form.spec.ts:26:3 › /start turns away a very long name and a silly spend (en-US) (1.3s)
+  ✓  30 [desktop-1440] › e2e/start-form.spec.ts:26:3 › /start turns away a very long name and a silly spend (es-MX) (1.3s)
+  ✓  31 [desktop-1440] › e2e/start-form.spec.ts:54:1 › /start ties each problem to its box and puts the cursor there (287ms)
+  ✓  32 [desktop-1440] › e2e/start-form.spec.ts:74:1 › owner settings tie each problem to its box, and save nothing until it's fixed (2.0s)
+  ✓  33 [desktop-1440] › e2e/start-form.spec.ts:107:3 › Tab on / reaches a way past the top of the page (190ms)
+  ✓  34 [desktop-1440] › e2e/start-form.spec.ts:107:3 › Tab on /r/demo/join reaches a way past the top of the page (173ms)
+  ✓  35 [desktop-1440] › e2e/start-form.spec.ts:107:3 › Tab on /sign/demo reaches a way past the top of the page (181ms)
+  ✓  36 [desktop-1440] › e2e/start-form.spec.ts:107:3 › Shift+Tab Shift+Tab on /start reaches a way past the top of the page (181ms)
+  ✓  37 [desktop-1440] › e2e/start-form.spec.ts:107:3 › Shift+Tab on /host/demo reaches a way past the top of the page (191ms)
+  ✓  38 [desktop-1440] › e2e/start-form.spec.ts:107:3 › Shift+Tab on /staff/demo reaches a way past the top of the page (987ms)
+  ✓  39 [desktop-1440] › e2e/start-form.spec.ts:107:3 › Shift+Tab on /insights/demo reaches a way past the top of the page (194ms)
+  ✓  40 [desktop-1440] › e2e/start-form.spec.ts:107:3 › Shift+Tab on /settings/demo reaches a way past the top of the page (191ms)
+  ✓  41 [desktop-1440] › e2e/table-map.spec.ts:34:1 › a host seats guests by drag, by tap and by keyboard, and shapes the room (17.0s)
+  ✓  42 [desktop-1440] › e2e/table-map.spec.ts:165:1 › demo: a finger drag from the list to the table that was just cleaned (6.1s)
+
+  1 skipped
+  41 passed (2.4m)
+== alerts-phone-375
+
+Running 7 tests using 1 worker
+
+  ✓  1 [phone-375] › e2e/service-worker.spec.ts:7:1 › a push shows the table and carries the guest's page; an unreadable one still says the table is ready (679ms)
+  ✓  2 [phone-375] › e2e/table-alert.spec.ts:29:1 › the guest turns the alert on with one tap, and it stays on after a reload (4.3s)
+  ✓  3 [phone-375] › e2e/table-alert.spec.ts:46:1 › switching language while it's turning on still saves the new language (2.8s)
+  ✓  4 [phone-375] › e2e/table-alert.spec.ts:59:1 › a blocked alert says the page still chimes (1.4s)
+  ✓  5 [phone-375] › e2e/table-alert.spec.ts:67:1 › closing the browser's question leaves the button there (1.3s)
+  ✓  6 [phone-375] › e2e/table-alert.spec.ts:74:1 › a browser without push says the page still chimes (1.3s)
+  ✓  7 [phone-375] › e2e/table-alert.spec.ts:80:1 › iPhone in Safari gets the Home Screen steps, in both languages (1.6s)
+
+  7 passed (15.9s)
+== alerts-desktop-1440
+
+Running 7 tests using 1 worker
+
+  ✓  1 [desktop-1440] › e2e/service-worker.spec.ts:7:1 › a push shows the table and carries the guest's page; an unreadable one still says the table is ready (558ms)
+  ✓  2 [desktop-1440] › e2e/table-alert.spec.ts:29:1 › the guest turns the alert on with one tap, and it stays on after a reload (4.3s)
+  ✓  3 [desktop-1440] › e2e/table-alert.spec.ts:46:1 › switching language while it's turning on still saves the new language (2.8s)
+  ✓  4 [desktop-1440] › e2e/table-alert.spec.ts:59:1 › a blocked alert says the page still chimes (993ms)
+  ✓  5 [desktop-1440] › e2e/table-alert.spec.ts:67:1 › closing the browser's question leaves the button there (2.3s)
+  ✓  6 [desktop-1440] › e2e/table-alert.spec.ts:74:1 › a browser without push says the page still chimes (1.4s)
+  ✓  7 [desktop-1440] › e2e/table-alert.spec.ts:80:1 › iPhone in Safari gets the Home Screen steps, in both languages (1.6s)
+
+  7 passed (15.9s)
