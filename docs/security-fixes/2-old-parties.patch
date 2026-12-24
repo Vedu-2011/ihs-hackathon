@@ -19,7 +19,7 @@ index a81c36f..c068776 100644
  
      const insights = computeInsights([...sample, ...live], {
 diff --git a/src/lib/security-check-store.test.ts b/src/lib/security-check-store.test.ts
-index dab6e2a..3cab28d 100644
+index dab6e2a..29a27e4 100644
 --- a/src/lib/security-check-store.test.ts
 +++ b/src/lib/security-check-store.test.ts
 @@ -52,7 +52,7 @@ describe("old parties are never cleared", () => {
@@ -31,30 +31,51 @@ index dab6e2a..3cab28d 100644
          await Promise.all(parties.map((p) => updatePartyStatus(spot.slug, p.id, { status: "left", leftReason: "self" })));
          made += batch;
        }
-@@ -72,7 +72,7 @@ describe("old parties are never cleared", () => {
+@@ -72,9 +72,27 @@ describe("old parties are never cleared", () => {
      }
      measured("one look at an EMPTY line, by old parties", rows);
      // FLIP: with a fix, an empty line should cost the same however many parties came before.
 -    expect(rows[3].kilobytesPerLook).toBeGreaterThan(rows[0].kilobytesPerLook * 100);
-+    expect(rows[3].kilobytesPerLook).toBeLessThan(rows[0].kilobytesPerLook + 1);
++    expect(rows[3].kilobytesPerLook).toBeLessThan(rows[0].kilobytesPerLook + 10); // up to 15 older parties
    }, 120_000);
  
++  it("a host who doesn't use the table map: no table is promised the next day either", async () => {
++    const spot = await r.open();
++    const { createParty, updatePartyStatus, listParties, getTableStates } = await import("./store");
++    const { quoteFor, waitInfo } = await import("./wait");
++    const { getRestaurant } = await import("./restaurant-store");
++    const today = Date.now();
++    vi.useFakeTimers({ toFake: ["Date"], now: today - 25 * 60 * 60_000 });
++    for (let i = 0; i < 5; i++) {
++      const party = await createParty(spot.slug, `Seated ${i}`, 2, 10);
++      expect((await updatePartyStatus(spot.slug, party.id, { status: "seated" })).ok).toBe(true);
++    }
++    vi.setSystemTime(today);
++    const restaurant = (await getRestaurant(spot.slug))!;
++    const quote = quoteFor(waitInfo(await listParties(spot.slug), restaurant.tables, await getTableStates(restaurant), Date.now()), 2);
++    vi.useRealTimers();
++    expect(quote.tableFree).toBeFalsy();
++  });
++
    it("TODAY: party records and restaurants have no end date", async () => {
+     const spot = await r.open();
+     const guest = await r.join(spot.slug, "Kept Forever", 2);
 diff --git a/src/lib/store.ts b/src/lib/store.ts
-index 9512e91..2c52434 100644
+index 9512e91..47719d5 100644
 --- a/src/lib/store.ts
 +++ b/src/lib/store.ts
-@@ -35,7 +35,8 @@ type Backend = {
+@@ -35,7 +35,9 @@ type Backend = {
    // writers can't silently undo each other — e.g. a pre-order save reverting a Notify.
    replaceParty(prev: Party, next: Party): Promise<boolean>;
    addToQueue(slug: string, id: string, joinedAtMs: number): Promise<void>;
 -  queueIds(slug: string): Promise<string[]>;
 +  // Oldest first; `sinceMs` = only those who joined at or after it.
 +  queueIds(slug: string, sinceMs?: number): Promise<string[]>;
++  lastQueueIds(slug: string, count: number): Promise<string[]>;
    getParties(ids: string[]): Promise<(Party | null)[]>;
    // Removes exactly these parties (records + queue entries), leaving any party that
    // joined in the meantime untouched.
-@@ -95,7 +96,10 @@ function redisBackend(redis: Redis): Backend {
+@@ -95,7 +97,11 @@ function redisBackend(redis: Redis): Backend {
      addToQueue: async (slug, id, joinedAtMs) => {
        await redis.zadd(queueKey(slug), { score: joinedAtMs, member: id });
      },
@@ -63,20 +84,22 @@ index 9512e91..2c52434 100644
 +      sinceMs === undefined
 +        ? redis.zrange<string[]>(queueKey(slug), 0, -1)
 +        : redis.zrange<string[]>(queueKey(slug), sinceMs, "+inf", { byScore: true }),
++    lastQueueIds: (slug, count) => redis.zrange<string[]>(queueKey(slug), -count, -1),
      getParties: (ids) =>
        ids.length === 0 ? Promise.resolve([]) : redis.mget<(Party | null)[]>(...ids.map(partyKey)),
      deleteParties: async (slug, ids) => {
-@@ -173,7 +177,8 @@ function memoryBackend(): Backend {
+@@ -173,7 +179,9 @@ function memoryBackend(): Backend {
      addToQueue: async (slug, id) => {
        data.queues.set(slug, [...(data.queues.get(slug) ?? []), id]);
      },
 -    queueIds: async (slug) => data.queues.get(slug) ?? [],
 +    queueIds: async (slug, sinceMs) =>
 +      (data.queues.get(slug) ?? []).filter((id) => sinceMs === undefined || Date.parse(data.parties.get(id)?.joinedAt ?? "") >= sinceMs),
++    lastQueueIds: async (slug, count) => (data.queues.get(slug) ?? []).slice(-count),
      getParties: async (ids) => ids.map((id) => data.parties.get(id) ?? null),
      deleteParties: async (slug, ids) => {
        const removing = new Set(ids);
-@@ -307,10 +312,12 @@ export async function getParty(slug: string, id: string): Promise<Party | null>
+@@ -307,10 +315,21 @@ export async function getParty(slug: string, id: string): Promise<Party | null>
    return party && closedIfLeftOver(party, Date.now());
  }
  
@@ -85,15 +108,24 @@ index 9512e91..2c52434 100644
 +// Everyone who joined in the last day, oldest first: all that tonight's screens need. Reading every party
 +// ever made each look slower with every night. Insights asks for its own, longer window.
 +export const RECENT_MS = 24 * 60 * 60_000;
++// The wait looks at the last 5 parties seated to see if the host uses the table map. Early in the evening
++// those are from an earlier day, so a few older parties are read too.
++const SEATED_NEEDED = 5;
++const OLDER_PARTIES = 15;
 +export async function listParties(slug: string, sinceMs = Date.now() - RECENT_MS): Promise<Party[]> {
    const store = getBackend();
 -  const parties = await store.getParties(await store.queueIds(slug));
-+  const parties = await store.getParties(await store.queueIds(slug, sinceMs));
++  const ids = await store.queueIds(slug, sinceMs);
++  let parties = await store.getParties(ids);
++  if (parties.filter((p) => p?.seatedAt).length < SEATED_NEEDED) {
++    const older = (await store.lastQueueIds(slug, ids.length + OLDER_PARTIES)).filter((id) => !ids.includes(id));
++    parties = [...(await store.getParties(older)), ...parties];
++  }
    const now = Date.now();
    return parties
      .filter((p): p is Party => p !== null)
 diff --git a/test-support/redis-stand-in.ts b/test-support/redis-stand-in.ts
-index d164706..fce2116 100644
+index d164706..4fe6681 100644
 --- a/test-support/redis-stand-in.ts
 +++ b/test-support/redis-stand-in.ts
 @@ -73,7 +73,7 @@ export async function startStandIn(now: () => number = Date.now, port = 0): Prom
@@ -101,7 +133,7 @@ index d164706..fce2116 100644
        }
        case "ZRANGE":
 -        return [...(sets.get(args[0]) ?? [])].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([member]) => member);
-+        return [...(sets.get(args[0]) ?? [])].filter(([, score]) => args[3]?.toUpperCase() !== "BYSCORE" || score >= Number(args[1])).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([member]) => member);
++        return [...(sets.get(args[0]) ?? [])].filter(([, score]) => args[3]?.toUpperCase() !== "BYSCORE" || score >= Number(args[1])).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([member]) => member).slice(args[3] === undefined && Number(args[1]) < 0 ? Number(args[1]) : 0);
        case "ZREM":
          return args.slice(1).filter((member) => sets.get(args[0])?.delete(member)).length;
        case "EVAL":

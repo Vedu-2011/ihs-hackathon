@@ -1,8 +1,8 @@
 diff --git a/src/app/api/r/[slug]/parties/[id]/notify/route.ts b/src/app/api/r/[slug]/parties/[id]/notify/route.ts
-index 7db42ce..84b8f3f 100644
+index 7db42ce..9f0cad6 100644
 --- a/src/app/api/r/[slug]/parties/[id]/notify/route.ts
 +++ b/src/app/api/r/[slug]/parties/[id]/notify/route.ts
-@@ -63,17 +63,23 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
+@@ -63,19 +63,23 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
        { status: "notified", tableId, fireOrder: (latest) => fireOrder(latest.preorder, restaurant.menu, parties, now, id) },
        "waiting",
      );
@@ -19,19 +19,23 @@ index 7db42ce..84b8f3f 100644
      }
      // Give the table back, unless this party did get notified for it (a second host tab
      // notifying the same party at the same moment must not undo the first one's hold).
-     if (tableId) {
-       const latest = await getParty(slug, id);
+-    if (tableId) {
+-      const latest = await getParty(slug, id);
 -      if (!(latest?.status === "notified" && latest.tableId === tableId)) {
-+      if (latest?.status === "notified" && latest.tableId === tableId) {
-+        // Maybe our own save went through and only its answer got lost, so nobody has alerted them.
-+        // If somebody did, their push address is already used up and this does nothing.
-+        alertGuest();
-+      } else {
-         await updateTable(restaurant, tableId, { kind: "release", partyId: id });
-       }
+-        await updateTable(restaurant, tableId, { kind: "release", partyId: id });
+-      }
++    const latest = await getParty(slug, id);
++    if (latest?.status === "notified" && (latest.tableId ?? null) === tableId) {
++      // Maybe our own save went through and only its answer got lost, so nobody has alerted them.
++      // If somebody did, their push address is already used up and this does nothing.
++      alertGuest();
++    } else if (tableId) {
++      await updateTable(restaurant, tableId, { kind: "release", partyId: id });
      }
+     return updateFailure(result.reason, "This party was already notified.");
+   });
 diff --git a/src/lib/security-check-store.test.ts b/src/lib/security-check-store.test.ts
-index dab6e2a..bf93572 100644
+index dab6e2a..1382330 100644
 --- a/src/lib/security-check-store.test.ts
 +++ b/src/lib/security-check-store.test.ts
 @@ -131,8 +131,9 @@ describe("the database does the work but its answer is lost", () => {
@@ -46,3 +50,22 @@ index dab6e2a..bf93572 100644
  
      // Same steps without the lost answer: the alert goes out. (So the zero above is the fault, not the test.)
      const other = await r.join(spot.slug, "Lucky", 2);
+@@ -141,6 +142,18 @@ describe("the database does the work but its answer is lost", () => {
+     await vi.waitFor(() => expect(sendNotification).toHaveBeenCalledTimes(1));
+   });
+ 
++  it("the same without a table: the guest is alerted once, and a repeat tap adds nothing", async () => {
++    const spot = await r.open();
++    const guest = await r.join(spot.slug, "No Table", 2);
++    await r.call("POST alert", spot.slug, { id: guest.id, body: { subscription: subscription(), language: "en" } });
++    sendNotification.mockClear();
++    const lost = loseFirst((body) => body.includes('\\"status\\":\\"notified\\"'));
++    for (let tap = 0; tap < 2; tap++) await r.call("POST notify", spot.slug, { pin: spot.pins.host, id: guest.id, body: {} });
++    expect(lost()).toBe(1);
++    await new Promise((resolve) => setTimeout(resolve, 100));
++    expect(sendNotification).toHaveBeenCalledTimes(1);
++  });
++
+   it("a seat whose answer is lost is saved once, but the host sees an error", async () => {
+     const spot = await r.open();
+     const guest = await r.join(spot.slug, "Seated Once", 2);

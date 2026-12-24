@@ -11,15 +11,15 @@ against a local server and a small local stand-in for the database, never agains
 - **The app gets heavier every night,** because old parties are read again on every look at the line.
 - **The pretend nights:** five nights, 1,028 parties, one server restart each. Nobody was lost, doubled or called twice.
 - **When the server died in the middle of a save, guests did end up in line twice.** See finding 6.
-- **Quoted waits were often wrong once there was a line.** 21% were within 5 minutes. Most were too long.
+- **Quoted waits were often wrong once there was a line.** 24% were within 5 minutes. Most were too long.
 
 ## Pick what goes in
 
-From the branch you want to fix: `git apply docs/security-fixes/<name>.patch`. All six can go in together. With all six on: 452 of 453 tests passed, and all browser tests that ran passed except one, on both screen sizes. Both misses are the same rule, in finding 1. One pretend night (seed 1) ended the same way as without them, and no real guest was refused.
+From the branch you want to fix: `git apply docs/security-fixes/<name>.patch`. All six can go in together. With all six on: 454 of 455 tests passed, and all browser tests that ran passed except one, on both screen sizes. Both misses are the same rule, in finding 1. One pretend night (seed 1) ended the same way as without them, and no real guest was refused.
 
 | Pick | Patch | What it does | Tested |
 |---|---|---|---|
-| Yes | `2-old-parties` | Screens read the last 24 hours, Insights reads only its own window | All 452 tests passed with it |
+| Yes | `2-old-parties` | Screens read the last 24 hours plus up to 15 older parties, Insights reads only its own window | Its proof tests, and the full run with all six |
 | Yes | `4-missed-alert` | A guest whose Notify answer got lost is still alerted | Its proof test, plus route, alert and break-it tests |
 | Yes | `5-clean-logs` | Guest names and PIN hashes stay out of the error log | Same set |
 | Yes | `6-page-headers` | Other sites can't show LineLess inside a frame | All four headers seen on a local server |
@@ -36,7 +36,7 @@ change once it is fixed, and each patch already changes its own.
 - **Who:** anyone with the join link, from anywhere. No PIN needed.
 - **What happens:** 70 tries from one address, 60 let in. The quote for two went from 18–25 to 294–397 minutes. In an empty room, 10 fakes turned "table is free" into 50–68 minutes, and the host's suggestions offered all 10 tables to fakes before a real guest. After 15 minutes the same address gets 60 more. I found no way to remove many at once, so the host removes them one by one.
 - **Test:** A, "made-up parties" (3 tests).
-- **Fix:** `1-fake-joins`. Checking it showed the first version let 100 of 100 joins from 100 addresses in when they came at once, so I added a count per restaurant. Now 20 get in. It makes this smaller, not impossible: 15 fakes still get in from one address, and a stranger can fill the online line so real guests must ask the host.
+- **Fix:** `1-fake-joins`. Checking it showed the first version let 100 of 100 joins from 100 addresses in when they came at once, so I added a 10-second count per restaurant. Now 20 of 100 get in. It makes this smaller, not impossible: 15 fakes still get in from one address, and a stranger can fill the online line so real guests must ask the host until the fakes are removed. In the busiest 15 minutes of the pretend nights one address sent 14 joins, so 15 is a tight limit.
 - **Your choice:** the project's rule is that at least 40 guests on one Wi-Fi can join. It is checked in `break-it.test.ts` and `e2e/break-it.spec.ts` (which wants exactly 60), and both fail with this patch. Putting `MAX_JOINS` back to 60 does not solve it: the line limit then refuses the next real guest. So pick one: keep the rule and skip this patch, or take the patch and change those two tests.
 - **Stronger, later:** a code on the host stand that changes each night and is needed to join.
 
@@ -45,20 +45,20 @@ change once it is fixed, and each patch already changes its own.
 - **What happens:** one look at an **empty** line reads 2.1 KB with no history, 34.9 KB after 100 old parties, 328.5 KB after 1,000 and 980.8 KB after 3,000. Screens ask every 2 seconds. Party records, with guests' names, are kept forever.
 - **The bill:** even without history, one host look in the pretend night took about 7 database commands. One screen open for 5 hours is 9,000 looks, or about 63,000 commands. Upstash's free plan allows 500,000 a month ([pricing](https://upstash.com/pricing/redis)), so about 8 such screen-nights. I don't know which plan LineLess is on.
 - **Test:** B, "old parties are never cleared" (2 tests).
-- **Fix:** `2-old-parties`. Names are still kept. To end that too, give party records an expiry when they are saved (`EXPIRE`, 90 days) and remove the same ids from the line's list.
+- **Fix:** `2-old-parties`. The same look then reads 6.9 KB, whether there are 100 or 3,000 old parties. The older 15 are kept because the wait checks whether the host uses the table map. Without them the next day's first guest could be told a table is free when it isn't. Names are still kept. To end that too, give party records an expiry when they are saved (`EXPIRE`, 90 days) and remove the same ids from the line's list.
 
 ### 3. A patient attacker with many addresses can guess a PIN. MEDIUM
 - **Who:** someone who rents many internet addresses. Not a bored guest.
 - **What happens:** wrong PINs are counted per address only, so 100 of 100 guesses from 10 addresses were checked. Worked out from that, the chance of hitting one of the three PINs in a day is 0.29% with 1 address, 25% with 100 and 94% with 1,000.
 - **A PIN that gets out can't be changed.** There is no way to do it in the app.
 - **Tests:** A, "wrong PINs are only counted per address" and "a PIN that got out can't be changed".
-- **Fix:** `3-longer-pins`. With 8 digits the same sums give 0.29% with 100 addresses and 2.8% with 1,000. A total per restaurant would be worse: a stranger could then lock everyone out.
+- **Fix:** `3-longer-pins`. It only helps restaurants opened after it goes in: old 6-digit PINs keep working, with today's odds. With 8 digits the same sums give 0.29% with 100 addresses and 2.8% with 1,000. A total per restaurant would be worse: a stranger could then lock everyone out.
 - **Fix for changing PINs (written, not built):** an owner-only `POST /api/r/[slug]/pins` that calls `makePins()` and `hashPins()`, saves with `replaceJson`, and shows the new PINs once. Signed-in tablets stop by themselves, because their cookie is signed with the old hashes.
 
 ### 4. The guest is called but never alerted. MEDIUM, no attacker needed
 - **What happens:** if the database saves the Notify but its answer is lost, the guest is marked as called, 0 alerts go out, and the host reads "This party was already notified." The open guest page still updates. A closed one stays silent.
 - **Test:** B, "the guest is called but never alerted". The same steps without the fault sent the alert.
-- **Fix:** `4-missed-alert`.
+- **Fix:** `4-missed-alert`. It also covers a Notify without a table.
 
 ### 5. Anyone can wipe the public demo during judging. MEDIUM this week, LOW otherwise
 - **What happens:** the demo's owner PIN is printed on purpose, and it can reset the line while a judge is using it. The printed host PIN also shows any name typed there.
@@ -73,7 +73,7 @@ change once it is fixed, and each patch already changes its own.
 ### 7. A guest on the Wi-Fi can lock out a new tablet. LOW to MEDIUM
 - **What happens:** after 10 wrong PINs from the restaurant's Wi-Fi, the right PIN on a new or signed-out tablet is refused for 15 minutes, again and again. A tablet signed in today keeps working for 16 hours.
 - **Test:** A, "keep a new or signed-out tablet locked".
-- **Fix:** with `3-longer-pins` in, raise `MAX_WRONG_PINS` from 10 to 50. Don't do it with 6-digit PINs. Until then: sign tablets in before opening.
+- **Fix:** no code change yet: sign tablets in before opening. Don't raise `MAX_WRONG_PINS`: any restaurant that still has 6-digit PINs would get easier to guess (at 50 tries, 100 addresses would have a 76% chance a day, up from 25%).
 
 ### 8. Names and PIN hashes can land in the server log. LOW
 - **Who:** only someone who can already read the logs, and only when the database refuses a request.
@@ -81,7 +81,7 @@ change once it is fixed, and each patch already changes its own.
 
 ### 9. No speed limit on reading. LOW
 - **What happens:** 300 rounds of wait, party and pre-order requests from one address, none refused. That can run up the database bill.
-- **Guest links:** at 1 guess a second, hitting any one of 200 links takes about 135 years. At 1,000 a second, about 49 days.
+- **Guest links:** at 1 guess a second, hitting any one of 200 links takes about 135 years. At 1,000 a second, about 49 days. Links to old parties keep working too, so with 3,000 parties on record that drops to about 3 days.
 - **Tests:** A, "guest links". **Fix (written, not built):** a per-address limit in the Vercel firewall on `/api/r/*`, or 10-letter ids in `newId()`.
 
 ### 10. Other sites can show LineLess inside a frame. LOW
@@ -114,32 +114,34 @@ restarted once, between 7:15 and 7:45 PM. The five seeds were picked before the 
 | Lost from the line | 0 |
 | In line twice, or at two tables | 0 |
 | Two parties at one table | 0 |
-| Called twice (859 were called) | 0 |
+| Called twice (856 were called) | 0 |
 | Walk-outs and no-shows counted right by the app | 15 of 15 restaurant-nights |
 
-873 were seated, 66 didn't show, 52 gave up waiting, 37 saw the wait and didn't join.
+871 were seated, 65 didn't show, 51 gave up waiting, 41 saw the wait and didn't join.
 
-**Would the checks notice?** Yes. In a control night I removed a guest, called one again and put one at a second table. All three were caught.
+**Would the checks notice?** For these three, yes. In a control night I removed a guest, called one again and put one at a second table. All three were caught.
 
-**The restart was too gentle.** In those five nights it never left anything half-saved. So I added rough nights with 16 kills each, every one aimed at a save. Two nights, 421 parties, 32 kills: 29 extra spots in line (finding 6), and twice something was saved but the person saw an error. After the pretend host removed the extra spots, nobody was lost, at two tables or called twice. No kill landed on a Notify save and one landed on a Seat save, so findings 4 and 11 rest on the smaller tests.
+**The restart was too gentle.** In those five nights it never left anything half-saved. (In an extra night with longer meals it once put a guest in line twice, as in finding 6. That didn't happen when I ran the same night again.) So I added rough nights with 16 kills each, every one aimed at a save. Two nights, 421 parties, 32 kills: 29 extra spots in line (finding 6), and twice something was saved but the person saw an error. After the pretend host removed the extra spots, nobody was lost, at two tables or called twice. No kill landed on a Notify save and one landed on a Seat save, so findings 4 and 11 rest on the smaller tests.
 
 ### Quoted waits next to the real ones
+
+I ran these five nights twice, because the pretend-night program changed a little after the first time. The table is the second run. The first gave 21% within 5 minutes, 63% sooner and 28% later. Two hosts tapping at once never land in exactly the same order, so small differences are normal.
 
 Real = from joining until called. People who gave up are left out, so the real waits look a bit shorter than they were.
 
 | Told | Parties | Middle quote | Middle real wait | Within 5 min | Sooner than quoted range | Later than range |
 |---|---|---|---|---|---|---|
-| "Table is free" | 496 | 1 | 0.5 | 99% | – | 1% |
-| A wait | 363 | 21 | 11.5 | 21% | 63% | 28% |
-| … 0–15 min | 127 | 10 | 9.5 | 43% | 42% | 48% |
-| … 16–30 min | 131 | 23 | 11 | 13% | 69% | 21% |
-| … 31+ min | 105 | 40 | 14.5 | 7% | 79% | 11% |
-| … party of 5 or more | 65 | 24 | 22.5 | 14% | 46% | 46% |
+| "Table is free" | 502 | 1 | 0.5 | 99% | – | 2% |
+| A wait | 354 | 20 | 11.5 | 24% | 62% | 27% |
+| … 0–15 min | 135 | 10 | 8.5 | 42% | 46% | 44% |
+| … 16–30 min | 122 | 23 | 11.5 | 17% | 66% | 20% |
+| … 31+ min | 97 | 42 | 17 | 6% | 80% | 11% |
+| … party of 5 or more | 66 | 23 | 22.5 | 17% | 47% | 45% |
 
-- **"Your table is free" can be trusted. Longer quotes can't yet.** Most are too long, which can send people away: in the pretend nights 37 parties left after reading the wait, by my guess of how patient people are.
-- **Big parties get the bad surprise.** 40% of those told a wait were called more than 10 minutes late.
-- **People get passed over.** 182 of 859 called parties saw someone who joined later called first. One was passed 30 times. The app suggests the party that fits the table best, not the one waiting longest.
-- **Don't quote the app's own accuracy number as proof.** Insights said 44% to 92% on these nights, because it also counts the easy "table is free" guests.
+- **"Your table is free" can be trusted. Longer quotes can't yet.** Most are too long, which can send people away: in the pretend nights 41 parties left after reading the wait, by my guess of how patient people are.
+- **Big parties get the bad surprise.** 41% of those told a wait were called more than 10 minutes late.
+- **People get passed over.** 177 of 856 called parties saw someone who joined later called first. One was passed 30 times. The app suggests the party that fits the table best, not the one waiting longest.
+- **Don't quote the app's own accuracy number as proof.** Insights said 44% to 91% on these nights, because it also counts the easy "table is free" guests.
 - **Does it depend on my guess about meals?** Two more nights with meals a quarter longer looked the same: 172 parties, middle quote 26, middle real wait 16, 19% within 5 minutes and 67% sooner than the range.
 - **Possible fixes, not built or tested:** count only the parties ahead who want the same size of table, and after two pass-overs suggest the longest-waiting party that fits.
 
@@ -152,4 +154,4 @@ NIGHT_SEED=1 npx vitest run -c e2e/long-night/vitest.config.ts --silent=false   
 node e2e/long-night/compare.mjs 1 2 3 4 5
 ```
 
-Results are in `e2e/long-night/results/`. `all-fixes-seed-1.json` is the night with all six patches on. `seed-99.json` is a trial run from before the driver was finished, and isn't counted anywhere.
+Results are in `e2e/long-night/results/`. `all-fixes-seed-1.json` is the night with all six patches on. `seed-99.json` is a trial run from before the driver was finished, and isn't counted anywhere. It also shows server errors on Insights: my pretend clock caused those, not the app.
