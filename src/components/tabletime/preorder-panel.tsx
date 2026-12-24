@@ -65,18 +65,18 @@ export function PreorderPanel({
   const items = itemsFromCart(cart, menu);
   const total = describePreorder(items, menu).total;
 
-  // The total bar can appear right under a finger that is tapping "+" twice.
-  // For a moment, taps go through it to the dish, so the second one can't send the order.
+  // The total bar can appear right under a finger that is tapping "+" again and again.
+  // Until the tapping pauses, taps go through it to the dish, so none of them can send the order.
   const showBar = items.length > 0 || hasOrder;
   const [barReady, setBarReady] = useState(false);
   useEffect(() => {
-    if (!open || !showBar) return;
-    const timer = setTimeout(() => setBarReady(true), 700);
-    return () => {
-      clearTimeout(timer);
-      setBarReady(false);
-    };
+    return () => setBarReady(false);
   }, [open, showBar]);
+  useEffect(() => {
+    if (!open || !showBar || barReady) return;
+    const timer = setTimeout(() => setBarReady(true), 700);
+    return () => clearTimeout(timer);
+  }, [open, showBar, barReady, cart]); // each tap changes the cart, which starts the wait again
 
   function changeQty(itemId: string, delta: number) {
     setCart((c) => ({ ...c, [itemId]: Math.min(MAX_ITEM_QTY, Math.max(0, (c[itemId] ?? 0) + delta)) }));

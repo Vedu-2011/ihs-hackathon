@@ -100,7 +100,7 @@ test("the menu opens with its dishes in view, and the total comes once something
   await expect(send).toBeInViewport({ ratio: 1 });
 });
 
-test("two quick taps on a dish low on the screen add two, and don't send the order", async ({ page }) => {
+test("quick taps on a dish low on the screen all count, and don't send the order", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Join the sample line" }).click();
   await page.getByRole("button", { name: /^Order while you wait/ }).click();
@@ -110,17 +110,21 @@ test("two quick taps on a dish low on the screen add two, and don't send the ord
   await add.evaluate((el) => window.scrollBy({ top: el.getBoundingClientRect().bottom - (window.innerHeight - 32), behavior: "instant" }));
   const box = (await add.boundingBox())!;
   const spot = [box.x + box.width / 2, box.y + box.height / 2] as const;
-  await page.mouse.click(...spot);
+  // Five taps over a second: longer than the bar's own wait, so the wait has to start again on each tap.
+  for (let tap = 0; tap < 5; tap++) {
+    await page.mouse.click(...spot);
+    await page.waitForTimeout(200);
+  }
+  await expect(dish.getByText("5", { exact: true })).toBeVisible();
+  // The taps really did land where the button is, and it works once the tapping stops.
   const send = page.getByRole("button", { name: "Send to kitchen" });
-  await expect(send).toBeVisible();
   const bar = (await send.boundingBox())!;
   expect(spot[1]).toBeGreaterThan(bar.y);
   expect(spot[1]).toBeLessThan(bar.y + bar.height);
   expect(spot[0]).toBeGreaterThan(bar.x);
   expect(spot[0]).toBeLessThan(bar.x + bar.width);
-  await page.mouse.click(...spot);
-  await expect(dish.getByText("2", { exact: true })).toBeVisible();
-  await expect(send).toBeVisible();
+  await send.click();
+  await expect(send).toBeHidden();
 });
 
 test("a wrong address says so and leads home", async ({ page }) => {
