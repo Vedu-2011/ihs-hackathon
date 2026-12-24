@@ -205,7 +205,7 @@ Dec 24. I went through it again like someone who wants it to fail, mostly on bad
   Seated tap that did work no longer shows an error. [`c51bfcb`](https://github.com/Vedu-2011/ihs-hackathon/commit/c51bfcb)
 - **Staff see less.** Before: the staff screen's data held the private link of a called guest, which could take them out of line. After: it holds only the name and party size. [`c51bfcb`](https://github.com/Vedu-2011/ihs-hackathon/commit/c51bfcb)
 - **At the host stand.** Before: a slow answer could put an old line back on screen, a dropped connection wiped the PIN you had typed, and one slip on Remove lost a guest's place.
-  After: old answers are ignored, the PIN stays, and Remove asks first. The top of the "Add walk-in" box was cut off on a very small phone; now it fits. [`1b37172`](https://github.com/Vedu-2011/ihs-hackathon/commit/1b37172) [`e22cb02`](https://github.com/Vedu-2011/ihs-hackathon/commit/e22cb02)
+  After: old answers are ignored, the PIN stays, and Remove asks first. The top of the "Add walk-in" box was cut off on a very small phone; now it fits. A big pre-order total like $1,234.50 split over two lines on a phone; now it stays whole. [`1b37172`](https://github.com/Vedu-2011/ihs-hackathon/commit/1b37172) [`e22cb02`](https://github.com/Vedu-2011/ihs-hackathon/commit/e22cb02) [`d42fed2`](https://github.com/Vedu-2011/ihs-hackathon/commit/d42fed2)
 
 ## Still missing
 

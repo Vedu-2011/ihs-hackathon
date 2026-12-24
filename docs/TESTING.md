@@ -74,19 +74,19 @@ kill each: nobody lost, in line twice or called twice. Two rough nights with 16 
 
 ## Results of the last full run
 
-Dec 24, 2026, on the app code of commit `a104b00` (Next.js 16.5.3), the strict review fixes. Type check, lint and a build passed. Unit and route tests: 559 passed.
-Browser tests: 121 passed, none failed, 3 skipped. After that commit only documents, saved results and the pretend night's counter changed.
+Dec 24, 2026, on commit `d42fed2` (Next.js 16.5.3), the strict review fixes. Type check, lint and a build passed. Unit and route tests: 559 passed.
+Browser tests: 125 passed, none failed, 3 skipped. After that commit only documents changed. The run before it, on `a104b00`, also had no failures: 559 and 121.
 
-- **375 px:** 60 passed, 2 skipped.
-- **1440 px:** 61 passed, 1 skipped.
+- **375 px:** 62 passed, 2 skipped.
+- **1440 px:** 63 passed, 1 skipped.
 
 The two sizes ran at the same time on separate servers, except the alert tests, which ran one size at a time.
 
-Two commits earlier, on `e22cb02`, I started the same run while my Mac was overloaded, and three tests failed: the 50-restaurant test and the Spanish guest test at 1440 px, and the
+Earlier that day, on `e22cb02`, I started the same run while my Mac was overloaded, and three tests failed: the 50-restaurant test and the Spanish guest test at 1440 px, and the
 table map at 375 px. The Spanish guest test found the host page still loading after 10 seconds, and the table map ran past its 60 seconds. I stopped that run because the code had changed. All three passed on `a104b00` with
 no change to those tests. I think the busy Mac caused it, but I didn't prove that.
 
-Saved outputs: `unit-a104b00.txt` and `browser-a104b00.txt`, in [`test-runs/`](test-runs).
+Saved outputs: `unit-d42fed2.txt`, `browser-d42fed2.txt`, `unit-a104b00.txt` and `browser-a104b00.txt`, in [`test-runs/`](test-runs).
 
 ## Results of the run on `eaa54f6`
 

@@ -11,7 +11,7 @@ For the two write-ups ([DEVPOST.md](DEVPOST.md) says which one to paste), the ga
 | Other links said "Restaurant not found" | `git show 6d1dd4b:src/app/r/[slug]/join/page.tsx`, and the live old site on Dec 23 |
 | "Do NOT build" list | `git show 6d1dd4b:docs/ARCHITECTURE.md`, section 10 |
 | No commits from Nov 4 to Dec 22 | `git log --all --since="2026-11-05 00:00" --until="2026-12-22 00:00"` shows nothing |
-| 200 tests before, 559 now, 431 when the video was made | Saved outputs in `docs/test-runs/`: `unit-6d1dd4b.txt`, `unit-a104b00.txt` and `unit-500a165.txt` |
+| 200 tests before, 559 now, 431 when the video was made | Saved outputs in `docs/test-runs/`: `unit-6d1dd4b.txt`, `unit-d42fed2.txt` and `unit-500a165.txt` |
 | Two pretend nights, 421 parties, one server kill each: nobody lost, doubled or called twice | `e2e/long-night`, results `release-seed-1.json` and `release-seed-2.json`. Guests, patience and meals are my guesses, and the database is a stand-in |
 | Two harsher nights, 16 crashes each, 31 extra spots | `release-rough-seed-1.json` (12) and `release-rough-seed-2.json` (19), same made-up guests |
 | The same two nights after the fix, 0 extra spots | `retry-id-rough-seed-1.json` and `retry-id-rough-seed-2.json`. Same nights with the fix switched off: `no-retry-id-rough-seed-*.json` |

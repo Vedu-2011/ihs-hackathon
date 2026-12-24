@@ -63,6 +63,8 @@ I score it once more at the end.
 ## What my first pass missed
 
 - **320 px.** My test passed, but the pictures showed the top of the "Add walk-in" box cut off on a short phone, and "11a" broken over two lines. The test now checks both, and both are fixed.
+- **320 px, again.** A picture of the finished preview showed the host's pre-order total split in two: "$23.5" with "0" under it. At $1,234.50 it split on a 375 px phone as well.
+  Every screen is now checked for a word or price broken in the middle, and there is a test with a busy night's numbers. It failed at both widths, then I fixed it (`d42fed2`).
 - **My own fix had holes.** A second reader found that two different walk-ins could be merged into one, that Cancel or a second tab brought the double place back, and that a slow look could undo "Join as a different party". Each got a failing test, then a fix (`e22cb02`).
 - **The second fix had one too.** After 2 minutes offline with the box still open, the walk-in was added twice. Failing test, then a fix (`a104b00`).
 
