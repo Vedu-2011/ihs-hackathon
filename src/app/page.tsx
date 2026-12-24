@@ -246,7 +246,7 @@ function Ticket({ children, rail }: { children: React.ReactNode; rail: string })
     <div className="relative text-navy">
       <span className={cn("absolute -inset-x-3 -top-4 z-10 h-8 rounded-lg bg-[linear-gradient(#f4f7fa,#b9c8d6_45%,#8fa3b5)]", rail)} />
       <div className="h-full drop-shadow-[0_24px_24px_rgb(4_40_34/0.55)]">
-        <div className="h-full bg-surface px-6 pt-12 pb-12 [mask:conic-gradient(from_-45deg_at_bottom,#0000,#000_1deg_89deg,#0000_90deg)_50%/18px_100%_repeat-x] lg:px-7">
+        <div className="h-full bg-surface px-6 pt-12 pb-12 [clip-path:inset(0_0_1px)] [mask:conic-gradient(from_-45deg_at_bottom,#0000,#000_1deg_89deg,#0000_90deg)_50%/18px_100%_repeat-x] lg:px-7">
           {children}
         </div>
       </div>
