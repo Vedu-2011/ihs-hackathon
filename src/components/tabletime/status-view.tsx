@@ -392,18 +392,18 @@ function ReadyScreen({
             <OrderLines order={order} className="mt-3 text-surface" inverted />
           </section>
         )}
-        {/* Not for real guests: they have a table to walk to. */}
-        {party.sample && (
-          <nav className="mt-2 flex flex-col items-center text-lg font-semibold underline underline-offset-4">
-            <Link href="/then-and-now" className="py-2.5">
-              {t.ready.sampleChanges}
-            </Link>
-            <Link href={`/host/${slug}`} target="_blank" className="py-2.5">
-              {t.ready.sampleHost}
-            </Link>
-          </nav>
-        )}
       </div>
+      {/* Not for real guests: they have a table to walk to. Outside the alert, so it isn't read out again each minute. */}
+      {party.sample && (
+        <nav className="mt-2 flex flex-col items-center text-lg font-semibold underline underline-offset-4">
+          <Link href="/then-and-now" className="py-2.5">
+            {t.ready.sampleChanges}
+          </Link>
+          <Link href={`/host/${slug}`} target="_blank" className="py-2.5">
+            {t.ready.sampleHost}
+          </Link>
+        </nav>
+      )}
     </div>
   );
 }

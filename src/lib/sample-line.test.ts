@@ -13,6 +13,20 @@ import { tonightStats } from "./line";
 import { tableViews } from "./tables";
 import type { Party } from "./party";
 
+// Lets one test step in just before a guest is put at a table.
+const beforeSeat = vi.hoisted(() => ({ run: undefined as (() => Promise<void>) | undefined, tableId: undefined as string | undefined }));
+vi.mock("./store", async (original) => {
+  const store = await original<typeof import("./store")>();
+  const updateTable: typeof store.updateTable = async (restaurant, tableId, change) => {
+    if (change.kind === "seat" && beforeSeat.run) {
+      beforeSeat.tableId = tableId;
+      await beforeSeat.run();
+    }
+    return store.updateTable(restaurant, tableId, change);
+  };
+  return { ...store, updateTable };
+});
+
 let ip = 0;
 const visitor = () => `10.8.0.${++ip}`;
 async function join(slug = "demo", from = visitor(), body: unknown = {}) {
@@ -274,6 +288,29 @@ describe("the sample line keeps itself fresh", () => {
       wait(1);
     }
     expect((await listParties("demo")).length).toBeLessThan(60);
+  });
+
+  it("never sits a made-up guest at a table a visitor is called to in the same moment", async () => {
+    const { id } = (await join()).body.party;
+    wait(13);
+    // The visitor taps right after a table is cleaned for Sandy, and before she sits down.
+    let tapped: Awaited<ReturnType<typeof call>> | undefined;
+    beforeSeat.run = async () => {
+      beforeSeat.run = undefined;
+      const demo = (await getRestaurant("demo"))!;
+      for (const [tableId, t] of Object.entries(await getTableStates(demo))) {
+        // Leave the visitor only that table.
+        if (t.status === "available" && tableId !== beforeSeat.tableId) {
+          const other = await createParty("demo", `Guest ${tableId}`, 2, 5);
+          await updateTable(demo, tableId, { kind: "hold", partyId: other.id, notifiedHere: new Set(), waiting: new Set([other.id]) });
+        }
+      }
+      tapped = await call(id);
+    };
+    await open();
+    expect(tapped?.body.party).toMatchObject({ status: "notified", tableId: beforeSeat.tableId });
+    const demo = (await getRestaurant("demo"))!;
+    expect((await getTableStates(demo))[beforeSeat.tableId!]).toMatchObject({ status: "available", heldFor: id });
   });
 
   it("never takes the table of a visitor the host just seated", async () => {

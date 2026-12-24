@@ -145,10 +145,13 @@ async function tableToTurnOver(restaurant: Restaurant, size: number): Promise<st
 async function seatMadeUp(restaurant: Restaurant, party: Party): Promise<boolean> {
   const tableId = await tableToTurnOver(restaurant, party.size);
   if (!tableId) return false;
-  const seat = { kind: "seat", partyId: party.id, notifiedHere: new Set<string>(), waiting: new Set([party.id]) } as const;
-  for (const change of [{ kind: "guests-left" }, { kind: "clean" }, seat] as const) {
-    if (!(await updateTable(restaurant, tableId, change)).ok) return false;
+  for (const kind of ["guests-left", "clean"] as const) {
+    if (!(await updateTable(restaurant, tableId, { kind })).ok) return false;
   }
+  // A visitor may have been called to this table the moment it was clean: then it's theirs.
+  const now = await listParties(restaurant.slug);
+  const seat = { kind: "seat", partyId: party.id, notifiedHere: notifiedFor(tableId, now), waiting: waitingIds(now) } as const;
+  if (!(await updateTable(restaurant, tableId, seat)).ok) return false;
   if ((await updatePartyStatus(restaurant.slug, party.id, { status: "seated", tableId }, "waiting")).ok) return true;
   // The host called or seated them a moment ago: don't leave a ghost at this table.
   await updateTable(restaurant, tableId, { kind: "guests-left" });
@@ -285,7 +288,7 @@ export async function joinSampleLine(request: Request, restaurant: Restaurant, s
 }
 
 export const SAMPLE_VISITORS_ONLY = "Only the host can call this party.";
-export const NO_SAMPLE_TABLE = "Every table is taken right now. Please try again in a moment.";
+export const NO_SAMPLE_TABLE = "Every table is taken right now. Please try again in a few minutes.";
 
 type NotUpdated = Extract<UpdateResult, { ok: false }>["reason"];
 export type SampleCall = { ok: true; party: Party } | { ok: false; reason: NotUpdated | "not_a_visitor" | "no_table" };
