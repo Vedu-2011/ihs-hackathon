@@ -74,6 +74,17 @@ kill each: nobody lost, in line twice or called twice. Two rough nights with 16 
 
 ## Results of the last full run
 
+Dec 24, 2026, on commit `f82fc9a` (Next.js 16.5.3), the version that joins the new home page and the words for a late guest. Type check, lint and a build passed. Unit and route tests: 568 passed.
+Browser tests, one size after the other: 125 passed, 4 failed, 3 skipped. My Mac was very busy. Two accessibility checks at 1440 px and the table map at 375 px ran past their 60 seconds, and the 50-restaurant
+test had a connection refused. I ran those three files again on the same code when the Mac was calmer, and all 9 tests passed, with 0 mix-ups. After that commit only documents and pictures changed.
+
+- **375 px:** 64 passed, 2 skipped, counting the second run.
+- **1440 px:** 65 passed, 1 skipped, counting the second run.
+
+Saved outputs, both runs: `unit-f82fc9a.txt` and `browser-f82fc9a.txt`, in [`test-runs/`](test-runs).
+
+## Results of the run on `d42fed2`
+
 Dec 24, 2026, on commit `d42fed2` (Next.js 16.5.3), the strict review fixes. Type check, lint and a build passed. Unit and route tests: 559 passed.
 Browser tests: 125 passed, none failed, 3 skipped. After that commit only documents changed. The run before it, on `a104b00`, also had no failures: 559 and 121.
 

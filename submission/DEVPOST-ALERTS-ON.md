@@ -69,7 +69,7 @@ It didn't place, and then my next hackathon started and I left it there.
 | **Guest's language** | English | English or Spanish, picked from the phone's settings |
 | **"Your table is ready"** | A chime, if the page is still open | An alert that arrives with the page closed (tested on a Mac, not on a phone yet) |
 | **Trying it out** | Type a name first | One tap on the home page, and a new look on every screen |
-| **Automated tests** | 200 | 559 (431 when I made the video), plus browser tests at phone and laptop size |
+| **Automated tests** | 200 | 568 (431 when I made the video), plus browser tests at phone and laptop size |
 
 Each change has a before, an after and its commit in the [patch notes](https://github.com/Vedu-2011/ihs-hackathon/blob/main/docs/PATCH-NOTES.md).
 

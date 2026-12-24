@@ -37,3 +37,8 @@ AI (Claude Code, and Codex in November) wrote the code and the tests. I chose th
 - **Still open.** The ranges are too narrow and usually too long. I left the estimate alone, because the only nights I could tune it on are ones I made up.
 - **Dec 24, about 1 PM.** A second AI read the change and found two ways a guest could be marked late by mistake: a retry with a new party size, and an answer from the older version. Both got a failing test, then a fix. (`5c7f4db`)
 - **Dec 24, 1:18 PM.** Full run: 568 unit tests passed. 128 browser tests passed and one, the 50-restaurant test, ran out of time on a very busy Mac. Run again by itself, it passed with 0 mix-ups. (`docs/test-runs/browser-5c7f4db.txt`)
+
+## One version
+
+- **Dec 24, 1:38 to 2:10 PM.** The new home page, the words for a late guest and the plainer write-ups were joined into one version. The home page got Dick Larson's advice, and its 24% became 9%, from ten pretend nights instead of two. (`bff05b5`, `f82fc9a`)
+- **Dec 24, 2:07 PM.** Full run: 568 unit tests passed. Four of the browser tests failed on a very busy Mac, three out of time and one with a refused connection. All four passed when run again on the same code. (`docs/test-runs/browser-f82fc9a.txt`)
