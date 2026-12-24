@@ -20,7 +20,8 @@ export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/ins
     const sampleAllowed = slug === DEMO_SLUG;
     const includeSample = sampleAllowed && new URL(request.url).searchParams.get("sample") !== "0";
     const now = Date.now();
-    const live = await listParties(slug);
+    // The one-tap sample line is made up too, so it isn't live data.
+    const live = (await listParties(slug)).filter((p) => !p.sample);
     const sample = includeSample ? sampleWeek(restaurant, now) : [];
 
     const insights = computeInsights([...sample, ...live], {

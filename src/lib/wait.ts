@@ -70,7 +70,8 @@ function readRoom(parties: Party[], tables: TableDef[], states: TableStates, now
     spot.freeIn += SHORTEST_MEAL_MINUTES;
   }
 
-  const seatedTimes = parties.flatMap((p) => (p.seatedAt ? [p.seatedAt] : []));
+  // The sample line seats its own guests on a timer: that isn't anyone's pace.
+  const seatedTimes = parties.flatMap((p) => (p.seatedAt && !p.sample ? [p.seatedAt] : []));
   // Nobody works at the sample restaurant, so how long people waited there says nothing about its pace.
   const real = parties.filter((p) => p.restaurantSlug !== DEMO_SLUG);
   const first = activeInOrder(real)[0];

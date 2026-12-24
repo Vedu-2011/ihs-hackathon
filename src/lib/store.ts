@@ -336,6 +336,9 @@ export async function resetRestaurant(slug: string): Promise<number> {
   return ids.length;
 }
 
+// Deletes exactly these parties (the demo's finished made-up guests).
+export const deleteParties = (slug: string, ids: string[]) => getBackend().deleteParties(slug, ids);
+
 export type StatusChange =
   // tableId: the table the host notified them for. fireOrder: works out when their pre-order
   // will be ready; called on the exact party version being saved (retries see the latest order).

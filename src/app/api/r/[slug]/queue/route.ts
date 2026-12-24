@@ -4,6 +4,7 @@ import { tonightStats } from "@/lib/line";
 import { describePreorder } from "@/lib/preorder";
 import { ACCESS } from "@/lib/roles";
 import { getRestaurant } from "@/lib/restaurant-store";
+import { refreshSampleLine } from "@/lib/sample-line";
 import { getTableStates, listParties } from "@/lib/store";
 import { tableViews } from "@/lib/tables";
 import { lineWithEstimates } from "@/lib/wait";
@@ -18,7 +19,9 @@ export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/que
     const denied = await requireRole(request, slug, ACCESS.host);
     if (denied) return denied;
 
-    const [parties, states, layout] = await Promise.all([listParties(slug), getTableStates(restaurant), getLayout(restaurant)]);
+    const read = () => Promise.all([listParties(slug), getTableStates(restaurant), getLayout(restaurant)]);
+    let [parties, states, layout] = await read();
+    if (await refreshSampleLine(restaurant, parties)) [parties, states, layout] = await read();
     const now = Date.now();
     return json({
       parties: lineWithEstimates(parties, restaurant.tables, states, now).map((entry) => ({

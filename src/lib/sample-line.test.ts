@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/r/[slug]/sample-join/route";
 import { POST as openRestaurant } from "@/app/api/restaurants/route";
-import { MAX_SAMPLE_JOINS, SAMPLE_MAX_AGE_MS } from "./sample-line";
+import { GET as hostStand } from "@/app/api/r/[slug]/queue/route";
+import { POST as resetDemo } from "@/app/api/r/[slug]/reset/route";
+import { DEMO_GUEST_MAX_AGE_MS, MAX_SAMPLE_JOINS, SAMPLE_MAX_AGE_MS } from "./sample-line";
 import { getRestaurant } from "./restaurant-store";
 import { createParty, getParty, getTableStates, listParties, resetRestaurant, resetTables, updatePartyStatus, updateTable } from "./store";
 import { tonightStats } from "./line";
@@ -129,5 +131,100 @@ describe("the sample floor", () => {
       await updatePartyStatus("demo", party, { status: "seated", tableId: table!.id });
       vi.setSystemTime(Date.now() + 60_000);
     }
+  });
+});
+
+describe("the sample line keeps itself fresh", () => {
+  const MIN = 60_000;
+  const wait = (minutes: number) => vi.setSystemTime(Date.now() + minutes * MIN);
+  type Stand = { parties: Party[]; stats: { avgWaitMinutes: number | null; walkaways: number } };
+  async function open(slug = "demo", pin = process.env.OWNER_PIN!): Promise<Stand> {
+    const request = new Request(`http://localhost/api/r/${slug}/queue`, { headers: { "x-host-pin": pin, "x-forwarded-for": visitor() } });
+    const response = await hostStand(request, { params: Promise.resolve({ slug }) });
+    expect(response.status).toBe(200);
+    return (await response.json()) as Stand;
+  }
+  const longest = (parties: Party[]) => Math.max(...parties.map((p) => (Date.now() - new Date(p.joinedAt).getTime()) / MIN));
+
+  // Each test gets its own day, so no lock or quiet time from an earlier one is still running.
+  let day = 0;
+  beforeEach(() => {
+    vi.stubEnv("OWNER_PIN", "359148");
+    wait(++day * 24 * 60);
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("shows a believable line after hours with nobody looking", async () => {
+    await join();
+    wait(91);
+    const { parties, stats } = await open();
+    expect(parties.map((p) => p.name)).toEqual(["Sandy", "Finn", "Coral"]);
+    expect(parties.every((p) => p.sample)).toBe(true);
+    expect(longest(parties)).toBeLessThan(20);
+    expect(stats).toMatchObject({ avgWaitMinutes: 14, walkaways: 0 });
+  });
+
+  it("moves along while someone watches: never a long wait, never an empty screen for long, never a pile of records", async () => {
+    let empty = 0;
+    for (let i = 0; i < 6 * 60; i++) {
+      const { parties, stats } = await open();
+      empty = parties.length === 0 ? empty + 1 : 0;
+      expect(empty).toBeLessThanOrEqual(6);
+      if (parties.length > 0) expect(longest(parties)).toBeLessThanOrEqual(25);
+      expect(stats.avgWaitMinutes).toBeGreaterThanOrEqual(10);
+      expect(stats.avgWaitMinutes).toBeLessThanOrEqual(25);
+      wait(1);
+    }
+    expect((await listParties("demo")).length).toBeLessThan(60);
+  });
+
+  it("two host stands opened at once don't fill the line twice", async () => {
+    await Promise.all([open(), open(), open()]);
+    expect((await open()).parties).toHaveLength(3);
+  });
+
+  it("keeps a table seated by a made-up guest on the map", async () => {
+    await open();
+    const seated = (await listParties("demo")).find((p) => p.status === "seated")!;
+    const states = await getTableStates((await getRestaurant("demo"))!);
+    expect(states[seated.tableId!]).toMatchObject({ status: "occupied", partyId: seated.id });
+  });
+
+  it("leaves someone who typed their own name alone for an hour and a half", async () => {
+    const guest = await createParty("demo", "Priya", 2, 5);
+    vi.setSystemTime(Date.now() + DEMO_GUEST_MAX_AGE_MS - MIN);
+    expect((await open()).parties.map((p) => p.name)).toEqual(["Priya"]);
+    wait(2);
+    expect((await open()).parties.map((p) => p.name)).toEqual(["Sandy", "Finn", "Coral"]);
+    expect(await getParty("demo", guest.id)).toMatchObject({ status: "left", leftReason: "removed" });
+  });
+
+  it("stays empty after Reset demo, so a presenter starts from nothing", async () => {
+    const response = await resetDemo(
+      new Request("http://localhost/api/r/demo/reset", { method: "POST", headers: { "x-host-pin": "359148", "x-forwarded-for": visitor() } }),
+      { params: Promise.resolve({ slug: "demo" }) },
+    );
+    expect(response.status).toBe(200);
+    wait(20);
+    expect((await open()).parties).toEqual([]);
+    wait(11);
+    expect((await open()).parties).toHaveLength(3);
+  });
+
+  it("never touches a real restaurant's line, even one with the same names in it", async () => {
+    const opened = await openRestaurant(
+      new Request("http://localhost/api/restaurants", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": visitor() },
+        body: JSON.stringify({ name: `Alder Room ${Date.now()}`, avgCheckPerPerson: 30, timeZone: "America/New_York", tables: [{ seats: 2, count: 1 }], menu: [] }),
+      }),
+    );
+    const { slug, pins } = (await opened.json()) as { slug: string; pins: { owner: string } };
+    expect((await open(slug, pins.owner)).parties).toEqual([]);
+    await createParty(slug, "Sandy", 2, 5, Date.now(), false, true);
+    const before = JSON.stringify([await listParties(slug), await getTableStates((await getRestaurant(slug))!)]);
+    wait(180);
+    expect((await open(slug, pins.owner)).parties.map((p) => p.name)).toEqual(["Sandy"]);
+    expect(JSON.stringify([await listParties(slug), await getTableStates((await getRestaurant(slug))!)])).toBe(before);
   });
 });

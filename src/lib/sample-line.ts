@@ -5,17 +5,46 @@ import { clientIp } from "./access";
 import { activeInOrder } from "./line";
 import { isActive, type Party } from "./party";
 import { validatePreorder } from "./preorder";
-import type { Restaurant } from "./restaurants";
+import { DEMO_SLUG, type Restaurant } from "./restaurants";
 import { SAMPLE_GUESTS, type SampleGuest } from "./sample-guests";
-import { createParty, getParty, getTableStates, increment, listParties, setPreorder, storeKey, updatePartyStatus, updateTable } from "./store";
+import {
+  createParty,
+  deleteParties,
+  getParty,
+  getTableStates,
+  increment,
+  listParties,
+  readCount,
+  resetTables,
+  setPreorder,
+  storeKey,
+  updatePartyStatus,
+  updateTable,
+} from "./store";
 import { tableViews } from "./tables";
 import { quoteFor, waitInfo } from "./wait";
 
 export const MAX_SAMPLE_JOINS = 30;
 const JOIN_WINDOW_SECONDS = 60 * 60;
-// Nobody at the host stand seats these, so they go away by themselves. Longer than any wait they're quoted.
+// Nobody at the host stand seats these, so they go away by themselves. The longest any one-tap visitor stays.
 export const SAMPLE_MAX_AGE_MS = 60 * 60_000;
 const SEED_LOCK_SECONDS = 10;
+
+const MINUTE = 60_000;
+// A made-up guest gets a table after this long, so the line moves and nobody looks forgotten.
+const MADE_UP_WAIT_MS = 25 * MINUTE;
+// Too late to seat them believably (nobody had the demo open): they just go.
+const MADE_UP_TOO_LATE_MS = 35 * MINUTE;
+// Someone who typed their own name on the demo's join page, and is long gone.
+export const DEMO_GUEST_MAX_AGE_MS = 90 * MINUTE;
+// An empty line fills up again once nobody has touched the demo for this long.
+const IDLE_MS = 5 * MINUTE;
+// After "Reset demo" the line stays empty this long, so a presenter starts from nothing.
+const QUIET_SECONDS = 30 * 60;
+// Made-up guests who are done are deleted after this long, so the demo doesn't pile up records.
+const FORGET_MS = 2 * 60 * MINUTE;
+const JUST_SEATED = { name: "Skipper", size: 2, waited: 14 };
+const MADE_UP_NAMES = new Set([...SAMPLE_GUESTS.map((g) => g.name), JUST_SEATED.name]);
 const VISITOR_SIZE = 2;
 const VISITOR_NAMES = ["Pearl", "Reef", "Kelp", "Wade", "Brooke", "Shelly", "Gill", "Cliff", "Sailor", "Misty", "Drift", "Tide"];
 
@@ -49,9 +78,8 @@ export async function addSampleGuests(restaurant: Restaurant, guests: SampleGues
 // so the guests who have been sitting longest leave. Their table still has to be cleaned. If that isn't
 // enough, visitors who were called and never sat down give theirs up.
 export async function keepSampleTables(restaurant: Restaurant): Promise<void> {
-  const seeded = new Set(SAMPLE_GUESTS.map((g) => g.name));
   const parties = await listParties(restaurant.slug);
-  const visitors = parties.filter((p) => p.status === "waiting" && !seeded.has(p.name)).length;
+  const visitors = parties.filter((p) => p.status === "waiting" && !MADE_UP_NAMES.has(p.name)).length;
   const views = tableViews(restaurant.tables, await getTableStates(restaurant), parties, Date.now());
   const spare = views.filter((t) => t.status === "cleaning" || (t.status === "available" && !t.reservedFor)).length;
   const missing = Math.min(MAX_SPARE_TABLES, Math.max(SPARE_TABLES, visitors)) - spare;
@@ -66,6 +94,94 @@ export async function keepSampleTables(restaurant: Restaurant): Promise<void> {
   for (const p of gone.slice(0, Math.max(0, missing - longest.length))) {
     await updatePartyStatus(restaurant.slug, p.id, { status: "left", leftReason: "removed" }, "notified");
   }
+}
+
+const at = (iso: string | null | undefined) => (iso ? new Date(iso).getTime() : 0);
+const isMadeUp = (p: Party) => p.sample === true && MADE_UP_NAMES.has(p.name);
+
+// In the demo's line for longer than anyone would believe.
+function isStale(p: Party, now: number): boolean {
+  if (!isActive(p)) return false;
+  // Called a moment ago: someone is trying it right now.
+  if (p.notifiedAt && now - at(p.notifiedAt) <= HOLD_MS) return false;
+  const waited = now - at(p.joinedAt);
+  if (isMadeUp(p)) return waited >= MADE_UP_WAIT_MS;
+  // A one-tap visitor stays past the wait they were quoted.
+  if (p.sample) return waited > Math.min(SAMPLE_MAX_AGE_MS, Math.max(30, (p.quotedMinutes ?? 0) + 10) * MINUTE);
+  // "Add sample guests" on the host stand.
+  if (MADE_UP_NAMES.has(p.name)) return waited > SAMPLE_MAX_AGE_MS;
+  return waited > DEMO_GUEST_MAX_AGE_MS;
+}
+
+// Turns over the table that has been taken longest and seats this made-up guest there.
+async function seatMadeUp(restaurant: Restaurant, party: Party): Promise<boolean> {
+  const states = await getTableStates(restaurant);
+  const table = restaurant.tables
+    .filter((t) => t.seats >= party.size && states[t.id]?.status === "occupied")
+    .sort((a, b) => a.seats - b.seats || states[a.id].since.localeCompare(states[b.id].since))[0];
+  if (!table) return false;
+  const seat = { kind: "seat", partyId: party.id, notifiedHere: new Set<string>(), waiting: new Set([party.id]) } as const;
+  for (const change of [{ kind: "guests-left" }, { kind: "clean" }, seat] as const) {
+    if (!(await updateTable(restaurant, table.id, change)).ok) return false;
+  }
+  if ((await updatePartyStatus(restaurant.slug, party.id, { status: "seated", tableId: table.id }, "waiting")).ok) return true;
+  // The host called or seated them a moment ago: don't leave a ghost at this table.
+  await updateTable(restaurant, table.id, { kind: "guests-left" });
+  return false;
+}
+
+// Moves everyone stale out of the line: a made-up guest who is due gets a table, the rest go.
+// "removed" is the restaurant tidying up: it never counts as a walkaway.
+async function clearStale(restaurant: Restaurant, parties: Party[], now: number): Promise<void> {
+  for (const p of parties.filter((p) => isStale(p, now))) {
+    const due = isMadeUp(p) && p.status === "waiting" && now - at(p.joinedAt) < MADE_UP_TOO_LATE_MS;
+    if (due && (await seatMadeUp(restaurant, p))) continue;
+    // Only from the state just read: the host may have called them a moment ago.
+    await updatePartyStatus(restaurant.slug, p.id, { status: "left", leftReason: "removed" }, p.status === "notified" ? "notified" : "waiting");
+  }
+}
+
+const seedLock = async (slug: string) => (await increment(storeKey("sampleseed", slug), SEED_LOCK_SECONDS)) === 1;
+const quietKey = (slug: string) => storeKey("samplequiet", slug);
+
+// "Reset demo" was pressed: leave the line empty for a while.
+export async function keepLineEmpty(slug: string): Promise<void> {
+  await increment(quietKey(slug), QUIET_SECONDS);
+}
+
+// Keeps the demo's line believable for whoever looks at it, with nobody working there. The screens
+// that show the line call this with the parties they just read; true = something changed, read again.
+// Does nothing for any other restaurant.
+export async function refreshSampleLine(restaurant: Restaurant, parties: Party[]): Promise<boolean> {
+  const { slug } = restaurant;
+  if (slug !== DEMO_SLUG) return false;
+  const now = Date.now();
+  const anyStale = parties.some((p) => isStale(p, now));
+  const left = parties.filter((p) => isActive(p) && !isStale(p, now));
+  const touched = Math.max(0, ...parties.flatMap((p) => [at(p.joinedAt), at(p.notifiedAt), at(p.seatedAt), at(p.leftAt)]));
+  const empty = left.length === 0 && now - touched > IDLE_MS;
+  // The one-tap line opened, but nobody has been seated lately, so there would be no average wait.
+  const nobodySeated = left.some(isMadeUp) && !parties.some((p) => now - at(p.seatedAt) < FORGET_MS);
+  if (!anyStale && !empty && !nobodySeated) return false;
+
+  const mayFill = empty && (await readCount(quietKey(slug))) === 0;
+  if (!anyStale && !mayFill && !nobodySeated) return false;
+  if (!(await seedLock(slug))) return false;
+
+  await clearStale(restaurant, parties, now);
+  await deleteParties(slug, parties.filter((p) => isMadeUp(p) && !isActive(p) && now - (at(p.seatedAt) || at(p.leftAt)) > FORGET_MS).map((p) => p.id));
+  if (mayFill) {
+    // Nobody is here, so the floor starts over too: no table that stood free while guests waited.
+    await resetTables(restaurant);
+    await addSampleGuests(restaurant, SAMPLE_GUESTS.slice(0, 3), true);
+  }
+  if (mayFill || nobodySeated) {
+    const { name, size, waited } = JUST_SEATED;
+    const guest = await createParty(slug, name, size, waited, now - waited * MINUTE, false, true);
+    if (!(await seatMadeUp(restaurant, guest))) await deleteParties(slug, [guest.id]);
+  }
+  await keepSampleTables(restaurant);
+  return true;
 }
 
 function freeName(inLine: Party[]): string {
@@ -90,17 +206,12 @@ export async function joinSampleLine(request: Request, restaurant: Restaurant, s
     return { ok: false, reason: "too_many" };
   }
 
-  const tooOld = Date.now() - SAMPLE_MAX_AGE_MS;
-  const stale = (await listParties(slug)).filter(
-    (p) => p.sample && isActive(p) && new Date(p.joinedAt).getTime() < tooOld,
-  );
-  // "removed" is the restaurant tidying up: it never counts as a walkaway.
-  for (const p of stale) await updatePartyStatus(slug, p.id, { status: "left", leftReason: "removed" });
+  await clearStale(restaurant, await listParties(slug), Date.now());
 
   // Someone to wait behind. The lock stops two visitors at once from adding them twice.
   if (
     !(await listParties(slug)).some((p) => p.status === "waiting") &&
-    (await increment(storeKey("sampleseed", slug), SEED_LOCK_SECONDS)) === 1
+    (await seedLock(slug))
   ) {
     await addSampleGuests(restaurant, SAMPLE_GUESTS.slice(0, 3), true);
   }

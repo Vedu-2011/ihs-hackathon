@@ -324,6 +324,7 @@ function Dashboard({
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h1 className="text-3xl leading-tight font-extrabold text-surface 2xl:text-4xl">{restaurantName}</h1>
+              {isDemo && <p className="text-sm font-semibold text-surface 2xl:text-lg">Sample line at a made-up restaurant.</p>}
               <SignedInAs role={role} onSwitch={() => onLock(null)} />
             </div>
             <div className="flex flex-wrap gap-2">
