@@ -2,7 +2,7 @@
 // key fails the type check, and guest-text.test.ts fails on it too.
 // The restaurant's own text (its name, its menu) is not in here: it shows as written.
 
-import { formatRange, type WaitRange } from "@/lib/estimate";
+import { formatMinutes as minutes, formatRange, type WaitRange } from "@/lib/estimate";
 import { formatAgo, MAX_PARTY_SIZE, MIN_PARTY_SIZE, NAME_MAX_LENGTH } from "@/lib/party";
 import { MAX_ITEM_QTY, MAX_LINE_ITEMS } from "@/lib/preorder";
 import type { MenuGroup } from "@/lib/restaurants";
@@ -65,6 +65,14 @@ const en = {
     demoTitle: "Nobody works at this one",
     demoBody: "White Crab is made up. Open the host stand in a new tab and call yourself.",
     demoLink: "Open the host stand",
+  },
+
+  // They have waited past the top of the range they were told.
+  late: {
+    title: "Longer than we said",
+    said: (range: Range) => (range.tableFree ? "We said a table was free." : `We said ${minutes(range)}.`),
+    cantTell: "We can't tell how much longer it will be.",
+    place: "You still have your place in line.",
   },
 
   alert: {
@@ -247,6 +255,13 @@ const es: GuestText = {
     demoTitle: "Aquí no trabaja nadie",
     demoBody: "White Crab es inventado. Abre la recepción en otra pestaña y llámate tú.",
     demoLink: "Abrir la recepción (en inglés)",
+  },
+
+  late: {
+    title: "Más de lo que dijimos",
+    said: (range) => (range.tableFree ? "Dijimos que había una mesa libre." : `Dijimos ${range.low === range.high ? "" : `de ${range.low} a `}${range.high} min.`),
+    cantTell: "No sabemos cuánto falta.",
+    place: "Sigues teniendo tu lugar en la fila.",
   },
 
   alert: {

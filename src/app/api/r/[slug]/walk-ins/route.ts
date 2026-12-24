@@ -31,7 +31,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/wa
     const id = partyIdFor(slug, body.tryId, body.name as string);
     const quote = quoteFor(waitInfo(parties.filter((p) => p.id !== id), restaurant.tables, states, Date.now()), size);
 
-    const party = await joinLine(slug, id, body.name as string, size, quote.mid, true);
+    const party = await joinLine(slug, id, body.name as string, size, quote, true);
     return json({ party }, 201);
   });
 }

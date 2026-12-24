@@ -5,6 +5,7 @@
 import { createHash } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import { cleanLine } from "./clean-text";
+import type { WaitRange } from "./estimate";
 import type { Language } from "./i18n/language";
 import { activeInOrder } from "./line";
 import { isActive, type LeftReason, type Party, type PreorderItem } from "./party";
@@ -308,7 +309,7 @@ function newParty(
   size: number,
   quotedMinutes: number,
   joinedAt: Date,
-  marks: Pick<Party, "walkIn" | "sample" | "madeUp">,
+  marks: Pick<Party, "walkIn" | "sample" | "madeUp" | "quotedRange">,
 ): Party {
   return {
     id,
@@ -336,17 +337,18 @@ export async function joinLine(
   id: string,
   name: string,
   size: number,
-  quotedMinutes: number,
+  { low, high, mid: quotedMinutes, tableFree }: WaitRange,
   walkIn = false,
 ): Promise<Party> {
   const store = getBackend();
-  const party = newParty(id, slug, name, size, quotedMinutes, new Date(), walkIn ? { walkIn: true } : {});
+  const quotedRange = { low, high, ...(tableFree ? { tableFree } : {}) };
+  const party = newParty(id, slug, name, size, quotedMinutes, new Date(), { quotedRange, ...(walkIn ? { walkIn: true } : {}) });
   const isNew = await store.insertParty(party);
   const saved = isNew ? party : ((await savedParty(slug, id)) ?? party);
   await store.addToQueue(slug, id, new Date(saved.joinedAt).getTime());
   if (saved.name === party.name && saved.size === size) return saved;
 
-  const fixed = await updateParty(slug, id, (p) => (p.status === "waiting" ? { ...p, name: party.name, size, quotedMinutes } : "wrong_status"));
+  const fixed = await updateParty(slug, id, (p) => (p.status === "waiting" ? { ...p, name: party.name, size, quotedMinutes, quotedRange } : "wrong_status"));
   return fixed.ok ? fixed.party : saved;
 }
 

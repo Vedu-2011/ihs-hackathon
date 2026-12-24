@@ -112,10 +112,10 @@ it("asking again with another party size keeps the range for the new size", asyn
   const { spot } = await fullRoom();
   const tryId = "a".repeat(32);
   const ask = async (size: number): Promise<Party> => (await (await routes.call("POST join", spot.slug, { body: { name: "Cy", size, tryId } })).json()).party;
-  const [two, four] = [await ask(2), await ask(4)];
-  expect(four.id).toBe(two.id);
-  expect(four.quotedRange).not.toEqual(two.quotedRange);
-  expect(four.quotedMinutes).toBe(Math.round((four.quotedRange!.low + four.quotedRange!.high) / 2));
+  const [two, six] = [await ask(2), await ask(6)]; // no table seats six, so the range differs
+  expect(six.id).toBe(two.id);
+  expect(six.quotedRange).not.toEqual(two.quotedRange);
+  expect(six.quotedMinutes).toBe(Math.round((six.quotedRange!.low + six.quotedRange!.high) / 2));
 });
 
 it("a party saved before the range was kept is never called late", async () => {
