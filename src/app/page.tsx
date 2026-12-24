@@ -26,7 +26,7 @@ export default function Home() {
             {APP_NAME}
           </p>
           <Link href="/then-and-now" className={cn(textLink, "py-2.5 text-navy")}>
-            November and now
+            New since November
           </Link>
         </div>
         <h1 className="mt-8 text-[11.6vw] sm:text-[clamp(3.35rem,8.7vw,9.5rem)] leading-[0.95] font-extrabold tracking-[-0.045em] lg:mt-10">
@@ -55,7 +55,7 @@ export default function Home() {
       <section className="bg-navy text-sky">
         <div className="mx-auto grid w-full max-w-[90rem] items-end gap-10 px-5 pt-16 sm:px-10 md:grid-cols-[1.2fr_1fr] lg:gap-24 lg:pt-28">
           <div className="flex max-w-xl flex-col gap-5 self-center md:pb-24">
-            <h2 className="text-4xl leading-[1.02] font-extrabold text-surface lg:text-6xl">Your place in line, on your own phone.</h2>
+            <h2 className="text-4xl leading-[1.02] font-extrabold text-balance text-surface lg:text-6xl">Your place in line, on your own phone.</h2>
             <p className="text-lg leading-relaxed">
               Scan the code at the door and type a name. The page shows your number and your wait, worked out from
               the free tables and how fast guests are being seated tonight. Order a drink while you wait, in English or Spanish.
@@ -73,7 +73,7 @@ export default function Home() {
 
       <section className="mx-auto flex w-full max-w-[90rem] flex-col gap-10 px-5 py-16 sm:px-10 lg:gap-14 lg:py-28">
         <div className="flex max-w-3xl flex-col gap-5">
-          <h2 className="text-4xl leading-[1.02] font-extrabold lg:text-6xl">The host runs the night from one map.</h2>
+          <h2 className="text-4xl leading-[1.02] font-extrabold text-balance lg:text-6xl">The host runs the night from one map.</h2>
           <p className="text-lg leading-relaxed">
             Every table stands where it does in the room. When one is clean, LineLess says which party fits it, and one tap tells
             them. Guests who give up get counted, so the owner sees what the waits cost.
@@ -82,23 +82,28 @@ export default function Home() {
             Open the demo host stand
           </Link>
         </div>
-        <Image
-          src={hostScreen}
-          alt="The host stand: a map of the room with seated, free and held tables, and the line below"
-          sizes="(min-width: 1440px) 1360px, 100vw"
-          className="w-full rounded-2xl"
-        />
+        {/* On a phone the whole screen is too small to read, so it shows only the room. */}
+        <div className="overflow-hidden rounded-2xl max-md:aspect-[2.03]">
+          <Image
+            src={hostScreen}
+            alt="The host stand: a map of the room with seated, free and held tables, and the line below"
+            sizes="(min-width: 1440px) 1360px, (min-width: 768px) 100vw, 142vw"
+            className="w-full max-md:w-[142%] max-md:max-w-none max-md:-translate-x-[25.6%] max-md:-translate-y-[36%]"
+          />
+        </div>
       </section>
 
       <section className="bg-sand-deep">
         <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-10 px-5 py-16 sm:px-10 md:flex-row md:items-center lg:gap-20 lg:py-24">
-          <Suspense fallback={<div className="size-[236px] shrink-0 animate-pulse rounded-2xl bg-foam motion-reduce:animate-none" />}>
+          <Suspense fallback={<div className="size-[236px] shrink-0 animate-pulse max-md:hidden rounded-2xl bg-foam motion-reduce:animate-none" />}>
             <JoinQr />
           </Suspense>
           <div className="flex max-w-xl flex-col items-start gap-4">
-            <h2 className="text-4xl leading-[1.02] font-extrabold lg:text-5xl">Try it the way a guest does.</h2>
+            <h2 className="text-4xl leading-[1.02] font-extrabold text-balance lg:text-5xl">Try it the way a guest does.</h2>
             <p className="text-lg leading-relaxed">
-              Point your phone at the code and join under any name. The restaurant is made up, so nobody is really hungry.
+              <span className="max-md:hidden">Point your phone at the code and join under any name. </span>
+              <span className="md:hidden">Join under any name. </span>
+              The restaurant is made up, so nobody is really hungry.
             </p>
             <Link href={`/r/${DEMO_SLUG}/join`} className={cn(textLink, "py-2 text-lg")}>
               Try the demo
@@ -125,7 +130,8 @@ async function JoinQr() {
   const url = `${await requestOrigin()}/r/${DEMO_SLUG}/join`;
 
   return (
-    <div className="w-fit shrink-0 rounded-2xl bg-surface p-4">
+    // Someone already on a phone can't scan it, so they get only the link.
+    <div className="w-fit shrink-0 rounded-2xl bg-surface p-4 max-md:hidden">
       <JoinQrCode url={url} size={204} />
     </div>
   );

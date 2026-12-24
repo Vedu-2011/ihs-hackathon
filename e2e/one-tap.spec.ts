@@ -46,6 +46,8 @@ test("someone who typed their own name can't call themselves", async ({ page }) 
   await joinLine(page, "demo", "Alex", 3);
   await expect(page.getByText(/^#\d+$/)).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole("button", { name: "Call me to a table" })).toHaveCount(0);
+  // But they aren't left with nothing to do.
+  await expect(page.getByRole("link", { name: "Open the host stand" })).toHaveAttribute("href", "/host/demo");
 });
 
 // The second thing a judge does: play the host too, and watch their own phone change.
@@ -81,4 +83,10 @@ test("the demo's host stand says it is a sample", async ({ page }) => {
   await page.goto("/host/demo");
   await enterPin(page, "713206");
   await expect(page.getByText("Sample line at a made-up restaurant.")).toBeVisible({ timeout: 10_000 });
+});
+
+test("a wrong address says so and leads home", async ({ page }) => {
+  expect((await page.goto("/nope"))?.status()).toBe(404);
+  await page.getByRole("link", { name: "Go to the home page" }).click();
+  await expect(page.getByRole("button", { name: "Join the sample line" })).toBeVisible();
 });

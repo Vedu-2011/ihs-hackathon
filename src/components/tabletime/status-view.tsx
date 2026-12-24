@@ -11,7 +11,7 @@ import { guestError } from "@/lib/i18n/guest-text";
 import { isActive, type Party, type PartyStatus } from "@/lib/party";
 import type { PreorderSummary } from "@/lib/preorder";
 import { alertTableReady, listenForFirstInteraction } from "@/lib/ready-alert";
-import type { MenuItem } from "@/lib/restaurants";
+import { DEMO_SLUG, type MenuItem } from "@/lib/restaurants";
 import { clearSavedPartyId, loadSavedPartyId } from "@/lib/saved-party";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -256,7 +256,7 @@ function WaitingState({
         </div>
       </div>
 
-      {party.sample && <SampleCall slug={slug} partyId={party.id} onCalled={onCalled} />}
+      {party.sample ? <SampleCall slug={slug} partyId={party.id} onCalled={onCalled} /> : slug === DEMO_SLUG && <DemoHint />}
 
       <div>
         {/* One seat per place, from where they joined (left) to the front (right). Theirs is coral. */}
@@ -326,6 +326,20 @@ function SampleCall({ slug, partyId, onCalled }: { slug: string; partyId: string
       )}
       <Link href={`/host/${slug}`} target="_blank" className="py-2.5 font-semibold text-navy underline underline-offset-4">
         {t.status.sampleLink}
+      </Link>
+    </section>
+  );
+}
+
+// Someone who typed their own name at the made-up restaurant. A presenter may be the host, so no button here.
+function DemoHint() {
+  const { t } = useGuestLanguage();
+  return (
+    <section className="flex flex-col items-start gap-2 rounded-2xl bg-sand-deep p-5">
+      <h2 className="text-xl font-bold">{t.status.demoTitle}</h2>
+      <p>{t.status.demoBody}</p>
+      <Link href={`/host/${DEMO_SLUG}`} target="_blank" className="py-2.5 font-semibold text-navy underline underline-offset-4">
+        {t.status.demoLink}
       </Link>
     </section>
   );

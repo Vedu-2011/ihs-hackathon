@@ -62,6 +62,9 @@ const en = {
     sampleCall: "Call me to a table",
     sampleCalling: "Finding a table…",
     sampleLink: "Or do it from the host stand",
+    demoTitle: "Nobody works at this one",
+    demoBody: "White Crab is made up. Open the host stand in a new tab and call yourself.",
+    demoLink: "Open the host stand",
   },
 
   alert: {
@@ -241,6 +244,9 @@ const es: GuestText = {
     sampleCall: "Llámame a una mesa",
     sampleCalling: "Buscando una mesa…",
     sampleLink: "O hazlo desde la recepción (en inglés)",
+    demoTitle: "Aquí no trabaja nadie",
+    demoBody: "White Crab es inventado. Abre la recepción en otra pestaña y llámate tú.",
+    demoLink: "Abrir la recepción (en inglés)",
   },
 
   alert: {
