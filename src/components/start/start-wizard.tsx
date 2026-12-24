@@ -39,7 +39,7 @@ export function StartWizard() {
     event.preventDefault();
     const problem =
       step === 0
-        ? [checkName(name), checkSpend(spend)].find((c) => !c.ok)
+        ? [checkName(name), checkSpend(typedSpend(spend))].find((c) => !c.ok)
         : step === 1
           ? [checkTables(recordToCounts(tables))].find((c) => !c.ok)
           : undefined;
@@ -56,7 +56,7 @@ export function StartWizard() {
     setError(null);
     const result = await postJson<Opened>("/api/restaurants", {
       name,
-      avgCheckPerPerson: Number(spend),
+      avgCheckPerPerson: typedSpend(spend),
       timeZone: zone,
       tables: recordToCounts(tables),
       menu: menuItems,
@@ -111,7 +111,7 @@ export function StartWizard() {
                 <input
                   inputMode="decimal"
                   value={spend}
-                  onChange={(e) => setSpend(typedSpend(e.target.value))}
+                  onChange={(e) => setSpend(e.target.value)}
                   className={cn(inputClass, "h-13 w-full rounded-lg bg-foam pl-8")}
                 />
               </span>

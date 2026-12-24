@@ -14,7 +14,8 @@ import {
   getTableStates,
   increment,
   listParties,
-  readCount,
+  readJson,
+  replaceJson,
   resetTables,
   setPreorder,
   storeKey,
@@ -40,7 +41,7 @@ export const DEMO_GUEST_MAX_AGE_MS = 90 * MINUTE;
 // An empty line fills up again once nobody has touched the demo for this long.
 const IDLE_MS = 5 * MINUTE;
 // After "Reset demo" the line stays empty this long, so a presenter starts from nothing.
-const QUIET_SECONDS = 30 * 60;
+const QUIET_MS = 30 * MINUTE;
 // Made-up guests who are done are deleted after this long, so the demo doesn't pile up records.
 const FORGET_MS = 2 * 60 * MINUTE;
 const JUST_SEATED = { name: "Skipper", size: 2, waited: 14 };
@@ -113,20 +114,24 @@ function isStale(p: Party, now: number): boolean {
   return waited > DEMO_GUEST_MAX_AGE_MS;
 }
 
-// Turns over the table that has been taken longest and seats this made-up guest there.
-async function seatMadeUp(restaurant: Restaurant, party: Party): Promise<boolean> {
+// The table a made-up guest gets: the smallest that fits, then whichever has been taken longest.
+async function tableToTurnOver(restaurant: Restaurant, size: number): Promise<string | undefined> {
   const states = await getTableStates(restaurant);
-  const table = restaurant.tables
-    .filter((t) => t.seats >= party.size && states[t.id]?.status === "occupied")
-    .sort((a, b) => a.seats - b.seats || states[a.id].since.localeCompare(states[b.id].since))[0];
-  if (!table) return false;
+  return restaurant.tables
+    .filter((t) => t.seats >= size && states[t.id]?.status === "occupied")
+    .sort((a, b) => a.seats - b.seats || states[a.id].since.localeCompare(states[b.id].since))[0]?.id;
+}
+
+async function seatMadeUp(restaurant: Restaurant, party: Party): Promise<boolean> {
+  const tableId = await tableToTurnOver(restaurant, party.size);
+  if (!tableId) return false;
   const seat = { kind: "seat", partyId: party.id, notifiedHere: new Set<string>(), waiting: new Set([party.id]) } as const;
   for (const change of [{ kind: "guests-left" }, { kind: "clean" }, seat] as const) {
-    if (!(await updateTable(restaurant, table.id, change)).ok) return false;
+    if (!(await updateTable(restaurant, tableId, change)).ok) return false;
   }
-  if ((await updatePartyStatus(restaurant.slug, party.id, { status: "seated", tableId: table.id }, "waiting")).ok) return true;
+  if ((await updatePartyStatus(restaurant.slug, party.id, { status: "seated", tableId }, "waiting")).ok) return true;
   // The host called or seated them a moment ago: don't leave a ghost at this table.
-  await updateTable(restaurant, table.id, { kind: "guests-left" });
+  await updateTable(restaurant, tableId, { kind: "guests-left" });
   return false;
 }
 
@@ -144,44 +149,70 @@ async function clearStale(restaurant: Restaurant, parties: Party[], now: number)
 const seedLock = async (slug: string) => (await increment(storeKey("sampleseed", slug), SEED_LOCK_SECONDS)) === 1;
 const quietKey = (slug: string) => storeKey("samplequiet", slug);
 
-// "Reset demo" was pressed: leave the line empty for a while.
+// "Reset demo" was pressed: leave the line empty for a while, counted from the latest press.
 export async function keepLineEmpty(slug: string): Promise<void> {
-  await increment(quietKey(slug), QUIET_SECONDS);
+  const saved = await readJson<number>(quietKey(slug));
+  await replaceJson(quietKey(slug), saved, Date.now() + QUIET_MS);
 }
+
+type Jobs = { anyStale: boolean; fill: boolean; nobodySeated: boolean };
+
+// What the demo's line needs right now. Asks the store for more only when the line is empty.
+async function jobsFor(restaurant: Restaurant, parties: Party[], now: number): Promise<Jobs> {
+  const left = parties.filter((p) => isActive(p) && !isStale(p, now));
+  const idle = (times: number[]) => now - Math.max(0, ...times) > IDLE_MS;
+  const fill =
+    left.length === 0 &&
+    idle(parties.flatMap((p) => [at(p.joinedAt), at(p.notifiedAt), at(p.seatedAt), at(p.leftAt)])) &&
+    now >= ((await readJson<number>(quietKey(restaurant.slug))) ?? 0) &&
+    // Someone may still be clearing or cleaning tables.
+    idle(Object.values(await getTableStates(restaurant)).map((t) => at(t.since)));
+  return {
+    anyStale: parties.some((p) => isStale(p, now)),
+    fill,
+    // The one-tap line opened, but nobody has been seated lately, so there would be no average wait.
+    nobodySeated: left.some(isMadeUp) && !parties.some((p) => now - at(p.seatedAt) < FORGET_MS),
+  };
+}
+const needed = (jobs: Jobs) => jobs.anyStale || jobs.fill || jobs.nobodySeated;
 
 // Keeps the demo's line believable for whoever looks at it, with nobody working there. The screens
 // that show the line call this with the parties they just read; true = something changed, read again.
-// Does nothing for any other restaurant.
+// Does nothing for any other restaurant. A failure here never breaks the screen that asked.
 export async function refreshSampleLine(restaurant: Restaurant, parties: Party[]): Promise<boolean> {
-  const { slug } = restaurant;
-  if (slug !== DEMO_SLUG) return false;
-  const now = Date.now();
-  const anyStale = parties.some((p) => isStale(p, now));
-  const left = parties.filter((p) => isActive(p) && !isStale(p, now));
-  const touched = Math.max(0, ...parties.flatMap((p) => [at(p.joinedAt), at(p.notifiedAt), at(p.seatedAt), at(p.leftAt)]));
-  const empty = left.length === 0 && now - touched > IDLE_MS;
-  // The one-tap line opened, but nobody has been seated lately, so there would be no average wait.
-  const nobodySeated = left.some(isMadeUp) && !parties.some((p) => now - at(p.seatedAt) < FORGET_MS);
-  if (!anyStale && !empty && !nobodySeated) return false;
+  if (restaurant.slug !== DEMO_SLUG) return false;
+  try {
+    if (!needed(await jobsFor(restaurant, parties, Date.now()))) return false;
+    if (!(await seedLock(restaurant.slug))) return false;
+    // Someone may have joined, or pressed Reset demo, just before the lock.
+    await runJobs(restaurant, await listParties(restaurant.slug));
+    return true;
+  } catch (error) {
+    console.error("[LineLess] The sample line could not be refreshed.", error);
+    return false;
+  }
+}
 
-  const mayFill = empty && (await readCount(quietKey(slug))) === 0;
-  if (!anyStale && !mayFill && !nobodySeated) return false;
-  if (!(await seedLock(slug))) return false;
+async function runJobs(restaurant: Restaurant, parties: Party[]): Promise<void> {
+  const { slug } = restaurant;
+  const now = Date.now();
+  const jobs = await jobsFor(restaurant, parties, now);
+  if (!needed(jobs)) return;
 
   await clearStale(restaurant, parties, now);
-  await deleteParties(slug, parties.filter((p) => isMadeUp(p) && !isActive(p) && now - (at(p.seatedAt) || at(p.leftAt)) > FORGET_MS).map((p) => p.id));
-  if (mayFill) {
+  const done = parties.filter((p) => isMadeUp(p) && !isActive(p) && now - (at(p.seatedAt) || at(p.leftAt)) > FORGET_MS);
+  await deleteParties(slug, done.map((p) => p.id));
+  if (jobs.fill) {
     // Nobody is here, so the floor starts over too: no table that stood free while guests waited.
     await resetTables(restaurant);
     await addSampleGuests(restaurant, SAMPLE_GUESTS.slice(0, 3), true);
   }
-  if (mayFill || nobodySeated) {
-    const { name, size, waited } = JUST_SEATED;
+  const { name, size, waited } = JUST_SEATED;
+  if ((jobs.fill || jobs.nobodySeated) && (await tableToTurnOver(restaurant, size))) {
     const guest = await createParty(slug, name, size, waited, now - waited * MINUTE, false, true);
     if (!(await seatMadeUp(restaurant, guest))) await deleteParties(slug, [guest.id]);
   }
   await keepSampleTables(restaurant);
-  return true;
 }
 
 function freeName(inLine: Party[]): string {
@@ -206,14 +237,13 @@ export async function joinSampleLine(request: Request, restaurant: Restaurant, s
     return { ok: false, reason: "too_many" };
   }
 
-  await clearStale(restaurant, await listParties(slug), Date.now());
-
-  // Someone to wait behind. The lock stops two visitors at once from adding them twice.
-  if (
-    !(await listParties(slug)).some((p) => p.status === "waiting") &&
-    (await seedLock(slug))
-  ) {
-    await addSampleGuests(restaurant, SAMPLE_GUESTS.slice(0, 3), true);
+  // The lock stops two visitors (or a host stand refreshing the line) from doing this twice.
+  if (await seedLock(slug)) {
+    await clearStale(restaurant, await listParties(slug), Date.now());
+    // Someone to wait behind.
+    if (!(await listParties(slug)).some((p) => p.status === "waiting")) {
+      await addSampleGuests(restaurant, SAMPLE_GUESTS.slice(0, 3), true);
+    }
   }
 
   const parties = await listParties(slug);

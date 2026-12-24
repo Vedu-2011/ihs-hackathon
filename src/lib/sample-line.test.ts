@@ -3,7 +3,8 @@ import { POST } from "@/app/api/r/[slug]/sample-join/route";
 import { POST as openRestaurant } from "@/app/api/restaurants/route";
 import { GET as hostStand } from "@/app/api/r/[slug]/queue/route";
 import { POST as resetDemo } from "@/app/api/r/[slug]/reset/route";
-import { DEMO_GUEST_MAX_AGE_MS, MAX_SAMPLE_JOINS, SAMPLE_MAX_AGE_MS } from "./sample-line";
+import { GET as phoneStatus } from "@/app/api/r/[slug]/parties/[id]/route";
+import { DEMO_GUEST_MAX_AGE_MS, MAX_SAMPLE_JOINS, refreshSampleLine, SAMPLE_MAX_AGE_MS } from "./sample-line";
 import { getRestaurant } from "./restaurant-store";
 import { createParty, getParty, getTableStates, listParties, resetRestaurant, resetTables, updatePartyStatus, updateTable } from "./store";
 import { tonightStats } from "./line";
@@ -199,16 +200,57 @@ describe("the sample line keeps itself fresh", () => {
     expect(await getParty("demo", guest.id)).toMatchObject({ status: "left", leftReason: "removed" });
   });
 
-  it("stays empty after Reset demo, so a presenter starts from nothing", async () => {
-    const response = await resetDemo(
+  const reset = () =>
+    resetDemo(
       new Request("http://localhost/api/r/demo/reset", { method: "POST", headers: { "x-host-pin": "359148", "x-forwarded-for": visitor() } }),
       { params: Promise.resolve({ slug: "demo" }) },
     );
-    expect(response.status).toBe(200);
-    wait(20);
+
+  it("stays empty for 30 minutes after the latest Reset demo, so a presenter starts from nothing", async () => {
+    expect((await reset()).status).toBe(200);
+    wait(28);
     expect((await open()).parties).toEqual([]);
-    wait(11);
+    expect((await reset()).status).toBe(200);
+    wait(28);
+    expect((await open()).parties).toEqual([]);
+    wait(3);
     expect((await open()).parties).toHaveLength(3);
+  });
+
+  it("doesn't undo a table someone just cleared", async () => {
+    const demo = (await getRestaurant("demo"))!;
+    wait(60);
+    const taken = Object.entries(await getTableStates(demo)).find(([, t]) => t.status === "occupied")![0];
+    expect((await updateTable(demo, taken, { kind: "guests-left" })).ok).toBe(true);
+    expect((await open()).parties).toEqual([]);
+    expect((await getTableStates(demo))[taken].status).toBe("cleaning");
+    wait(6);
+    expect((await open()).parties).toHaveLength(3);
+  });
+
+  it("moves along for a visitor who only has their phone open", async () => {
+    const { body } = await join();
+    const phone = async () => {
+      const response = await phoneStatus(new Request(`http://localhost/api/r/demo/parties/${body.party.id}`), {
+        params: Promise.resolve({ slug: "demo", id: body.party.id }),
+      });
+      return ((await response.json()) as { position: number | null }).position;
+    };
+    expect(await phone()).toBe(4);
+    wait(11);
+    expect(await phone()).toBe(3);
+    wait(4);
+    expect(await phone()).toBe(2);
+  });
+
+  it("still answers when the refresh fails", async () => {
+    const demo = (await getRestaurant("demo"))!;
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const old = await createParty("demo", "Priya", 2, 5, Date.now() - 100 * MIN);
+    // A room with no tables list makes the refresh throw.
+    expect(await refreshSampleLine({ ...demo, tables: undefined as never }, [old])).toBe(false);
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
   });
 
   it("never touches a real restaurant's line, even one with the same names in it", async () => {

@@ -3,6 +3,7 @@ import { foodEtaMinutes } from "@/lib/food";
 import { startPositionOf } from "@/lib/line";
 import { describePreorder } from "@/lib/preorder";
 import { getRestaurant } from "@/lib/restaurant-store";
+import { refreshSampleLine } from "@/lib/sample-line";
 import { getParty, getTableStates, listParties } from "@/lib/store";
 import { lineWithEstimates } from "@/lib/wait";
 
@@ -15,10 +16,11 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/r/[slug]/pa
     const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
-    const party = await getParty(slug, id);
+    const read = () => Promise.all([getParty(slug, id), listParties(slug), getTableStates(restaurant)]);
+    let [party, parties, states] = await read();
+    if (party && (await refreshSampleLine(restaurant, parties))) [party, parties, states] = await read();
     if (!party) return jsonError(PARTY_NOT_FOUND, 404);
 
-    const [parties, states] = await Promise.all([listParties(slug), getTableStates(restaurant)]);
     const now = Date.now();
     const entry = lineWithEstimates(parties, restaurant.tables, states, now).find((p) => p.id === party.id);
     const table = restaurant.tables.find((t) => t.id === party.tableId) ?? null;

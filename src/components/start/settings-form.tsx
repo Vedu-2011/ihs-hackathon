@@ -100,7 +100,7 @@ export function SettingsForm({
     if (!form) return;
     const menu = rowsToMenu(form.menu);
     const tables = recordToCounts(form.tables);
-    const problem = [checkName(form.name), checkSpend(form.spend), checkTables(tables), checkMenu(menu)].find((c) => !c.ok);
+    const problem = [checkName(form.name), checkSpend(typedSpend(form.spend)), checkTables(tables), checkMenu(menu)].find((c) => !c.ok);
     if (problem && !problem.ok) return setError(problem.error);
 
     setSaving(true);
@@ -108,7 +108,7 @@ export function SettingsForm({
     const result = await apiRequest<Settings>(`/api/r/${slug}/settings`, {
       method: "POST",
       headers: { ...pinHeaders(pin), "Content-Type": "application/json" },
-      body: JSON.stringify({ name: form.name, avgCheckPerPerson: Number(form.spend), timeZone: form.zone, tables, menu }),
+      body: JSON.stringify({ name: form.name, avgCheckPerPerson: typedSpend(form.spend), timeZone: form.zone, tables, menu }),
     });
     setSaving(false);
     if (result.ok) {
@@ -156,7 +156,7 @@ export function SettingsForm({
                 <input
                   inputMode="decimal"
                   value={form.spend}
-                  onChange={(e) => change({ spend: typedSpend(e.target.value) })}
+                  onChange={(e) => change({ spend: e.target.value })}
                   className={cn(inputClass, "h-13 w-full rounded-lg bg-foam pl-8")}
                 />
               </span>

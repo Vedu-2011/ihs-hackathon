@@ -45,9 +45,13 @@ export function checkName(value: unknown): Checked<string> {
   return { ok: true, value: name };
 }
 
-// What stays in the "Spend per guest" box as it's typed: only "$", "," and spaces are dropped. A minus
-// sign or a letter stays, so -30 is turned away instead of quietly becoming 30.
-export const typedSpend = (text: string) => text.replace(/[$,\s]/g, "").replace(/[\u2212\u2013\u2014]/g, "-");
+// The amount in the "Spend per guest" box: "$42.50", "42,50" and "1,000" are all read the way they're
+// written. Anything else (-30, abc) stays wrong, so checkSpend turns it away instead of guessing.
+export function typedSpend(text: string): number {
+  const plain = text.replace(/[$\s]/g, "").replace(/[\u2212\u2013\u2014]/g, "-");
+  const amount = /^-?\d+,\d{1,2}$/.test(plain) ? plain.replace(",", ".") : plain.replace(/,/g, "");
+  return amount === "" ? NaN : Number(amount);
+}
 
 export function checkSpend(value: unknown): Checked<number> {
   const spend = typeof value === "number" ? value : Number(value);
