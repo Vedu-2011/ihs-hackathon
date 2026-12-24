@@ -182,7 +182,7 @@ Dec 24. For someone who has never seen it.
 - **Room for the next visitor.** Before: after eleven people called themselves, every table was held for 10 minutes and the next person got an error. After: when every table is
   promised, whoever has seen the green screen for a minute gives theirs up. Nobody still waiting loses their place. [`93463f7`](https://github.com/Vedu-2011/ihs-hackathon/commit/93463f7)
 - **The menu.** Before: on a phone, "Order while you wait" opened behind a big "Total $0.00" bar that covered the first dishes. After: it opens on the dishes, and the total comes once
-  you pick something. [`205133f`](https://github.com/Vedu-2011/ihs-hackathon/commit/205133f), [`51d7959`](https://github.com/Vedu-2011/ihs-hackathon/commit/51d7959)
+  you pick something. [`205133f`](https://github.com/Vedu-2011/ihs-hackathon/commit/205133f), [`51d7959`](https://github.com/Vedu-2011/ihs-hackathon/commit/51d7959), [`8b56b8f`](https://github.com/Vedu-2011/ihs-hackathon/commit/8b56b8f)
 
 ## Still missing
 

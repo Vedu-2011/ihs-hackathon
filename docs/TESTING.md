@@ -75,7 +75,7 @@ kill each: nobody lost, in line twice or called twice. Two rough nights with 16 
 
 ## Results of the last full run
 
-Dec 24, 2026, on commit `1be52f4` (Next.js 16.5.3). Type check, lint and a build from clean passed. Unit and route tests: 552 passed.
+Dec 24, 2026, on commit `8b56b8f` (Next.js 16.5.3). Type check, lint and a build from clean passed. Unit and route tests: 552 passed.
 Browser tests, one size after the other: 95 passed, none failed, 3 skipped. After that commit only documents changed.
 
 - **375 px:** 47 passed, 2 skipped.
@@ -88,7 +88,7 @@ Earlier that night I ran both sizes at the same time, and two tests failed now a
 - **The alert test.** With two test browsers open, some alerts disappeared after the browser said they were shown: 33 of 140. All 33 had reached the app's code. With one
   browser open and the Mac calm, none of 260 disappeared. I think the two browsers share the Mac's notifications. The app's code was not changed for this.
 
-Saved outputs: `unit-1be52f4.txt` and `browser-1be52f4.txt`, in [`test-runs/`](test-runs).
+Saved outputs: `unit-8b56b8f.txt` and `browser-8b56b8f.txt`, in [`test-runs/`](test-runs).
 
 ## Results of the run on `f498892`
 
