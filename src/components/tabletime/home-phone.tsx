@@ -13,7 +13,7 @@ export function HomePhone({ ready, className }: { ready: boolean | "play"; class
           <p className="-ml-1 font-display text-[7rem] leading-[0.9] font-extrabold tracking-[-0.06em] text-coral-deep">#1</p>
           <p className="font-semibold text-navy">in line</p>
           <p className="mt-3 font-display text-2xl leading-tight font-extrabold tracking-tight text-navy">A table is free now</p>
-          <div className="mt-7 flex gap-1.5">
+          <div className="mt-5 flex gap-1.5 lg:mt-7">
             {[1, 2, 3, 4, 5].map((n) => (
               <span key={n} className={cn("h-3.5 flex-1 rounded-md", n === 5 ? "bg-coral" : "bg-sand-deep")} />
             ))}
@@ -22,7 +22,7 @@ export function HomePhone({ ready, className }: { ready: boolean | "play"; class
             <span>Joined at #5</span>
             <span className="font-semibold text-navy">You&apos;re next!</span>
           </p>
-          <div className="mt-6 rounded-2xl bg-surface p-4 shadow-soft">
+          <div className="mt-6 rounded-2xl bg-surface p-4 shadow-soft max-lg:hidden">
             <p className="font-display text-xl leading-tight font-extrabold tracking-tight text-navy">Order while you wait</p>
             <p className="mt-1 text-[0.9375rem]">Drinks &amp; starters, cooked as soon as your table is ready</p>
           </div>

@@ -1,7 +1,7 @@
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ExtraSpots } from "@/components/tabletime/extra-spots";
+import { ExtraSpots, Guest } from "@/components/tabletime/extra-spots";
 import { HomePhone } from "@/components/tabletime/home-phone";
 import { HomeRoom } from "@/components/tabletime/home-room";
 import { JoinQrCode } from "@/components/tabletime/join-qr-code";
@@ -66,10 +66,10 @@ export default function Home() {
           aria-label="A dining room from above. Table 6 just came free, and the guest's phone says: Your table is ready, Table 6."
           className="relative mt-6 max-lg:-mx-2 lg:mt-12"
         >
-          <HomeRoom className="h-88 w-full rounded-3xl max-lg:rounded-b-3xl sm:h-[30rem] lg:h-[36rem] lg:rounded-[2.25rem]" />
+          <HomeRoom className="h-76 w-full rounded-3xl sm:h-[30rem] lg:h-[36rem] lg:rounded-[2.25rem]" />
           <HomePhone
             ready="play"
-            className="mx-auto h-[27rem] w-60 max-sm:-mt-22 sm:absolute sm:right-6 sm:-bottom-8 lg:right-12 lg:-bottom-12 lg:h-[34rem] lg:w-[17.5rem]"
+            className="mx-auto h-[23.5rem] w-60 max-sm:-mt-24 sm:absolute sm:right-6 sm:-bottom-8 lg:right-12 lg:-bottom-12 lg:h-[34rem] lg:w-[17.5rem]"
           />
         </div>
       </section>
@@ -99,32 +99,36 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 3. Old next to new. */}
+      {/* 3. New since November, old next to new. */}
       <section className={cn(wrap, band)}>
         <div className={cn(grid, "items-end gap-y-5")}>
           <h2 className={cn(h2, "lg:col-span-7")}>
-            In November, English only. <span className="block text-coral-deep">Now, Spanish too.</span>
+            Phone in Spanish? <span className="block text-coral-deep">Now the line is too.</span>
           </h2>
           <p className="lg:col-span-5 lg:col-start-8">
-            The page follows the phone. Also new: the room map, and a line for any restaurant.{" "}
+            The page follows your phone. Also new since November: the room map, and a line for any restaurant.{" "}
             <Link href="/then-and-now" className={cn(textLink, "whitespace-nowrap text-navy")}>
               See every change
             </Link>
           </p>
         </div>
-        <div className="mt-10 grid h-[25rem] grid-cols-2 gap-4 overflow-hidden rounded-3xl bg-[linear-gradient(200deg,#7fcabb,#cfeae3_75%)] px-4 sm:h-[36rem] lg:mt-14 lg:h-[42rem] lg:grid-cols-12 lg:gap-6 lg:rounded-[2.25rem] lg:px-12">
-          <OldNew
-            label="November"
-            src={spanishNovember}
-            alt="November 4: the join page in English, on a phone set to Spanish"
-            className="pt-16 lg:col-span-4 lg:col-start-2 lg:pt-28"
-          />
-          <OldNew
-            label="Now"
-            src={spanishNow}
-            alt="Now: the same join page in Spanish"
-            className="pt-6 lg:col-span-5 lg:col-start-7 lg:pt-12"
-          />
+        <div className="relative mt-10 h-[36rem] overflow-hidden rounded-3xl bg-[linear-gradient(200deg,#7fcabb,#cfeae3_75%)] text-navy sm:h-[40rem] lg:mt-14 lg:h-[44rem] lg:rounded-[2.25rem]">
+          <div className="absolute inset-x-5 top-6 flex justify-between lg:inset-x-12 lg:top-1/2 lg:-translate-y-1/2">
+            <p>
+              <b className={cn(h3, "block font-display")}>November</b> English only
+            </p>
+            <p className="text-right">
+              <b className={cn(h3, "block font-display")}>Now</b> Spanish too
+            </p>
+          </div>
+          <div className="absolute inset-x-0 top-28 flex justify-center sm:top-32 lg:top-14">
+            <Shot
+              src={spanishNovember}
+              alt="November: the join page in English, on a phone set to Spanish"
+              className="-mr-44 ml-0 w-56 shrink-0 sm:mt-12 sm:-mr-14 sm:w-72 lg:mt-20 lg:-mr-8 lg:w-80"
+            />
+            <Shot src={spanishNow} alt="Now: the same join page in Spanish" className="relative mt-24 w-64 shrink-0 sm:mt-0 sm:w-88 lg:w-[25.5rem]" />
+          </div>
         </div>
       </section>
 
@@ -132,7 +136,7 @@ export default function Home() {
       <section className="bg-sand-deep">
         <div className={cn(wrap, band)}>
           <div className={cn(grid, "items-end gap-y-10")}>
-            <div className="flex flex-col gap-6 lg:col-span-6">
+            <div className="flex flex-col gap-6 lg:col-span-7">
               <h2 className={h2}>
                 The server crashes. <span className="block text-coral-deep">You keep your spot.</span>
               </h2>
@@ -141,16 +145,29 @@ export default function Home() {
                 the one they have.
               </p>
             </div>
-            <ExtraSpots className="lg:col-span-6 lg:col-start-7" />
+            <ExtraSpots className="lg:col-span-5 lg:col-start-8" />
           </div>
           <div className={cn(grid, "mt-20 items-start gap-y-6 lg:mt-32")}>
-            <h2 className={cn(h2, "lg:col-span-7")}>
-              No real restaurant <span className="block">has used it yet.</span>
-            </h2>
-            <div className="flex flex-col gap-5 lg:col-span-5 lg:col-start-8 lg:pt-1">
+            <div className="lg:col-span-7">
+              <h2 className={h2}>
+                No real restaurant <span className="block">has used it yet.</span>
+              </h2>
+              <div className="mt-8 max-w-[34rem] lg:mt-10">
+                <div aria-hidden className="grid grid-cols-[repeat(13,1fr)] gap-x-1.5 gap-y-2.5 lg:gap-x-3 lg:gap-y-4">
+                  {Array.from({ length: 25 }, (_, i) => (
+                    <Guest key={i} className={i < 6 ? "fill-sea" : "fill-navy/20 [&>circle]:fill-navy/20"} />
+                  ))}
+                </div>
+                <p className="mt-5 text-navy">
+                  On two pretend nights, <b className="font-semibold">24%</b> of guests were called within 5 minutes of the wait they were
+                  told.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col gap-6 lg:col-span-5 lg:col-start-8 lg:pt-1">
               <p>
-                <b className="font-semibold text-navy">Long waits are often off.</b> On two pretend nights, only 24% were right to within
-                5 minutes.
+                <b className="font-semibold text-navy">Waits are often off.</b> Most of those guests were called sooner than they were
+                told.
               </p>
               <p>
                 <b className="font-semibold text-navy">The Spanish is unchecked.</b> A machine translated it, and no Spanish speaker has
@@ -162,25 +179,32 @@ export default function Home() {
       </section>
 
       {/* 5. Open your line, or be a guest first. */}
-      <section className="bg-coral bg-[image:radial-gradient(60%_90%_at_95%_0%,#ff9a80,transparent)] text-navy">
-        <div className={cn(wrap, band, grid, "items-center gap-y-12")}>
-          <div className="flex flex-col items-start gap-6 lg:col-span-7 lg:gap-8">
+      <section className="overflow-hidden bg-coral bg-[image:radial-gradient(60%_90%_at_95%_0%,#ff9a80,transparent)] text-navy">
+        <div className={cn(wrap, grid, "items-center gap-y-14 pt-20 lg:pt-32")}>
+          <div className="flex flex-col items-start gap-6 lg:col-span-7 lg:gap-8 lg:pb-32">
             <h2 className={h2}>Run a restaurant? Open your line tonight.</h2>
             <p className="max-w-[34rem]">Type your tables and menu, print the sign, tape it to the door. It&apos;s free.</p>
             <Link href="/start" className={cn(buttonVariants({ variant: "navy" }), "h-15 rounded-xl px-7 text-lg max-sm:w-full lg:text-xl")}>
               Open your restaurant&apos;s line
             </Link>
           </div>
-          <div className="rounded-3xl bg-surface p-6 text-ink shadow-[0_36px_56px_-24px_rgb(109_31_12/0.6)] lg:col-span-4 lg:col-start-9 lg:p-8">
-            <h2 className={h3}>Or be a guest first.</h2>
-            <Suspense fallback={<div className="mt-5 aspect-square w-full rounded-xl bg-foam max-md:hidden" />}>
-              <JoinQr />
-            </Suspense>
-            <p className="mt-4 max-md:hidden">Scan it with your phone, or</p>
-            <p className="mt-2 md:hidden">Pick any name. White Crab is made up, so nobody is really hungry.</p>
-            <Link href={`/r/${DEMO_SLUG}/join`} className={cn(textLink, "inline-block py-2 text-navy")}>
-              Join under your own name
-            </Link>
+          {/* The sign, taped to a glass door. */}
+          <div className="relative rounded-t-3xl bg-sea-darker p-4 pb-0 shadow-[0_0_70px_-10px_rgb(109_31_12/0.7)] lg:col-span-5 lg:col-start-8 lg:p-6 lg:pb-0">
+            <div className="relative rounded-t-xl bg-[linear-gradient(115deg,#cfeae3_28%,#e9f7f3_28%_44%,#cfeae3_44%_52%,#e9f7f3_52%_58%,#bfe3da_58%)] pt-12 pr-4 pb-14 pl-8 lg:px-16 lg:pt-16 lg:pb-20">
+              <span className="absolute top-1/2 left-3 h-32 w-3 -translate-y-1/2 rounded-md bg-navy shadow-[3px_5px_6px_rgb(10_30_51/0.3)] lg:left-5 lg:h-48 lg:w-4" />
+              <div className="relative rounded-lg bg-surface p-3 pt-5 pb-4 text-center text-ink shadow-[0_18px_30px_-12px_rgb(10_30_51/0.5)] lg:p-7">
+                <span className="absolute -top-3 left-1/2 h-7 w-20 -translate-x-1/2 -rotate-2 bg-coral" />
+                <h2 className={cn(h3, "pt-2")}>Or be a guest first.</h2>
+                <Suspense fallback={<div className="mx-auto mt-5 aspect-square w-full max-w-64 bg-foam max-md:hidden" />}>
+                  <JoinQr />
+                </Suspense>
+                <p className="mt-4 max-md:hidden">Scan it with your phone, or</p>
+                <p className="mt-2 md:hidden">Pick any name. White Crab is made up, so nobody is really hungry.</p>
+                <Link href={`/r/${DEMO_SLUG}/join`} className={cn(textLink, "inline-block py-2 text-navy")}>
+                  Join under your own name
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -206,14 +230,11 @@ export default function Home() {
 }
 
 // A real screenshot in a phone that runs off the bottom of the panel.
-function OldNew({ label, src, alt, className }: { label: string; src: StaticImageData; alt: string; className?: string }) {
+function Shot({ src, alt, className }: { src: StaticImageData; alt: string; className?: string }) {
   return (
-    <figure className={className}>
-      <figcaption className={cn(h3, "mb-4 text-center font-display text-navy")}>{label}</figcaption>
-      <div className="mx-auto max-w-[23rem] rounded-[1.4rem] bg-navy-deep p-1 shadow-[0_30px_50px_-18px_rgb(14_92_79/0.8)] sm:rounded-[2.6rem] sm:p-2">
-        <Image src={src} alt={alt} sizes="(min-width: 640px) 352px, 44vw" className="w-full rounded-[1.15rem] sm:rounded-[2.1rem]" />
-      </div>
-    </figure>
+    <div className={cn("self-start rounded-[2.1rem] bg-navy-deep p-1.5 shadow-[0_30px_50px_-14px_rgb(10_60_52/0.8)] lg:rounded-[2.6rem] lg:p-2", className)}>
+      <Image src={src} alt={alt} sizes="(min-width: 1024px) 408px, 352px" className="w-full rounded-[1.75rem] lg:rounded-[2.1rem]" />
+    </div>
   );
 }
 
@@ -223,7 +244,7 @@ async function JoinQr() {
 
   return (
     // Someone already on a phone can't scan it, so they get only the link.
-    <div className="mt-5 max-md:hidden">
+    <div className="mx-auto mt-5 max-w-64 max-md:hidden">
       <JoinQrCode url={url} size={320} className="max-w-none" />
     </div>
   );

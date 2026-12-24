@@ -24,11 +24,10 @@ export function TapDemo() {
           <p>White Crab</p>
           <p>Host stand</p>
         </div>
-        {/* On a phone the button sits last, right above the guest's screen, so the change is in view. */}
-        <div className="flex flex-col-reverse gap-4 p-3 sm:p-6 lg:flex-col">
+        <div className="flex flex-col gap-4 p-3 sm:p-6">
           <div className="flex min-h-20 flex-col justify-between gap-3 rounded-2xl bg-sea-tint p-4 sm:flex-row sm:items-center sm:pl-5">
             <p role="status" className="text-lg leading-snug font-semibold text-navy">
-              {told ? "Alex knows. Table 6 is held." : "Table 6 is ready for Alex, party of 3"}
+              {told ? "Alex knows. Table 6 is held." : "Table 6 is ready for Alex, party\u00a0of\u00a03"}
             </p>
             <Button variant={told ? "navy" : "default"} className="h-13 px-6 text-lg" onClick={() => setTold(!told)}>
               {told ? "Do it again" : "Notify Alex"}
@@ -47,7 +46,7 @@ export function TapDemo() {
                 };
                 return (
                   <div key={def.id} className="absolute" style={placeStyle(places[def.id], def.seats)}>
-                    <TableFace table={table} className="max-sm:rounded-lg max-sm:[&>span:last-child]:hidden" />
+                    <TableFace table={table} className="max-sm:rounded-lg [&>span:last-child]:text-[0.9375rem] max-sm:[&>span:last-child]:hidden" />
                   </div>
                 );
               })}
@@ -55,8 +54,9 @@ export function TapDemo() {
           </div>
         </div>
       </div>
-      <div role="img" aria-label={told ? "Alex's phone: Your table is ready, Table 6" : "Alex's phone: number 1 in line"} className="lg:col-span-4">
-        <HomePhone ready={told} className="mx-auto h-[33.5rem] w-full max-w-[19rem] lg:h-full lg:max-w-none" />
+      {/* On a phone Alex's screen comes first, right above the button, so the change is in view. */}
+      <div role="img" aria-label={told ? "Alex's phone: Your table is ready, Table 6" : "Alex's phone: number 1 in line"} className="max-lg:order-first lg:col-span-4">
+        <HomePhone ready={told} className="mx-auto h-[25.5rem] w-full max-w-[19rem] lg:h-full lg:max-w-none" />
       </div>
     </div>
   );
