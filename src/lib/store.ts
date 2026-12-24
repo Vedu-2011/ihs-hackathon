@@ -2,6 +2,7 @@
 // where serverless functions don't share memory); otherwise an in-memory store
 // so local dev works with no setup.
 
+import { createHash } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import { cleanLine } from "./clean-text";
 import type { Language } from "./i18n/language";
@@ -32,6 +33,8 @@ const tablesKey = (slug: string) => `${NS}:tables:${slug}`;
 type Backend = {
   getParty(id: string): Promise<Party | null>;
   saveParty(party: Party): Promise<void>;
+  // Saves a party only if that id isn't taken yet. False = it was.
+  insertParty(party: Party): Promise<boolean>;
   // Saves `next` only if the stored party still equals `prev` (compare-and-set), so two
   // writers can't silently undo each other — e.g. a pre-order save reverting a Notify.
   replaceParty(prev: Party, next: Party): Promise<boolean>;
@@ -88,6 +91,7 @@ function redisBackend(redis: Redis): Backend {
     saveParty: async (party) => {
       await redis.set(partyKey(party.id), party);
     },
+    insertParty: async (party) => (await redis.set(partyKey(party.id), party, { nx: true })) !== null,
     replaceParty: async (prev, next) => {
       const replaced = await redis.eval<string[], number>(
         REPLACE_IF_UNCHANGED,
@@ -171,6 +175,11 @@ function memoryBackend(): Backend {
     saveParty: async (party) => {
       data.parties.set(party.id, party);
     },
+    insertParty: async (party) => {
+      if (data.parties.has(party.id)) return false;
+      data.parties.set(party.id, party);
+      return true;
+    },
     replaceParty: async (prev, next) => {
       const current = data.parties.get(next.id);
       if (!current || JSON.stringify(current) !== JSON.stringify(prev)) return false;
@@ -179,7 +188,8 @@ function memoryBackend(): Backend {
     },
     // Parties join in time order, so appending keeps the list sorted.
     addToQueue: async (slug, id) => {
-      data.queues.set(slug, [...(data.queues.get(slug) ?? []), id]);
+      const queue = data.queues.get(slug) ?? [];
+      if (!queue.includes(id)) data.queues.set(slug, [...queue, id]);
     },
     queueIds: async (slug, sinceMs) =>
       (data.queues.get(slug) ?? []).filter((id) => sinceMs === undefined || Date.parse(data.parties.get(id)?.joinedAt ?? "") >= sinceMs),
@@ -252,9 +262,17 @@ function getBackend(): Backend {
 
 const ID_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 
+const idFrom = (bytes: Uint8Array) => Array.from(bytes, (b) => ID_ALPHABET[b % ID_ALPHABET.length]).join("");
+
 function newId(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(8));
-  return Array.from(bytes, (b) => ID_ALPHABET[b % ID_ALPHABET.length]).join("");
+  return idFrom(crypto.getRandomValues(new Uint8Array(8)));
+}
+
+// The id for a new party. A phone sends the same random `tryId` when it asks again after a lost
+// answer, and the same try always gives the same id, so it can only ever make one party.
+export function partyIdFor(slug: string, tryId: unknown): string {
+  if (typeof tryId !== "string" || !/^[0-9a-f]{32}$/.test(tryId)) return newId();
+  return idFrom(createHash("sha256").update(`${slug}:${tryId}`).digest().subarray(0, 16));
 }
 
 // quotedMinutes = the estimate shown at join time (midpoint of the range).
@@ -272,29 +290,64 @@ export async function createParty(
   sample = false,
   madeUp = false,
 ): Promise<Party> {
-  const now = new Date(joinedAtMs);
-  const party: Party = {
-    id: newId(),
+  const party = newParty(newId(), slug, name, size, quotedMinutes, new Date(joinedAtMs), {
+    ...(walkIn ? { walkIn: true } : {}),
+    ...(sample ? { sample: true } : {}),
+    ...(madeUp ? { madeUp: true } : {}),
+  });
+  const store = getBackend();
+  await store.saveParty(party);
+  await store.addToQueue(slug, party.id, joinedAtMs);
+  return party;
+}
+
+function newParty(
+  id: string,
+  slug: string,
+  name: string,
+  size: number,
+  quotedMinutes: number,
+  joinedAt: Date,
+  marks: Pick<Party, "walkIn" | "sample" | "madeUp">,
+): Party {
+  return {
+    id,
     restaurantSlug: slug,
     name: cleanLine(name),
     size,
     status: "waiting",
     leftReason: null,
-    joinedAt: now.toISOString(),
+    joinedAt: joinedAt.toISOString(),
     notifiedAt: null,
     seatedAt: null,
     leftAt: null,
     quotedMinutes,
     preorder: [],
     preorderUpdatedAt: null,
-    ...(walkIn ? { walkIn: true } : {}),
-    ...(sample ? { sample: true } : {}),
-    ...(madeUp ? { madeUp: true } : {}),
+    ...marks,
   };
+}
+
+// Puts a party in line under `id` (from partyIdFor). Asked again with the same id, it gives back the
+// party already there, and first finishes a join that was only half saved. If the guest fixed their
+// name or party size before asking again, the party in line gets the new ones.
+export async function joinLine(
+  slug: string,
+  id: string,
+  name: string,
+  size: number,
+  quotedMinutes: number,
+  walkIn = false,
+): Promise<Party> {
   const store = getBackend();
-  await store.saveParty(party);
-  await store.addToQueue(slug, party.id, now.getTime());
-  return party;
+  const party = newParty(id, slug, name, size, quotedMinutes, new Date(), walkIn ? { walkIn: true } : {});
+  const isNew = await store.insertParty(party);
+  const saved = isNew ? party : ((await savedParty(slug, id)) ?? party);
+  await store.addToQueue(slug, id, new Date(saved.joinedAt).getTime());
+  if (saved.name === party.name && saved.size === size) return saved;
+
+  const fixed = await updateParty(slug, id, (p) => (p.status === "waiting" ? { ...p, name: party.name, size, quotedMinutes } : "wrong_status"));
+  return fixed.ok ? fixed.party : saved;
 }
 
 // Nobody waits in line this long. A party still "in line" after it was left over from another day.

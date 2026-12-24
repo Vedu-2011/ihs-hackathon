@@ -71,7 +71,7 @@ async function join(slug: string, name = "Ana", size = 2): Promise<Party> {
   expect(response.status).toBe(201);
   return (await response.json()).party;
 }
-const tablesOf = async (spot: Spot): Promise<TableView[]> => (await (await call("GET tables", spot.slug, { pin: spot.pins.staff })).json()).tables;
+const tablesOf = async (spot: Spot): Promise<TableView[]> => (await (await call("GET tables", spot.slug, { pin: spot.pins.host })).json()).tables; // host: the staff answer has no party ids
 async function savedTables(slug: string) {
   const [{ getTableStates }, { getRestaurant }] = await Promise.all([import("./store"), import("./restaurant-store")]);
   return { readTables: Object.keys(await getTableStates((await getRestaurant(slug))!)) };
@@ -281,7 +281,7 @@ describe("two hosts, double taps", () => {
       Promise.all([1, 2].map(() => call(route, spot.slug, { id, pin: spot.pins.host, body }))).then((r) => r.map((x) => x.status).sort());
     expect(await twice("POST notify", a.id, { tableId: "T1" })).toEqual([200, 409]);
     expect((await tablesOf(spot))[0].reservedFor?.partyId).toBe(a.id);
-    expect(await twice("POST seat", a.id, { tableId: "T1" })).toEqual([200, 409]);
+    expect(await twice("POST seat", a.id, { tableId: "T1" })).toEqual([200, 200]); // the second host sees it worked; saved once
     expect((await tablesOf(spot))[0]).toMatchObject({ status: "occupied", partyId: a.id });
     expect(await twice("POST leave", b.id)).toEqual([200, 409]);
     const { insights } = await (await call("GET insights", spot.slug, { pin: spot.pins.owner })).json();

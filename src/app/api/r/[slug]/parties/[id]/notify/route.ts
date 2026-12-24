@@ -4,7 +4,7 @@ import { afterResponse, sendTableReady } from "@/lib/push";
 import { ACCESS } from "@/lib/roles";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { getParty, getTableStates, listParties, updatePartyStatus, updateTable } from "@/lib/store";
-import { notifiedFor, waitingIds } from "@/lib/tables";
+import { notifiedFor, notSeatedAt, waitingIds } from "@/lib/tables";
 
 const GIVEN_AWAY = "This table was just given to someone else. Pick again.";
 
@@ -43,6 +43,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
         partyId: id,
         notifiedHere: notifiedFor(tableId, parties),
         waiting: waitingIds(parties),
+        notSeated: notSeatedAt(tableId, parties),
       });
       if (!hold.ok) {
         if (hold.reason === "not_found") return jsonError("We couldn't find that table.", 404);

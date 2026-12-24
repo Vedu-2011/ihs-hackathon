@@ -264,7 +264,7 @@ describe("the server dies between two saves", () => {
     const spot = await r.open();
     vi.spyOn(console, "error").mockImplementation(() => {});
     await hostView(spot);
-    const body = { name: "Half Joined Too", size: 2, tryId: "0123456789abcdef0123456789abcdef" };
+    const body = { name: "Once Only", size: 2, tryId: "0123456789abcdef0123456789abcdef" };
     dieAfter(1);
     expect((await r.call("POST join", spot.slug, { body })).status).toBe(500);
     db.onRequest = () => "ok";
@@ -320,7 +320,7 @@ describe("the server dies between two saves", () => {
     expect((await hostView(spot)).parties).toHaveLength(0);
   });
 
-  it("if the host picks another table after that, the first one is free again", async () => {
+  it("if the host picks another table after that, the first one is free again within 30 seconds", async () => {
     const spot = await r.open();
     vi.spyOn(console, "error").mockImplementation(() => {});
     const guest = await r.join(spot.slug, "Two Tables", 2);
@@ -328,7 +328,9 @@ describe("the server dies between two saves", () => {
     await r.call("POST seat", spot.slug, { pin: spot.pins.host, id: guest.id, body: { tableId: "T1" } });
     db.onRequest = () => "ok";
     expect((await r.call("POST seat", spot.slug, { pin: spot.pins.host, id: guest.id, body: { tableId: "T2" } })).status).toBe(200);
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 31_000 });
     const { tables } = await hostView(spot);
+    vi.useRealTimers();
     expect(tables.filter((t) => t.partyId === guest.id).map((t) => t.id)).toEqual(["T2"]);
     expect(tables[0].status).toBe("available");
   });

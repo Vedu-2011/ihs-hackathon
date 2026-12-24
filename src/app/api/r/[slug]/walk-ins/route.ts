@@ -2,10 +2,10 @@ import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/li
 import { validateJoin } from "@/lib/party";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { ACCESS } from "@/lib/roles";
-import { createParty, getTableStates, listParties } from "@/lib/store";
+import { getTableStates, joinLine, listParties, partyIdFor } from "@/lib/store";
 import { quoteFor, waitInfo } from "@/lib/wait";
 
-// Host adds a walk-in at the stand (host or owner PIN). Body: { name, size }. Same checks and
+// Host adds a walk-in at the stand (host or owner PIN). Body: { name, size, tryId }. Same checks and
 // wait quote as a guest joining by phone; joins at the back of the line now, marked walkIn.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/walk-ins">) {
   return safely(async () => {
@@ -15,7 +15,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/wa
     const denied = await requireRole(request, slug, ACCESS.host);
     if (denied) return denied;
 
-    let body: { name?: unknown; size?: unknown };
+    let body: { name?: unknown; size?: unknown; tryId?: unknown };
     try {
       body = await request.json();
     } catch {
@@ -27,9 +27,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/wa
     const size = body.size as number;
 
     const [parties, states] = await Promise.all([listParties(slug), getTableStates(restaurant)]);
-    const quote = quoteFor(waitInfo(parties, restaurant.tables, states, Date.now()), size);
+    // Asking again after a lost answer: that party must not count as ahead of itself.
+    const id = partyIdFor(slug, body.tryId);
+    const quote = quoteFor(waitInfo(parties.filter((p) => p.id !== id), restaurant.tables, states, Date.now()), size);
 
-    const party = await createParty(slug, body.name as string, size, quote.mid, Date.now(), true);
+    const party = await joinLine(slug, id, body.name as string, size, quote.mid, true);
     return json({ party }, 201);
   });
 }

@@ -3,7 +3,7 @@ import { isActive } from "@/lib/party";
 import { ACCESS } from "@/lib/roles";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { getParty, getTableStates, listParties, updatePartyStatus, updateTable } from "@/lib/store";
-import { notifiedFor, waitingIds } from "@/lib/tables";
+import { notifiedFor, notSeatedAt, waitingIds } from "@/lib/tables";
 
 const alreadyTold = (table: number) => `This party was already told Table ${table}. Seat them there.`;
 
@@ -23,6 +23,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
     const picked = typeof body?.tableId === "string" ? body.tableId : null;
 
     const party = await getParty(slug, id);
+    // Asked again after a lost answer, or by a second host: they already sit where this host wants them.
+    if (party?.status === "seated" && (!picked || picked === party.tableId)) return json({ party });
     const active = party !== null && isActive(party);
     const told = active ? (party.tableId ?? null) : null;
     // The owner removed the table they were told (a settings save that raced the Notify): that
@@ -48,6 +50,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
         partyId: id,
         notifiedHere: notifiedFor(table.id, parties),
         waiting: waitingIds(parties),
+        notSeated: notSeatedAt(table.id, parties),
       });
       if (!occupied.ok) {
         const message =
@@ -62,7 +65,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
       // Put the table back unless the party did end up seated HERE: a second host tab may have
       // seated them at this same table (keep it) or at another one (this table is empty again).
       const latest = await getParty(slug, id);
-      if (previous && !(latest?.status === "seated" && latest.tableId === table.id)) {
+      if (latest?.status === "seated" && latest.tableId === table.id) return json({ party: latest });
+      if (previous) {
         await updateTable(restaurant, table.id, { kind: "unseat", partyId: id, previous });
       }
       const told = latest?.status === "notified" && restaurant.tables.find((t) => t.id === latest.tableId);

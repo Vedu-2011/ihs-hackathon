@@ -33,6 +33,14 @@ export type TableView = TableDef &
     reservedFor: { partyId: string; name: string; size: number } | null;
   };
 
+// For the staff role: who a table is held for, without any party's id.
+export const withoutPartyIds = (t: TableView): TableView => ({
+  ...t,
+  partyId: null,
+  heldFor: null,
+  reservedFor: t.reservedFor && { ...t.reservedFor, partyId: "" },
+});
+
 const minutesBefore = (now: number, minutes: number) => new Date(now - minutes * 60_000).toISOString();
 
 // "Reset demo" floor: a busy Friday night with NO free table, so no "Table N is ready" banner
@@ -60,11 +68,12 @@ export type TableChange =
   | { kind: "guests-left" } // occupied → cleaning (staff)
   | { kind: "clean" } // cleaning → available (staff)
   // → occupied (host seats a party there). A live hold for another party blocks it (see hold).
-  | { kind: "seat"; partyId: string; notifiedHere: Set<string>; waiting: Set<string> }
+  // `notSeated` (see notSeatedAt) lets a half-saved seat free itself.
+  | { kind: "seat"; partyId: string; notifiedHere: Set<string>; waiting: Set<string>; notSeated?: Set<string> }
   // Hold an available table for a party about to be notified. A current hold blocks it only if
   // its party was notified for THIS table (`notifiedHere`), or is still waiting (`waiting`) and
   // the hold is younger than HOLD_GRACE_MS (that notify is still in flight). Anything else is stale.
-  | { kind: "hold"; partyId: string; notifiedHere: Set<string>; waiting: Set<string> }
+  | { kind: "hold"; partyId: string; notifiedHere: Set<string>; waiting: Set<string>; notSeated?: Set<string> }
   | { kind: "release"; partyId: string } // undo our own hold (the notify didn't go through)
   // Undo a seat that didn't go through: only if the table still has exactly that party.
   | { kind: "unseat"; partyId: string; previous: TableState };
@@ -88,8 +97,20 @@ function liveHolder(
   return notifiedHere.has(holder) || (fresh && waiting.has(holder)) ? holder : null;
 }
 
+// A seat saves the table first and the party second. If the database fails in between, the table says
+// "occupied" by a party who never sat there. Once that seat can't still be in flight, it counts as a
+// hold for them, so the rules for holds above decide whether the table is free.
+function withoutHalfSeat(current: TableState, notSeated: Set<string>, now: string): TableState {
+  const { status, partyId, since } = current;
+  if (status !== "occupied" || !partyId || !notSeated.has(partyId)) return current;
+  if (new Date(now).getTime() - new Date(since).getTime() < HOLD_GRACE_MS) return current;
+  return { status: "available", partyId: null, since, heldFor: partyId, heldAt: since };
+}
+
 // One table's next state, or why the change isn't allowed.
-export function changeTable(current: TableState, change: TableChange, now: string): TableChangeResult {
+export function changeTable(saved: TableState, change: TableChange, now: string): TableChangeResult {
+  const notSeated = change.kind === "seat" || change.kind === "hold" ? change.notSeated : undefined;
+  const current = notSeated ? withoutHalfSeat(saved, notSeated, now) : saved;
   if (change.kind === "guests-left") {
     if (current.status !== "occupied") return { ok: false, reason: "wrong_status" };
     return { ok: true, state: { status: "cleaning", partyId: null, since: now, heldFor: null, heldAt: null } };
@@ -132,6 +153,11 @@ export function waitingIds(parties: Party[]): Set<string> {
   return new Set(activeInOrder(parties).filter((p) => p.status === "waiting").map((p) => p.id));
 }
 
+// Parties we know about who are not sitting at this table (in line, gone, or seated elsewhere).
+export function notSeatedAt(tableId: string, parties: Party[]): Set<string> {
+  return new Set(parties.filter((p) => !(p.status === "seated" && p.tableId === tableId)).map((p) => p.id));
+}
+
 // Tables with guests at them, or held for a party that is still coming. A hold left behind by a
 // party who cancelled doesn't count, so the owner can still remove that table.
 export function busyTableIds(states: TableStates, parties: Party[], now: string): Set<string> {
@@ -139,11 +165,13 @@ export function busyTableIds(states: TableStates, parties: Party[], now: string)
   // They sat down between the floor being read and the parties being read.
   const justSat = (id: string, holder: string) =>
     parties.some((p) => p.id === holder && p.status === "seated" && p.tableId === id);
-  const busy = Object.entries(states).filter(
-    ([id, state]) =>
-      state.status === "occupied" ||
-      (state.heldFor && justSat(id, state.heldFor)) || liveHolder(state, "", notifiedFor(id, parties), waiting, now) !== null,
-  );
+  const busy = Object.entries(states)
+    .map(([id, state]) => [id, withoutHalfSeat(state, notSeatedAt(id, parties), now)] as const)
+    .filter(
+      ([id, state]) =>
+        state.status === "occupied" ||
+        (state.heldFor && justSat(id, state.heldFor)) || liveHolder(state, "", notifiedFor(id, parties), waiting, now) !== null,
+    );
   return new Set(busy.map(([id]) => id));
 }
 
@@ -152,7 +180,9 @@ export function busyTableIds(states: TableStates, parties: Party[], now: string)
 export function tableViews(tables: TableDef[], states: TableStates, parties: Party[], now: number): TableView[] {
   const active = new Map(activeInOrder(parties).map((p) => [p.id, p]));
   return tables.map((t) => {
-    const state = states[t.id] ?? { status: "available" as const, partyId: null, since: new Date(now).toISOString() };
+    const at = new Date(now).toISOString();
+    const saved = states[t.id] ?? { status: "available" as const, partyId: null, since: at };
+    const state = withoutHalfSeat(saved, notSeatedAt(t.id, parties), at);
     const candidate = state.status === "available" && state.heldFor ? active.get(state.heldFor) : undefined;
     const holder = candidate?.status === "notified" && candidate.tableId === t.id ? candidate : undefined;
     return {

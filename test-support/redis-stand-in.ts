@@ -64,6 +64,7 @@ export async function startStandIn(now: () => number = Date.now, port = 0): Prom
         return args.map((key) => live(key)?.value ?? null);
       case "SET": {
         const ex = args.findIndex((a, i) => i > 1 && a.toUpperCase() === "EX");
+        if (args.some((a, i) => i > 1 && a.toUpperCase() === "NX") && live(args[0])) return null;
         put(args[0], args[1], ex > 0 ? Number(args[ex + 1]) : undefined);
         return "OK";
       }
