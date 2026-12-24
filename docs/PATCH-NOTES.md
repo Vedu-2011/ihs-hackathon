@@ -174,7 +174,13 @@ Dec 24. For someone who has never seen it.
 - **Saying what it is.** Before: the home page showed a headline and a room, and never said who it was for. After: one sentence says so, and the guest's own phone
   turns green in the same moment as their table. [`d59918e`](https://github.com/Vedu-2011/ihs-hackathon/commit/d59918e)
 - **Old beside new.** Before: only the video and these notes showed November. After: `/then-and-now` shows the same link, the same four guests and the same Spanish phone, before and after. [`d59918e`](https://github.com/Vedu-2011/ihs-hackathon/commit/d59918e)
-- **The link preview.** Before: a pasted link showed words only. After: it shows the home page.
+- **The link preview.** Before: a pasted link showed words only. After: it shows the home page. [`47327ee`](https://github.com/Vedu-2011/ihs-hackathon/commit/47327ee)
+- **A visitor keeps their table, again.** Before: if you were called in the same instant a made-up guest was being seated, they could take your table. After: it stays yours. A test
+  steps in at that exact moment. [`e03a9db`](https://github.com/Vedu-2011/ihs-hackathon/commit/e03a9db)
+- **No dead ends.** Before: a guest who typed a name in the demo waited for a host who doesn't exist, and a wrong address showed a bare 404. After: the first is
+  pointed to the host stand, and the second leads home. [`81e1d31`](https://github.com/Vedu-2011/ihs-hackathon/commit/81e1d31)
+- **Room for the next visitor.** Before: after eleven people called themselves, every table was held for 10 minutes and the next person got an error. After: whoever has seen the
+  green screen for a minute gives their table up, and old visitors leave a crowded line. [`93463f7`](https://github.com/Vedu-2011/ihs-hackathon/commit/93463f7)
 
 ## Still missing
 
