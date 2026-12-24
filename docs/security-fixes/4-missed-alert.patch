@@ -35,7 +35,7 @@ index 7db42ce..9f0cad6 100644
      return updateFailure(result.reason, "This party was already notified.");
    });
 diff --git a/src/lib/security-check-store.test.ts b/src/lib/security-check-store.test.ts
-index dab6e2a..3b454e2 100644
+index dab6e2a..1a41624 100644
 --- a/src/lib/security-check-store.test.ts
 +++ b/src/lib/security-check-store.test.ts
 @@ -131,8 +131,9 @@ describe("the database does the work but its answer is lost", () => {
@@ -50,7 +50,7 @@ index dab6e2a..3b454e2 100644
  
      // Same steps without the lost answer: the alert goes out. (So the zero above is the fault, not the test.)
      const other = await r.join(spot.slug, "Lucky", 2);
-@@ -141,6 +142,44 @@ describe("the database does the work but its answer is lost", () => {
+@@ -141,6 +142,59 @@ describe("the database does the work but its answer is lost", () => {
      await vi.waitFor(() => expect(sendNotification).toHaveBeenCalledTimes(1));
    });
  
@@ -77,6 +77,21 @@ index dab6e2a..3b454e2 100644
 +    expect(lost()).toBe(1);
 +  });
 +
++  it("an alert address that is taken but can't be deleted still expires by itself", async () => {
++    const spot = await r.open();
++    const guest = await r.join(spot.slug, "Not Deleted", 2);
++    await r.call("POST alert", spot.slug, { id: guest.id, body: { subscription: subscription(), language: "en" } });
++    sendNotification.mockClear();
++    const saved = () => [...db.raw.values].find(([key]) => key.includes("push") && key.includes(guest.id))?.[1];
++    const due = saved()?.expiresAt;
++    expect(due).toBeGreaterThan(Date.now());
++    db.onRequest = (commands) => (text(commands).includes('["del"') ? "refuse" : "ok");
++    await r.call("POST notify", spot.slug, { pin: spot.pins.host, id: guest.id, body: {} });
++    await vi.waitFor(() => expect(sendNotification).toHaveBeenCalledTimes(1), 5000);
++    expect(saved()?.value).toContain("claimedBy");
++    expect(saved()?.expiresAt).toBe(due);
++  });
++
 +  it("two hosts tapping Notify at once, with or without a table, alert the guest once", async () => {
 +    const spot = await r.open();
 +    for (const body of [{}, { tableId: "T1" }]) {
@@ -96,10 +111,24 @@ index dab6e2a..3b454e2 100644
      const spot = await r.open();
      const guest = await r.join(spot.slug, "Seated Once", 2);
 diff --git a/src/lib/store.ts b/src/lib/store.ts
-index 9512e91..2d042fc 100644
+index 9512e91..a45220c 100644
 --- a/src/lib/store.ts
 +++ b/src/lib/store.ts
-@@ -454,8 +454,18 @@ export async function savePushTarget(slug: string, id: string, target: PushTarge
+@@ -59,11 +59,12 @@ type Backend = {
+ 
+ // Runs atomically inside Redis. Parties are stored as JSON.stringify(party), and reading
+ // then re-stringifying gives back the exact same text, so a string compare is enough.
++// KEEPTTL: a key that was due to expire still does.
+ // An empty ARGV[1] means "only if the key doesn't exist yet" (GET returns false then).
+ const REPLACE_IF_UNCHANGED = `
+ local current = redis.call('GET', KEYS[1])
+ if current == ARGV[1] or (current == false and ARGV[1] == '') then
+-  redis.call('SET', KEYS[1], ARGV[2])
++  redis.call('SET', KEYS[1], ARGV[2], 'KEEPTTL')
+   return 1
+ end
+ return 0`;
+@@ -454,8 +455,18 @@ export async function savePushTarget(slug: string, id: string, target: PushTarge
  
  // Reads the address and deletes it: a party is notified once, so it's used once.
  export async function takePushTarget(id: string): Promise<PushTarget | null> {

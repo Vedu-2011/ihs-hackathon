@@ -22,19 +22,21 @@ diff --git a/src/lib/security-check-store.test.ts b/src/lib/security-check-store
 index dab6e2a..9d32a96 100644
 --- a/src/lib/security-check-store.test.ts
 +++ b/src/lib/security-check-store.test.ts
-@@ -52,8 +52,10 @@ describe("old parties are never cleared", () => {
+@@ -52,8 +52,11 @@ describe("old parties are never cleared", () => {
      for (const target of [0, 100, 1000, 3000]) {
        while (made < target) {
          const batch = Math.min(100, target - made);
 +        vi.useFakeTimers({ toFake: ["Date"], now: Date.now() - 2 * 86_400_000 }); // two days ago
-         const parties = await Promise.all(Array.from({ length: batch }, () => createParty(spot.slug, "Old Guest", 2, 10)));
+-        const parties = await Promise.all(Array.from({ length: batch }, () => createParty(spot.slug, "Old Guest", 2, 10)));
++        // 1 ms apart, so the newest ones are always half seated, half left.
++        const parties = await Promise.all(Array.from({ length: batch }, (_, i) => createParty(spot.slug, "Old Guest", 2, 10, Date.now() + i)));
 -        await Promise.all(parties.map((p) => updatePartyStatus(spot.slug, p.id, { status: "left", leftReason: "self" })));
 +        await Promise.all(parties.map((p, i) => updatePartyStatus(spot.slug, p.id, i % 2 ? { status: "left", leftReason: "self" } : { status: "seated" })));
 +        vi.useRealTimers();
          made += batch;
        }
        const start = { ...db.stats };
-@@ -72,9 +74,31 @@ describe("old parties are never cleared", () => {
+@@ -72,9 +75,31 @@ describe("old parties are never cleared", () => {
      }
      measured("one look at an EMPTY line, by old parties", rows);
      // FLIP: with a fix, an empty line should cost the same however many parties came before.

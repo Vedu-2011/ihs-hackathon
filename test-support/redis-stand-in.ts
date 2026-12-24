@@ -49,7 +49,9 @@ export async function startStandIn(now: () => number = Date.now, port = 0): Prom
     if (!text.includes("'GET'") || !text.includes("'SET'")) throw new Error("stand-in: unknown script");
     const current = live(key)?.value;
     if (current !== args[0] && !(current === undefined && args[0] === "")) return 0;
-    put(key, args[1]);
+    // Like Redis: a plain SET forgets when the key was due to expire, unless it says KEEPTTL.
+    const expiresAt = text.includes("'KEEPTTL'") ? (live(key)?.expiresAt ?? null) : null;
+    values.set(key, { value: args[1], expiresAt });
     return 1;
   }
 

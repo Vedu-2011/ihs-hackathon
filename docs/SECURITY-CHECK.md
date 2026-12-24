@@ -15,7 +15,7 @@ against a local server and a small local stand-in for the database, never agains
 
 ## Pick what goes in
 
-From the branch you want to fix: `git apply docs/security-fixes/<name>.patch`. On the newest `v2-app`, use `2-old-parties-newest-v2-app` for the second one. All six can go in together. With all six on: 457 of 458 tests passed, and 495 of 496 on the newest `v2-app` (`175d628`). In the browser everything passed except one test, on both screen sizes. Both misses are the same rule, in finding 1. Two more browser tests timed out while the Mac was overloaded and passed when run alone. One pretend night (seed 1) ended the same way as without them, and no real guest was refused.
+From the branch you want to fix: `git apply docs/security-fixes/<name>.patch`. On the newest `v2-app`, use `2-old-parties-newest-v2-app` for the second one. All six can go in together. With all six on: 458 of 459 tests passed, and 496 of 497 on the newest `v2-app` (`175d628`). In the browser everything passed except one test, on both screen sizes. Both misses are the same rule, in finding 1. Two more browser tests timed out while the Mac was overloaded and passed when run alone. One pretend night (seed 1) ended the same way as without them, and no real guest was refused.
 
 | Pick | Patch | What it does | Tested |
 |---|---|---|---|
@@ -58,7 +58,7 @@ change once it is fixed, and each patch already changes its own.
 ### 4. The guest is called but never alerted. MEDIUM, no attacker needed
 - **What happens:** if the database saves the Notify but its answer is lost, the guest is marked as called, 0 alerts go out, and the host reads "This party was already notified." The open guest page still updates. A closed one stays silent.
 - **Test:** B, "the guest is called but never alerted". The same steps without the fault sent the alert.
-- **Fix:** `4-missed-alert`. It also covers a Notify without a table, and two hosts tapping at once still send one alert.
+- **Fix:** `4-missed-alert`. It also covers a Notify without a table, and two hosts tapping at once still send one alert. It relies on the database's KEEPTTL option (Redis 6 or later), which I tried only on the local stand-in, not on the real database.
 
 ### 5. Anyone can wipe the public demo during judging. MEDIUM this week, LOW otherwise
 - **What happens:** the demo's owner PIN is printed on purpose, and it can reset the line while a judge is using it. The printed host PIN also shows any name typed there.
