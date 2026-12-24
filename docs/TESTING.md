@@ -51,6 +51,11 @@ purpose once: the test caught it.
 What answers give away: a guest's answers never name another guest. No answer has a PIN hash or a push address.
 Without a PIN, the staff screens' data is only an error message. A new restaurant's PINs are shown once, when it opens.
 
+## A pretend Friday night
+
+Added Dec 23, evening. The built app ran on one Mac against a stand-in for the database, with made-up guests and a sped-up clock. Two nights, 421 parties, one server
+kill each: nobody lost, in line twice or called twice. Two rough nights with 16 kills each: 31 extra spots in line. How it works, what was attacked and what is still open: `docs/SECURITY-CHECK.md`.
+
 ## Not tested
 
 - **Real load on the live site.** Not tried on purpose.
@@ -59,7 +64,7 @@ Without a PIN, the staff screens' data is only an error message. A new restauran
 - **A real push since the Next.js update.** The two real ones (0.6 and 1.4 seconds) ran on 16.4.3. The browser tests use a stand-in.
 - **Real phones**, and alerts on real iPhones or Android phones.
 - **Attacks from many addresses at once.** Limits count per address, so a large network of machines gets more
-  tries. A blind guess is right about 1 time in 333,000 (three 6-digit PINs). A tablet that is signed in can get
+  tries. A blind guess is right about 1 time in 33 million at a new restaurant (three 8-digit PINs), and 1 in 333,000 at one opened before, with 6 digits. A tablet that is signed in can get
   10 tries as itself and 10 more as a stranger every 15 minutes.
 - **Vercel's own handling of the visitor's address**, which the limits rely on.
 - **Known small gaps, not fixed:** hidden characters placed right after a black flag emoji are kept. If the owner

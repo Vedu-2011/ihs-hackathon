@@ -37,7 +37,7 @@ so a test can never touch live data.
 
 - Slug: made from the name (`blue-door-cafe`); if taken (or reserved, like `demo`, `start`), a short random
   ending is added (`blue-door-cafe-k7m2`). Created with "set only if empty", so two people can't get one slug.
-- PINs: three different random 6-digit PINs (node crypto `randomInt`), each stored as scrypt(salt, PIN).
+- PINs: three different random 8-digit PINs (6 digits for restaurants opened before Dec 23, evening) (node crypto `randomInt`), each stored as scrypt(salt, PIN).
   Shown once on the /start done screen. A PIN is checked only against its own restaurant's hashes, so a PIN
   from restaurant 1 never opens restaurant 2 (tested on every PIN route).
 - Wrong tries: 10 wrong PINs per restaurant per IP in 15 minutes, then 429 "Too many wrong PINs" until the

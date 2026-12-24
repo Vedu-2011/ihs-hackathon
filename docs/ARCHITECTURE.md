@@ -106,7 +106,7 @@ reservations, staff scheduling, native apps.
 | School Wi-Fi blocks or is slow | Hotspot from phone; pre-recorded screen video of the full demo flow |
 | Judges' phones can't scan QR | Short URL printed on the slide |
 | Someone messes with the host screen | Host dashboard behind a PIN |
-| Demo data gets messy from rehearsals | "Reset demo" button on host dashboard (PIN-protected) |
+| Demo data gets messy from rehearsals | "Reset demo" button on host dashboard (PIN-protected). Anyone who joined in the last 10 minutes keeps their spot |
 | Redis free-tier limits | Poll only when tab visible; 2s interval |
 
 ## 12. Build phases

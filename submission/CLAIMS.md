@@ -10,7 +10,11 @@ For [DEVPOST.md](DEVPOST.md), the gallery and the video. Names in `code` can be 
 | Other links said "Restaurant not found" | `git show 6d1dd4b:src/app/r/[slug]/join/page.tsx`, and the live old site on Dec 23 |
 | "Do NOT build" list | `git show 6d1dd4b:docs/ARCHITECTURE.md`, section 10 |
 | No commits from Nov 4 to Dec 22 | `git log --all --since="2026-11-05 00:00" --until="2026-12-22 00:00"` shows nothing |
-| 200 tests before, 431 now | `npm test` at 6d1dd4b (run Dec 23) and on v2 |
+| 200 tests before, 532 now, 431 when the video was made | `npm test` at 6d1dd4b (run Dec 23), on `v2-app` (Dec 23, evening) and on v2 (`500a165`) |
+| Two pretend nights, 421 parties, one server kill each: nobody lost, doubled or called twice | `e2e/long-night`, results `release-seed-1.json` and `release-seed-2.json`. Guests, patience and meals are my guesses, and the database is a stand-in |
+| Two harsher nights, 16 crashes each, 31 extra spots | `release-rough-seed-1.json` (12) and `release-rough-seed-2.json` (19), same made-up guests |
+| "Table is free" right 99% of the time, longer waits within 5 minutes 24% of the time, most called sooner | `node e2e/long-night/compare.mjs release-seed-1 release-seed-2`: 186 parties told "free", 167 told a wait, 65% of those called sooner than the quoted range. Real wait = from joining until called |
+| A stranger can add 60 fake parties in 15 minutes | `MAX_JOINS` in `src/lib/access.ts`; `src/lib/security-check.test.ts`, "made-up parties". On the public demo the limit is 300 |
 | One tap joins a sample line | `src/lib/sample-line.ts`, `src/components/tabletime/sample-line-button.tsx`, `e2e/one-tap.spec.ts` |
 | Name, tables, menu, PINs, QR sign | `src/app/start`, `src/app/sign`, `src/lib/create-restaurant.ts` |
 | Drag, tap or keyboard seating | `src/components/tabletime/floor-map.tsx`, `src/hooks/use-pointer-drag.ts`, `e2e/table-map.spec.ts` |

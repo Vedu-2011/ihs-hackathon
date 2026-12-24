@@ -14,7 +14,7 @@ in between.
 | "Table ready" | A chime, only while the page is open | An alert that arrives with the page closed (tested on a Mac, not on a phone yet) |
 | Trying it out | Type a name first | One tap on the home page |
 | Staff PINs | One set, for the demo | Three per restaurant, stored scrambled, with a limit on wrong tries |
-| Automated tests | 200 | 431, plus browser tests at phone and laptop size |
+| Automated tests | 200 | 532 (431 when the video was made), plus browser tests at phone and laptop size |
 
 The old demo still works, with the same PINs.
 
@@ -136,8 +136,26 @@ Three AI reviewers used the app as strangers and scored it like judges. These ar
 - **Alert words.** Before: the page said the alert reaches a locked phone, which was never tested. After: it says the alert can
   reach you with the page closed, and that real phones are not tested yet. [`500a165`](https://github.com/Vedu-2011/ihs-hackathon/commit/500a165)
 
+## 9. After a pretend Friday night and a security check
+
+Dec 23, evening. How each one was found and tested: [SECURITY-CHECK.md](SECURITY-CHECK.md).
+
+- **Busy restaurants stay fast.** Before: every screen read every party a restaurant ever had. After: the last 24 hours and a few older ones. [`8d1b3a7`](https://github.com/Vedu-2011/ihs-hackathon/commit/8d1b3a7)
+- **Longer PINs.** Before: 6 digits. After: 8 digits for a new restaurant. Old PINs keep working. [`09d1466`](https://github.com/Vedu-2011/ihs-hackathon/commit/09d1466)
+- **A missed alert can be sent again.** Before: if the connection dropped right after Notify, the guest was marked as called but got no alert. After: the
+  host's second tap sends it, once. [`72d667a`](https://github.com/Vedu-2011/ihs-hackathon/commit/72d667a)
+- **Names stay out of the error log.** [`2fd11f0`](https://github.com/Vedu-2011/ihs-hackathon/commit/2fd11f0)
+- **Other sites can't show LineLess inside a frame.** [`c7e299a`](https://github.com/Vedu-2011/ihs-hackathon/commit/c7e299a)
+- **Reset demo is kinder.** Before: it wiped everyone, even a judge in line. After: anyone who joined in the last 10 minutes keeps their spot. [`5d299ca`](https://github.com/Vedu-2011/ihs-hackathon/commit/5d299ca)
+- **Names in any language.** Before: 30 emoji or accented letters could be refused as too long. After: the limit counts the characters a person sees, and a
+  very long name no longer makes the page scroll sideways. [`7006871`](https://github.com/Vedu-2011/ihs-hackathon/commit/7006871) [`4cfead7`](https://github.com/Vedu-2011/ihs-hackathon/commit/4cfead7) [`04e2d49`](https://github.com/Vedu-2011/ihs-hackathon/commit/04e2d49)
+- **Joining at the same moment.** Before: two parties could get the same starting spot. After: each gets its own. [`1f71f7a`](https://github.com/Vedu-2011/ihs-hackathon/commit/1f71f7a)
+- **Clock changes.** Before: where the clocks skip midnight, the day started an hour early. After: it starts at the first real minute. [`f42c32b`](https://github.com/Vedu-2011/ihs-hackathon/commit/f42c32b)
+
 ## Still missing
 
+- A stranger with the join link can still add fake parties, and the host removes them one by one.
+- If the server crashes while a guest joins and they tap Join again, they can be in line twice.
 - No real restaurant has used it.
 - No text messages, on purpose: they cost money for every guest.
 - Alerts on real phones, and heavy traffic on the live site, are untested.

@@ -65,7 +65,7 @@ It didn't place. My next hackathon started and I left it there.
 | **Guest's language** | English | English or Spanish, picked from the phone's settings |
 | **"Your table is ready"** | A chime, if the page is still open | An alert that arrives with the page closed (tested on a Mac, not on a phone yet) [[ALERTS LIVE?]] |
 | **Trying it out** | Type a name first | One tap on the home page, and a new look on every screen |
-| **Automated tests** | 200 | 431, plus browser tests at phone and laptop size |
+| **Automated tests** | 200 | 532 (431 when I made the video), plus browser tests at phone and laptop size |
 
 Each change has a before, an after and its commit in the [patch notes](https://github.com/Vedu-2011/ihs-hackathon/blob/main/docs/PATCH-NOTES.md).
 
@@ -77,6 +77,9 @@ restaurant and found **0 mix-ups**. Most of them, 19,600, were one check: lookin
 
 Trying to break it also found real holes in the new code, and they're fixed now. The worst one let a staff tablet sign in again and again
 to get more guesses at the owner's PIN. Signing in again no longer gives new guesses.
+
+With the latest fixes in, I ran two pretend Friday nights on my own computer: 421 made-up parties at three restaurants, with the server killed once each night. Nobody was lost, put in line twice or called twice.
+In two harsher nights with 16 crashes each, guests who tapped Join again got 31 extra spots in line, and the host had to remove them.
 
 For the alert, a script ran one real push: it turned the alert on, closed the page and sent the same Notify request the host stand sends. The notification showed up 0.6 seconds later, in Chromium on a Mac. In the video, a script tapped the button on the real host screen, and the alert took 1.4 seconds. [[ALERTS LIVE?]]
 
@@ -112,6 +115,8 @@ screens were wrong in ways one restaurant could never show.
 ### Limits
 
 - **No real restaurant has used it yet.** Every restaurant and guest in my tests was made up, so I don't know yet how close the wait times are on a real night.
+- **Longer waits are often wrong.** On the two pretend nights, "your table is free" was right 99% of the time: those guests were called within about 5 minutes. When I told guests a wait, only 24% were called within 5 minutes of it, and most were called sooner than I said.
+- **A stranger with the join link can still add fake parties.** One internet connection can add 60 in 15 minutes. That makes everyone's wait look longer until the host removes them one by one. A tighter limit would also turn away a full restaurant on one Wi-Fi, so I left it.
 - **38 seconds is an estimate.** It comes from a script, and about 37 of the 38 seconds are typing speed and pauses I set: 5 keys a second, 3 seconds to read each screen, 1 second for each of 3 table taps, and 15 seconds to write down the PINs. It used a 25-character name and 2 menu items, so a longer menu takes longer. 38 is the middle of six runs, which took 38.0 to 39.4 seconds. I have not timed an owner.
 - **On an iPhone, the alert only works after the guest adds the page to the Home Screen.** Apple requires it. The page shows the steps, and it still chimes while it is open. I haven't tested alerts on a real iPhone or Android phone. [[ALERTS LIVE?]]
 - **The Spanish is machine-translated** and no Spanish speaker has checked it. Host, staff and owner screens are in English only.
