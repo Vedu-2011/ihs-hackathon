@@ -53,6 +53,9 @@ const NEXT_IN: SampleGuest[] = [
   { name: "Ray", size: 2, minutesAgo: 1 },
 ];
 const MADE_UP_NAMES = new Set([...SAMPLE_GUESTS, ...NEXT_IN, JUST_SEATED].map((g) => g.name));
+// Guests no person added. Someone may type one of those names, so the mark counts; the name is only for
+// one-tap records saved before the mark existed.
+const addedByApp = (p: Party) => p.madeUp === true || (p.sample === true && MADE_UP_NAMES.has(p.name));
 const VISITOR_SIZE = 2;
 const VISITOR_NAMES = ["Pearl", "Reef", "Kelp", "Wade", "Brooke", "Shelly", "Gill", "Cliff", "Sailor", "Misty", "Drift", "Tide"];
 
@@ -83,16 +86,21 @@ export async function addSampleGuests(restaurant: Restaurant, guests: SampleGues
 }
 
 // Keeps a table within reach for everyone trying the sample restaurant: nobody works there to clear one,
-// so the guests who have been sitting longest leave. Their table still has to be cleaned. If that isn't
-// enough, visitors who were called and never sat down give theirs up.
+// so the guests who have been sitting longest leave. A visitor's own table goes only when no other is left.
+// Tables still have to be cleaned. If that isn't enough, visitors who were called and never sat down give theirs up.
 export async function keepSampleTables(restaurant: Restaurant): Promise<void> {
   const parties = await listParties(restaurant.slug);
-  const visitors = parties.filter((p) => p.status === "waiting" && !MADE_UP_NAMES.has(p.name)).length;
-  const views = tableViews(restaurant.tables, await getTableStates(restaurant), parties, Date.now());
+  const visitors = parties.filter((p) => p.status === "waiting" && !addedByApp(p)).length;
+  const states = await getTableStates(restaurant);
+  const views = tableViews(restaurant.tables, states, parties, Date.now());
   const spare = views.filter((t) => t.status === "cleaning" || (t.status === "available" && !t.reservedFor)).length;
   const missing = Math.min(MAX_SPARE_TABLES, Math.max(SPARE_TABLES, visitors)) - spare;
   if (missing <= 0) return;
-  const longest = views.filter((t) => t.status === "occupied").sort((a, b) => a.since.localeCompare(b.since));
+  const seated = new Set(parties.filter((p) => !addedByApp(p)).map((p) => p.id));
+  const isVisitors = (id: string) => Number(seated.has(states[id].partyId ?? ""));
+  const longest = views
+    .filter((t) => t.status === "occupied")
+    .sort((a, b) => isVisitors(a.id) - isVisitors(b.id) || a.since.localeCompare(b.since));
   for (const table of longest.slice(0, missing)) await updateTable(restaurant, table.id, { kind: "guests-left" });
 
   const held = new Set(views.flatMap((t) => (t.reservedFor ? [t.reservedFor.partyId] : [])));
@@ -105,7 +113,7 @@ export async function keepSampleTables(restaurant: Restaurant): Promise<void> {
 }
 
 const at = (iso: string | null | undefined) => (iso ? new Date(iso).getTime() : 0);
-const isMadeUp = (p: Party) => p.sample === true && MADE_UP_NAMES.has(p.name);
+const isMadeUp = (p: Party) => p.sample === true && addedByApp(p);
 
 // In the demo's line for longer than anyone would believe.
 function isStale(p: Party, now: number): boolean {
@@ -117,7 +125,7 @@ function isStale(p: Party, now: number): boolean {
   // A one-tap visitor stays past the wait they were quoted.
   if (p.sample) return waited > Math.min(SAMPLE_MAX_AGE_MS, Math.max(30, (p.quotedMinutes ?? 0) + 10) * MINUTE);
   // "Add sample guests" on the host stand.
-  if (MADE_UP_NAMES.has(p.name)) return waited > SAMPLE_MAX_AGE_MS;
+  if (addedByApp(p)) return waited > SAMPLE_MAX_AGE_MS;
   return waited > DEMO_GUEST_MAX_AGE_MS;
 }
 
@@ -215,8 +223,10 @@ async function runJobs(restaurant: Restaurant, parties: Party[]): Promise<void> 
   const done = parties.filter((p) => isMadeUp(p) && !isActive(p) && now - (at(p.seatedAt) || at(p.leftAt)) > FORGET_MS);
   await deleteParties(slug, done.map((p) => p.id));
   if (jobs.fill) {
-    // Nobody is here, so the floor starts over too: no table that stood free while guests waited.
-    await resetTables(restaurant);
+    // Nobody is in line, so the floor starts over too: no table that stood free while guests waited.
+    // Someone the host seated a while ago may still be looking at their table, so they keep it.
+    const sitting = (p: Party) => !addedByApp(p) && p.status === "seated" && now - at(p.seatedAt) < DEMO_GUEST_MAX_AGE_MS;
+    await resetTables(restaurant, parties.filter(sitting));
     await addSampleGuests(restaurant, SAMPLE_GUESTS.slice(0, 3), true);
   } else if (jobs.anyStale && !(await listParties(slug)).some(isActive) && !(await isQuiet(slug, now))) {
     // The last one just got a table: the next guests come in. Not the names already sitting down.

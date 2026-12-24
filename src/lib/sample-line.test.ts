@@ -5,7 +5,7 @@ import { GET as hostStand } from "@/app/api/r/[slug]/queue/route";
 import { POST as resetDemo } from "@/app/api/r/[slug]/reset/route";
 import { POST as addSampleGuests } from "@/app/api/r/[slug]/sample-guests/route";
 import { GET as phoneStatus } from "@/app/api/r/[slug]/parties/[id]/route";
-import { DEMO_GUEST_MAX_AGE_MS, MAX_SAMPLE_JOINS, refreshSampleLine, SAMPLE_MAX_AGE_MS } from "./sample-line";
+import { DEMO_GUEST_MAX_AGE_MS, keepSampleTables, MAX_SAMPLE_JOINS, refreshSampleLine, SAMPLE_MAX_AGE_MS } from "./sample-line";
 import { getRestaurant } from "./restaurant-store";
 import { createParty, getParty, getTableStates, listParties, resetRestaurant, resetTables, savePushTarget, takePushTarget, updatePartyStatus, updateTable } from "./store";
 import { tonightStats } from "./line";
@@ -196,6 +196,44 @@ describe("the sample line keeps itself fresh", () => {
     const { parties } = await open();
     expect(parties.map((p) => p.name)).not.toContain("Sandy");
     expect((await getTableStates(demo))[table]).toMatchObject({ status: "occupied", partyId: id });
+  });
+
+  // Seats a guest at a table the way the host stand does, and says which one.
+  async function seat(id: string, tableId: string) {
+    const demo = (await getRestaurant("demo"))!;
+    if ((await getTableStates(demo))[tableId].status === "occupied") await updateTable(demo, tableId, { kind: "guests-left" });
+    await updateTable(demo, tableId, { kind: "clean" });
+    expect((await updateTable(demo, tableId, { kind: "seat", partyId: id, notifiedHere: new Set(), waiting: new Set([id]) })).ok).toBe(true);
+    await updatePartyStatus("demo", id, { status: "seated", tableId });
+  }
+
+  it("filling the empty line again leaves a visitor at their table, for an hour and a half", async () => {
+    const guest = await createParty("demo", "Priya", 2, 5);
+    await seat(guest.id, "T11");
+    const table = async () => (await getTableStates((await getRestaurant("demo"))!)).T11;
+    wait(11);
+    expect((await open()).parties.map((p) => p.name)).toEqual(["Sandy", "Finn", "Coral"]);
+    expect(await table()).toMatchObject({ status: "occupied", partyId: guest.id });
+    wait(24 * 60);
+    await open();
+    expect((await table()).partyId).not.toBe(guest.id);
+  });
+
+  it("clears made-up guests' tables before a visitor's, even when the visitor sat down first", async () => {
+    const demo = (await getRestaurant("demo"))!;
+    const guest = await createParty("demo", "Ray", 2, 5); // typed by a person, though the sample line uses it too
+    await seat(guest.id, "T11");
+    wait(1);
+    // Every other table is taken after the visitor's, so theirs is the oldest.
+    for (const t of demo.tables.filter((t) => t.id !== "T11")) {
+      const other = await createParty("demo", "Sandy", 2, 5, Date.now(), false, true, true);
+      await seat(other.id, t.id);
+    }
+    wait(1);
+    await keepSampleTables(demo);
+    const states = await getTableStates(demo);
+    expect(states.T11).toMatchObject({ status: "occupied", partyId: guest.id });
+    expect(Object.values(states).filter((t) => t.status === "cleaning")).toHaveLength(2);
   });
 
   it("two host stands opened at once don't fill the line twice", async () => {

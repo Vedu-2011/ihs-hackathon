@@ -168,6 +168,33 @@ describe("turning the alert on", () => {
   });
 });
 
+// The guest switches language in the instant between the host's read and claim. The first read runs at
+// once, so changing the saved value right after the call lands exactly in between.
+describe("an address saved again while the host is calling", () => {
+  const swap = (id: string, change: object) => {
+    const { json } = (globalThis as unknown as { __tableTimeMemory: { json: Map<string, string> } }).__tableTimeMemory;
+    const key = [...json.keys()].find((k) => k.endsWith(id) && k.includes("push"))!;
+    json.set(key, JSON.stringify({ ...JSON.parse(json.get(key)!), ...change }));
+  };
+
+  it("uses the new one, once", async () => {
+    const party = await newParty();
+    await turnOn(party.id, "en");
+    const taking = store.takePushTarget(party.id);
+    swap(party.id, { language: "es" });
+    expect(await taking).toMatchObject({ endpoint: subscription.endpoint, language: "es" });
+    expect(await store.takePushTarget(party.id)).toBeNull();
+  });
+
+  it("leaves it alone when another request already claimed it", async () => {
+    const party = await newParty();
+    await turnOn(party.id);
+    const taking = store.takePushTarget(party.id);
+    swap(party.id, { claimedBy: "someone else" });
+    expect(await taking).toBeNull();
+  });
+});
+
 describe("when the address is deleted", () => {
   it.each([
     ["seated", { status: "seated" }],

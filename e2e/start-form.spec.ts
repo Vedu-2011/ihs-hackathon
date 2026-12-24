@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openNewRestaurant } from "./helpers";
 
 // The server's time zone is never the visitor's, so the page must not disagree with its own HTML.
 for (const [timezoneId, label] of [["America/New_York", "Eastern"], ["America/Los_Angeles", "Pacific"], ["UTC", "UTC"]]) {
@@ -70,14 +71,45 @@ test("/start ties each problem to its box and puts the cursor there", async ({ p
   await expect(name).toHaveAttribute("aria-invalid", "false");
 });
 
-for (const path of ["/", "/start", "/r/demo/join", "/host/demo", "/sign/demo"]) {
-  test(`the first Tab on ${path} offers a way past the top of the page`, async ({ page }) => {
+test("owner settings tie each problem to its box, and save nothing until it's fixed", async ({ page }) => {
+  const spot = await openNewRestaurant(page, "Copper Kettle");
+  let saves = 0;
+  page.on("request", (r) => r.url().includes("/settings") && !["GET", "HEAD"].includes(r.method()) && saves++);
+  await page.goto(`/settings/${spot.slug}`);
+  const name = page.getByLabel("Restaurant name");
+  const spend = page.getByLabel("Spend per guest");
+  const save = page.getByRole("button", { name: "Save changes" });
+  const was = await spend.inputValue();
+
+  await spend.fill("-30");
+  await save.click();
+  await expect(spend).toBeFocused();
+  await expect(spend).toHaveAttribute("aria-invalid", "true");
+  await expect(spend).toHaveAccessibleDescription("Average spend per guest should be between $1 and $500.");
+  await expect(name).toHaveAttribute("aria-invalid", "false");
+
+  await spend.fill(was);
+  await name.fill("");
+  await save.click();
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAccessibleDescription("Please enter your restaurant's name.");
+  expect(saves).toBe(0);
+});
+
+// One Tab from a fresh page, or back from the box (a name or a PIN) that takes the cursor by itself.
+for (const [path, keys] of [
+  ["/", "Tab"], ["/r/demo/join", "Tab"], ["/sign/demo", "Tab"],
+  ["/start", "Shift+Tab Shift+Tab"], // past the LineLess link too
+  ["/host/demo", "Shift+Tab"], ["/staff/demo", "Shift+Tab"], ["/insights/demo", "Shift+Tab"], ["/settings/demo", "Shift+Tab"],
+]) {
+  test(`${keys} on ${path} reaches a way past the top of the page`, async ({ page }) => {
     await page.goto(path);
     const target = page.locator("#content");
     await expect(target).toHaveCount(1);
+    if (keys !== "Tab") await expect(page.locator("#content input").first()).toBeFocused();
     const skip = page.getByRole("link", { name: "Skip to the page" });
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    await skip.focus();
+    for (const press of keys.split(" ")) await page.keyboard.press(press);
+    await expect(skip).toBeFocused();
     await expect(skip).toBeInViewport();
     await page.keyboard.press("Enter");
     await expect(target).toBeFocused();

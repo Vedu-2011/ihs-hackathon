@@ -492,17 +492,21 @@ export async function savePushTarget(slug: string, id: string, target: PushTarge
 export async function takePushTarget(id: string): Promise<PushTarget | null> {
   const store = getBackend();
   type Claimed = PushTarget & { claimedBy?: string };
-  const target = await store.getJson<Claimed>(pushKey(id));
-  if (!target || target.claimedBy) return null;
-  // Two requests can read it at the same moment, so only the one that marks it as its own may use it.
-  // If the answer to that gets lost, the mark still shows it was ours.
   const claimedBy = newId();
-  const won =
-    (await store.replaceJson(pushKey(id), target, { ...target, claimedBy })) ||
-    (await store.getJson<Claimed>(pushKey(id)))?.claimedBy === claimedBy;
-  if (!won) return null;
-  await dropPushTargets([id]);
-  return target;
+  let target = await store.getJson<Claimed>(pushKey(id));
+  // Two requests can read it at the same moment, so only the one that marks it as its own may use it.
+  // If the answer to that gets lost, the mark still shows it was ours. No mark at all means the guest
+  // saved a new address in between (they switched language), so that one is tried once more.
+  for (let tries = 0; tries < 2 && target && !target.claimedBy; tries++) {
+    const read = target;
+    const won = await store.replaceJson(pushKey(id), read, { ...read, claimedBy });
+    if (!won) target = await store.getJson<Claimed>(pushKey(id));
+    if (won || target?.claimedBy === claimedBy) {
+      await dropPushTargets([id]);
+      return read;
+    }
+  }
+  return null;
 }
 
 // Never throws: the party was already seated or removed, and a failed cleanup must not turn that
