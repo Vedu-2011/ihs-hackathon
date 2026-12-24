@@ -28,7 +28,10 @@ AI (Claude Code, and Codex in November) wrote the code and the tests. I chose th
 
 ## When the wait is wrong
 
-- **Dec 24, 12:25 PM.** After advice from a researcher who studies queues, I acted out four ways the wait can be wrong and wrote down what each person saw. A guest told 15 to 20 minutes who had waited 30 saw a new range, and nothing said the first one was wrong. (`32e2980`, `docs/WRONG-WAIT.md`)
+- **Dec 24, 12:25 PM.** After advice from a professor who studies waiting in line, I acted out four ways the wait can be wrong and wrote down what each person saw. A guest told 15 to 20 minutes who had waited 30 saw a new range, and nothing said the first one was wrong. (`32e2980`, `docs/WRONG-WAIT.md`)
 - **Dec 24, 12:25 PM.** The measure, and the rule for picking the fix, were committed before the measure was run. (`32e2980`)
 - **Dec 24, 12:27 PM.** One hand-worked answer in the measuring script was mine and wrong. It was corrected before the script ran on any night, and the rules didn't change. (`21b9858`)
 - **Dec 24, 12:28 PM.** Tests for a late guest written first. Seven of eight failed. (`9dc394f`)
+- **Dec 24, about 12:50 PM.** Ten simulated nights measured, five of them new. Of 954 guests told a range, 9% were called inside it, 58% sooner and 26% later. (`e2e/long-night/results/`, `docs/WRONG-WAIT.md`)
+- **Dec 24, about 12:50 PM.** On the five new nights, the new range a late guest would have seen held for 12% of them. The rule set beforehand said to show no number below half, so the page now says it can't tell. (`acc2f60`)
+- **Still open.** The ranges are too narrow and usually too long. I left the estimate alone, because the only nights I could tune it on are ones I made up.
