@@ -100,4 +100,20 @@ describe("zonedTimeToUtc", () => {
     expect(new Date(zonedTimeToUtc(2026, 11, 2, 19, 0, TZ)).toISOString()).toBe("2026-11-03T03:00:00.000Z"); // PST
     expect(new Date(zonedTimeToUtc(2026, 11, 0, 12, 0, TZ)).toISOString()).toBe("2026-10-31T19:00:00.000Z"); // day 0 = Oct 31
   });
+
+  // Some places spring forward at midnight, so that day starts at 1:00.
+  it.each([
+    ["America/Havana", 2027, 3, 14, "2027-03-14T05:00:00.000Z"],
+    ["America/Santiago", 2027, 9, 5, "2027-09-05T04:00:00.000Z"],
+    ["Africa/Cairo", 2027, 4, 30, "2027-04-29T22:00:00.000Z"],
+  ])("midnight that %s skips is the first minute of the day, not an hour before it", (zone, year, month, day, want) => {
+    const start = zonedTimeToUtc(year, month, day, 0, 0, zone);
+    expect(new Date(start).toISOString()).toBe(want);
+    expect(zonedParts(start, zone)).toMatchObject({ day, hour: 1, minute: 0 });
+    expect(zonedParts(start - 60_000, zone)).toMatchObject({ hour: 23, minute: 59 });
+  });
+
+  it("a time the US clocks skip moves an hour later (2:30 AM on Mar 14 2027 is 3:30 AM)", () => {
+    expect(new Date(zonedTimeToUtc(2027, 3, 14, 2, 30, TZ)).toISOString()).toBe("2027-03-14T10:30:00.000Z");
+  });
 });
