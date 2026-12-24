@@ -6,15 +6,20 @@ Ready to paste. The same text goes in both versions, [alerts on](DEVPOST-ALERTS-
 
 **Only paste it if this change is live.** Until then the site still shows a late guest a new number.
 
-**Permission:** the professor has been asked about quoting and has not said yes. So: the role only. No name, no university, no quote marks, and nothing that sounds like the reply.
+**Permission:** he agreed to be quoted on Dec 24, 2026. Keep both sentences together, word for word, with this credit. It is praise for the idea and advice, not a check of the app, so never say he tested or approved it.
 
 ---
 
 ### What an expert told me, and what I changed
 
-I wrote to a professor who studies how people feel about waiting in line. The advice was to worry most about the times LineLess gets something wrong, because that is what decides if people keep trusting it.
+I wrote to Dick Larson, a professor at MIT who studies waiting in line, and he answered:
 
-So I checked how often my wait times are wrong. On ten pretend nights with simulated guests, 954 were told a range like "15–20 min". Only 9% were called inside it. Most were called sooner, but 26% waited longer than the range said, usually by about 9 minutes and once by 59. When a table was already free, the page was right 99% of the time.
+> "I like your idea and wish you good luck with implementing it. Key to success is not making any mistakes in system operation."
+> Dick Larson, MIT
+
+He hasn't tested LineLess. But his advice made me look at the mistake a guest would notice first, which is a wait that turns out wrong.
+
+On ten pretend nights with simulated guests, 954 were told a range like "15–20 min". Only 9% were called inside it. Most were called sooner, but 26% waited longer than the range said, usually by about 9 minutes and once by 59. When a table was already free, the page was right 99% of the time.
 
 Before this, a guest who had waited too long just saw a new number, and nothing said the first one was wrong. I tested that new number too, and it held for only 12% of late guests on five new pretend nights. So now the page says the wait is longer than we said, that we can't tell how much longer, and that they still have their place. The host sees who is over and by how many minutes.
 
