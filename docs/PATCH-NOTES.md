@@ -14,7 +14,7 @@ in between.
 | "Table ready" | A chime, only while the page is open | An alert that arrives with the page closed (tested on a Mac, not on a phone yet) |
 | Trying it out | Type a name first | One tap to join, one more to be called |
 | Staff PINs | One set, for the demo | Three per restaurant, stored scrambled, with a limit on wrong tries |
-| Automated tests | 200 | 552 (431 when the video was made), plus browser tests at phone and laptop size |
+| Automated tests | 200 | 559 (431 when the video was made), plus browser tests at phone and laptop size |
 
 The old demo still works, with the same PINs. Six pictures of old beside new are on the site at [/then-and-now](https://getlineless.vercel.app/then-and-now).
 
@@ -198,13 +198,13 @@ Dec 24. I asked for fewer effects.
 Dec 24. I went through it again like someone who wants it to fail, mostly on bad Wi-Fi. Each fix started with a test that failed. The full list is in [STRICT-REVIEW.md](STRICT-REVIEW.md).
 
 - **Tap Join twice, get one place.** Before: if the first answer got lost on bad Wi-Fi, tapping again put you in line twice. After: the page asks about the same try, so you keep one place,
-  even after a reload or a changed party size. The host's "Add walk-in" does the same. [`c51bfcb`](https://github.com/Vedu-2011/ihs-hackathon/commit/c51bfcb) [`1b37172`](https://github.com/Vedu-2011/ihs-hackathon/commit/1b37172)
-- **Your spot is still yours.** Before: if your saved spot couldn't load, the page let you join a second time. After: it checks first, and shows your spot when the network is back. [`1b37172`](https://github.com/Vedu-2011/ihs-hackathon/commit/1b37172)
+  even after a reload or a changed party size. The host's "Add walk-in" does the same, also after Cancel. A different name is always a new party. [`c51bfcb`](https://github.com/Vedu-2011/ihs-hackathon/commit/c51bfcb) [`1b37172`](https://github.com/Vedu-2011/ihs-hackathon/commit/1b37172) [`e22cb02`](https://github.com/Vedu-2011/ihs-hackathon/commit/e22cb02) [`a104b00`](https://github.com/Vedu-2011/ihs-hackathon/commit/a104b00)
+- **Your spot is still yours.** Before: if your saved spot couldn't load, the page let you join a second time. After: it checks first, and shows your spot when the network is back. Two tabs on one phone share one place. [`1b37172`](https://github.com/Vedu-2011/ihs-hackathon/commit/1b37172) [`e22cb02`](https://github.com/Vedu-2011/ihs-hackathon/commit/e22cb02)
 - **A seat that saved halfway.** Before: if the database failed in the middle, the table stayed taken by a guest who wasn't there. After: it is free again within 30 seconds, and a
   Seated tap that did work no longer shows an error. [`c51bfcb`](https://github.com/Vedu-2011/ihs-hackathon/commit/c51bfcb)
 - **Staff see less.** Before: the staff screen's data held the private link of a called guest, which could take them out of line. After: it holds only the name and party size. [`c51bfcb`](https://github.com/Vedu-2011/ihs-hackathon/commit/c51bfcb)
 - **At the host stand.** Before: a slow answer could put an old line back on screen, a dropped connection wiped the PIN you had typed, and one slip on Remove lost a guest's place.
-  After: old answers are ignored, the PIN stays, and Remove asks first. [`1b37172`](https://github.com/Vedu-2011/ihs-hackathon/commit/1b37172)
+  After: old answers are ignored, the PIN stays, and Remove asks first. The top of the "Add walk-in" box was cut off on a very small phone; now it fits. [`1b37172`](https://github.com/Vedu-2011/ihs-hackathon/commit/1b37172) [`e22cb02`](https://github.com/Vedu-2011/ihs-hackathon/commit/e22cb02)
 
 ## Still missing
 

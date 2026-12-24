@@ -15,7 +15,7 @@ the planner's copy, read live on Dec 22, 2026 at 8:30 PM PT. **Read the live pag
 ## Progress, 35
 
 **Evidence.** Started from commit 6d1dd4b, Nov 4. No commits on any branch until Dec 22. Three things the old plan ruled out
-now exist: sign-up, many restaurants, a table map. Spanish and closed-page alerts are new too. 200 tests became 552 (431 when the video was made).
+now exist: sign-up, many restaurants, a table map. Spanish and closed-page alerts are new too. 200 tests became 559 (431 when the video was made).
 
 v2 is on the live link since Dec 23, so a judge can try it.
 

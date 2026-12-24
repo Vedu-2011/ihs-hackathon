@@ -16,7 +16,7 @@ Fixes 2 to 6 are in on `v2-app` since Dec 23, evening. Fix 1 is left out on purp
 | 5. Anyone can wipe the demo | Reset demo keeps people who joined in the last 10 minutes | In | `5d299ca` |
 | 8. Names in the log | Kept out | In | `2fd11f0` |
 | 10. Shown inside other sites | Page headers | In | `c7e299a` |
-| 6. In line twice after a lost answer | The same try gives the same party | In | `c51bfcb`, `1b37172` |
+| 6. In line twice after a lost answer | The same try gives the same party | In | `c51bfcb`, `1b37172`, `e22cb02`, `a104b00` |
 | 11, first three. Staff and guest ids, two tables, a lost Seat answer | See [STRICT-REVIEW.md](STRICT-REVIEW.md) | In | `c51bfcb` |
 | 7, 9 and the rest of 11 | | Still open | – |
 

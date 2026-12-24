@@ -290,6 +290,7 @@ async function owner(place: Place, now: number) {
   }
 }
 
+const askingAgain = new Set<Guest>();
 // With nothing in flight, compare the app with who is really in the room.
 async function check(place: Place, when: string, afterRestart: boolean) {
   const view = await look(place, 0);
@@ -307,7 +308,8 @@ async function check(place: Place, when: string, afterRestart: boolean) {
     if (!guest.restart) problems.push(`${when} ${party.name} is in line without having been told`);
     if (!guest.id && !unheard.has(guest)) {
       unheard.add(guest);
-      seen.savedAskingAgain++;
+      if (!askingAgain.has(guest)) seen.savedAskingAgain++; // each guest once, not once per look
+      askingAgain.add(guest);
       continue;
     }
     // They already have a place, so this one is an extra spot. The host removes it.
