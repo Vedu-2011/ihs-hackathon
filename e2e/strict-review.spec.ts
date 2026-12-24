@@ -346,6 +346,7 @@ for (const width of [320, 375]) {
     });
     await hostScreen(page, spot);
     await expect(page.getByText("$1,234.50")).toBeVisible();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/busy-night-${width}.png` });
     expect(await tooWide(page)).toEqual([]);
   });
 }

@@ -380,7 +380,7 @@ function Dashboard({
               )}
             </div>
           </div>
-          <dl className="grid grid-cols-4 gap-3 sm:gap-6">
+          <dl className="flex flex-wrap justify-between gap-x-4 gap-y-3 sm:grid sm:grid-cols-4 sm:gap-6">
           <Stat label="Waiting" value={stats ? String(stats.waitingNow) : "–"} />
           <Stat
             label="Avg wait"
@@ -575,7 +575,7 @@ function Stat({
   return (
     <div className="min-w-0">
       <dt className="text-xs text-sky sm:text-sm 2xl:text-base">{label}</dt>
-      <dd className={cn("font-display text-xl font-extrabold text-surface tabular-nums sm:text-3xl 2xl:text-4xl", alert && "text-coral")}>
+      <dd className={cn("font-display text-xl font-extrabold whitespace-nowrap text-surface tabular-nums sm:text-3xl 2xl:text-4xl", alert && "text-coral")}>
         {value}
       </dd>
       {detail && <dd className="text-xs font-semibold text-coral-tint sm:text-sm 2xl:text-base">{detail}</dd>}
