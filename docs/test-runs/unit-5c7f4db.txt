@@ -1,0 +1,14 @@
+commit 5c7f4db2db9c43c2ab549c11daf704c152ff49bf
+committed Thu Dec 24 13:01:49 2026 -0800
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 ~/Hackathons/_worktrees/lineless--wrong-wait
+
+
+ Test Files  31 passed (31)
+      Tests  568 passed (568)
+   Start at  12:59:48
+   Duration  115.16s (transform 3.82s, setup 0ms, import 5.27s, tests 209.56s, environment 4ms)
+
