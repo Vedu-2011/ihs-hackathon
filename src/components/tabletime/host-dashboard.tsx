@@ -398,7 +398,7 @@ function Dashboard({
         )}
 
         <div className="grid gap-6 lg:grid-cols-[1fr_300px] lg:items-start 2xl:grid-cols-[1fr_340px]">
-          <section aria-label="Parties in line" className="flex flex-col gap-3">
+          <section aria-label="Parties in line" className="flex min-w-0 flex-col gap-3">
             {data === null && !loadError && <ListSkeleton />}
             {data?.parties.length === 0 && (
               <div className="py-4">

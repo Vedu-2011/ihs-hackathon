@@ -74,7 +74,7 @@ function SuggestionBanner({
       )}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="font-display text-lg font-bold text-navy 2xl:text-2xl">
+        <p className="min-w-0 font-display text-lg font-bold text-navy 2xl:text-2xl">
           Table {table.number} ({table.seats} seats) is ready{" "}
           {party ? (
             <>
@@ -102,11 +102,19 @@ function SuggestionBanner({
             // a new button (so nothing happens) instead of notifying a different party.
             <Button
               key={party.id}
-              className="h-11 px-5 text-base 2xl:h-12"
+              className="h-auto min-h-11 max-w-full px-5 py-2 text-base whitespace-normal 2xl:min-h-12"
               disabled={busyPartyIds.has(party.id)}
               onClick={() => onNotifyFor(party, table)}
             >
-              {busyPartyIds.has(party.id) ? "Notifying…" : `Notify ${party.name} for Table ${table.number}`}
+              {busyPartyIds.has(party.id) ? (
+                "Notifying…"
+              ) : (
+                // Very long names wrap on a phone and are cut short on wider screens (full name beside it).
+                <span className="min-w-0">
+                  Notify <span className="align-bottom sm:inline-block sm:max-w-64 sm:truncate">{party.name}</span> for Table{" "}
+                  {table.number}
+                </span>
+              )}
             </Button>
           )}
         </div>
