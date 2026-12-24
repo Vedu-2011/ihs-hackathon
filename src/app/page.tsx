@@ -129,7 +129,7 @@ export default function Home() {
             </Link>
           </p>
         </div>
-        <div className="relative mt-10 h-[34.875rem] overflow-hidden rounded-3xl bg-[linear-gradient(200deg,#7fcabb,#cfeae3_75%)] text-navy sm:h-[40rem] lg:mt-14 lg:h-[44rem] lg:rounded-[2.25rem]">
+        <div className="relative mt-10 h-[35.75rem] overflow-hidden rounded-3xl bg-[linear-gradient(200deg,#7fcabb,#cfeae3_75%)] text-navy sm:h-[40rem] lg:mt-14 lg:h-[44rem] lg:rounded-[2.25rem]">
           <div className="absolute inset-x-5 top-6 flex justify-between lg:inset-x-12 lg:top-1/2 lg:-translate-y-1/2">
             <p>
               <b className={cn(h3, "block font-display")}>November</b> English only
