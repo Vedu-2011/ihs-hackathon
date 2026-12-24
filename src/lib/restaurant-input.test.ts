@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildMenu, buildTables, checkRestaurantInput, resizeTables, slugWords, tableCounts } from "./restaurant-input";
+import { formError } from "./i18n/start-text";
+import { buildMenu, buildTables, checkName, checkRestaurantInput, checkSpend, resizeTables, slugWords, tableCounts, typedSpend } from "./restaurant-input";
 
 const good = {
   name: "  Copper   Kettle  ",
@@ -28,6 +29,8 @@ describe("checkRestaurantInput", () => {
     [{ name: "" }, /restaurant's name/],
     [{ name: "x".repeat(61) }, /under 60/],
     [{ avgCheckPerPerson: 0 }, /between \$1 and \$500/],
+    [{ avgCheckPerPerson: -30 }, /between \$1 and \$500/],
+    [{ avgCheckPerPerson: 5_000_000_000 }, /between \$1 and \$500/],
     [{ timeZone: "Mars/Olympus" }, /time zone/],
     [{ tables: [] }, /at least one table/],
     [{ tables: [{ seats: 3, count: 1 }] }, /2, 4, 6 or 8/],
@@ -44,6 +47,30 @@ describe("checkRestaurantInput", () => {
   it("treats a missing menu as no menu", () => {
     const result = checkRestaurantInput({ ...good, menu: undefined });
     expect(result.ok && result.value.menu).toEqual([]);
+  });
+});
+
+describe("what an owner types for spend per guest", () => {
+  it.each([["-30"], ["\u221230"], ["$-5,000,000,000"], ["9999"], ["5e9"], ["abc"], [""], ["-"]])("turns away %j", (typed) => {
+    expect(checkSpend(typedSpend(typed)).ok).toBe(false);
+  });
+
+  it.each([["30", 30], ["$42.50", 42.5], [" 1 ", 1], ["500", 500]])("takes %j", (typed, value) => {
+    expect(checkSpend(typedSpend(typed))).toEqual({ ok: true, value });
+  });
+});
+
+describe("why it was turned down, in the owner's language", () => {
+  it.each([checkName(""), checkName("x".repeat(200)), checkSpend(-30)])("has Spanish for %j", (checked) => {
+    if (checked.ok) throw new Error("should have been turned away");
+    expect(formError(checked.error, "en")).toEqual({ text: checked.error, lang: "en" });
+    const spanish = formError(checked.error, "es");
+    expect(spanish.lang).toBe("es");
+    expect(spanish.text).not.toBe(checked.error);
+  });
+
+  it("keeps a message with no Spanish in English, and says so", () => {
+    expect(formError("Please add at least one table.", "es")).toEqual({ text: "Please add at least one table.", lang: "en" });
   });
 });
 

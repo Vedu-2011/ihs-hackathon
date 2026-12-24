@@ -49,3 +49,12 @@ test("sample line: open the host stand, clear a table, call yourself, and the gu
   await host.getByRole("button", { name: /ready and hold it/i }).click();
   await expect(page.getByText(/table is ready/i).first()).toBeVisible({ timeout: 8_000 });
 });
+
+test("the demo's host stand says it is a sample and never shows a forgotten line", async ({ page }) => {
+  await page.goto("/host/demo");
+  await enterPin(page, "713206");
+  await expect(page.getByText("Sample line at a made-up restaurant.")).toBeVisible({ timeout: 10_000 });
+  const waits = page.getByLabel("Parties in line").getByText(/waited (\d+ min|just now|less)/);
+  await expect(waits.first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByLabel("Parties in line").getByText(/waited \d+ hr/)).toHaveCount(0);
+});

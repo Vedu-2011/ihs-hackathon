@@ -4,13 +4,14 @@ import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { postJson } from "@/lib/client-api";
-import { checkMenu, checkName, checkSpend, checkTables } from "@/lib/restaurant-input";
+import { checkMenu, checkName, checkSpend, checkTables, typedSpend } from "@/lib/restaurant-input";
 import type { Role } from "@/lib/roles";
+import { formError, ownerLanguage, type FormError } from "@/lib/i18n/start-text";
 import { cn } from "@/lib/utils";
 import { MenuEditor, inputClass, rowsToMenu, type MenuRow } from "./menu-editor";
 import { StartDone } from "./start-done";
 import { TableCountEditor, recordToCounts } from "./table-count-editor";
-import { browserZone, zoneOptions } from "./time-zones";
+import { useBrowserZone, zoneOptions } from "./time-zones";
 
 export type Opened = { slug: string; name: string; pins: Record<Role, string> };
 
@@ -20,10 +21,13 @@ export function StartWizard() {
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [spend, setSpend] = useState("30");
-  const [zone, setZone] = useState(browserZone);
+  const here = useBrowserZone();
+  const [pickedZone, setZone] = useState<string | null>(null);
+  const zone = pickedZone ?? here;
   const [tables, setTables] = useState<Record<number, number>>({ 2: 4, 4: 4, 6: 2, 8: 0 });
   const [menu, setMenu] = useState<MenuRow[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setFormError] = useState<FormError | null>(null);
+  const setError = (text: string | null) => setFormError(text === null ? null : formError(text, ownerLanguage()));
   const [saving, setSaving] = useState(false);
   const [opened, setOpened] = useState<Opened | null>(null);
 
@@ -95,7 +99,6 @@ export function StartWizard() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Copper Kettle Diner"
-              maxLength={60}
               autoComplete="organization"
               className={cn(inputClass, "h-13 rounded-lg bg-foam px-4")}
             />
@@ -108,7 +111,7 @@ export function StartWizard() {
                 <input
                   inputMode="decimal"
                   value={spend}
-                  onChange={(e) => setSpend(e.target.value.replace(/[^\d.]/g, ""))}
+                  onChange={(e) => setSpend(typedSpend(e.target.value))}
                   className={cn(inputClass, "h-13 w-full rounded-lg bg-foam pl-8")}
                 />
               </span>
@@ -149,8 +152,8 @@ export function StartWizard() {
       )}
 
       {error && (
-        <p role="alert" className="rounded-lg bg-alert-tint px-4 py-3 text-sm font-medium text-alert">
-          {error}
+        <p role="alert" lang={error.lang} className="rounded-lg bg-alert-tint px-4 py-3 text-sm font-medium text-alert">
+          {error.text}
         </p>
       )}
 

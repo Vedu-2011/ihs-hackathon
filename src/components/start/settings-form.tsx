@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { LoadingBlocks } from "@/components/tabletime/guest-screen";
 import { pinHeaders } from "@/components/tabletime/host-gate";
 import { apiRequest, type ApiResult } from "@/lib/client-api";
-import { checkMenu, checkName, checkSpend, checkTables, type MenuDraft, type TableCount } from "@/lib/restaurant-input";
+import { checkMenu, checkName, checkSpend, checkTables, typedSpend, type MenuDraft, type TableCount } from "@/lib/restaurant-input";
+import { formError, ownerLanguage, type FormError } from "@/lib/i18n/start-text";
 import { cn } from "@/lib/utils";
 import { MenuEditor, inputClass, newMenuRow, rowsToMenu, type MenuRow } from "./menu-editor";
 import { TableCountEditor, countsToRecord, recordToCounts } from "./table-count-editor";
@@ -46,7 +47,8 @@ export function SettingsForm({
   const [settings, setSettings] = useState<Settings | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setFormError] = useState<FormError | null>(null);
+  const setError = (text: string | null) => setFormError(text === null ? null : formError(text, ownerLanguage()));
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -143,7 +145,6 @@ export function SettingsForm({
             <input
               value={form.name}
               onChange={(e) => change({ name: e.target.value })}
-              maxLength={60}
               className={cn(inputClass, "h-13 rounded-lg bg-foam px-4")}
             />
           </label>
@@ -155,7 +156,7 @@ export function SettingsForm({
                 <input
                   inputMode="decimal"
                   value={form.spend}
-                  onChange={(e) => change({ spend: e.target.value.replace(/[^\d.]/g, "") })}
+                  onChange={(e) => change({ spend: typedSpend(e.target.value) })}
                   className={cn(inputClass, "h-13 w-full rounded-lg bg-foam pl-8")}
                 />
               </span>
@@ -191,7 +192,7 @@ export function SettingsForm({
       </fieldset>
 
       {error && (
-        <p role="alert" className="rounded-lg bg-alert-tint px-4 py-3 text-sm font-medium text-alert">{error}</p>
+        <p role="alert" lang={error.lang} className="rounded-lg bg-alert-tint px-4 py-3 text-sm font-medium text-alert">{error.text}</p>
       )}
       {saved && (
         <p role="status" className="rounded-lg bg-sea-tint px-4 py-3 text-sm font-medium text-navy">Saved.</p>
