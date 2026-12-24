@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
-import { DEMO_PINS, enterPin, joinLine, openNewRestaurant } from "./helpers";
+import { DEMO_PINS, enterPin, joinLine, openNewRestaurant, startDemoOver } from "./helpers";
 
 const center = async (target: Locator) => {
   const box = (await target.boundingBox())!;
@@ -167,8 +167,7 @@ test("demo: a finger drag from the list to the table that was just cleaned", asy
   const host = await context.newPage();
   await host.goto("/host/demo");
   await enterPin(host, DEMO_PINS.owner);
-  await host.getByRole("button", { name: "Reset demo" }).click();
-  await host.getByRole("button", { name: "Yes, reset" }).click();
+  await startDemoOver(host);
   await expect(liveTable(host, 6)).toContainText("Cleaning");
 
   await joinFromOwnPhone(browser, "demo", "Priya", 3);

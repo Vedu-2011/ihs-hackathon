@@ -40,7 +40,7 @@ const MADE_UP_TOO_LATE_MS = 35 * MINUTE;
 export const DEMO_GUEST_MAX_AGE_MS = 90 * MINUTE;
 // An empty line fills up again once nobody has touched the demo for this long.
 const IDLE_MS = 5 * MINUTE;
-// After "Reset demo" the line stays empty this long, so a presenter starts from nothing.
+// After "Reset demo" no made-up guests come in for this long, so a presenter starts from nothing.
 const QUIET_MS = 30 * MINUTE;
 // Made-up guests who are done are deleted after this long, so the demo doesn't pile up records.
 const FORGET_MS = 2 * 60 * MINUTE;
@@ -71,7 +71,7 @@ export async function addSampleGuests(restaurant: Restaurant, guests: SampleGues
     const states = await getTableStates(restaurant);
     const quote = quoteFor(waitInfo(parties, restaurant.tables, states, now), guest.size);
     const joinedAt = now - guest.minutesAgo * 60_000;
-    const party = await createParty(restaurant.slug, guest.name, guest.size, quote.mid, joinedAt, false, sample);
+    const party = await createParty(restaurant.slug, guest.name, guest.size, quote.mid, joinedAt, false, sample, true);
     if (guest.preorder) {
       // Same checks as a guest's own order, so sample data can never hold an invalid order.
       const check = validatePreorder(guest.preorder, restaurant.menu);
@@ -158,7 +158,7 @@ async function clearStale(restaurant: Restaurant, parties: Party[], now: number)
 const seedLock = async (slug: string) => (await increment(storeKey("sampleseed", slug), SEED_LOCK_SECONDS)) === 1;
 const quietKey = (slug: string) => storeKey("samplequiet", slug);
 
-// "Reset demo" was pressed: leave the line empty for a while, counted from the latest press.
+// "Reset demo" was pressed: add no made-up guests for a while, counted from the latest press.
 export async function keepLineEmpty(slug: string): Promise<void> {
   const saved = await readJson<number>(quietKey(slug));
   await replaceJson(quietKey(slug), saved, Date.now() + QUIET_MS);
@@ -225,7 +225,7 @@ async function runJobs(restaurant: Restaurant, parties: Party[]): Promise<void> 
   }
   const { name, size, waited } = JUST_SEATED;
   if ((jobs.fill || jobs.nobodySeated) && (await tableToTurnOver(restaurant, size))) {
-    const guest = await createParty(slug, name, size, waited, now - waited * MINUTE, false, true);
+    const guest = await createParty(slug, name, size, waited, now - waited * MINUTE, false, true, true);
     if (!(await seatMadeUp(restaurant, guest))) await deleteParties(slug, [guest.id]);
   }
   await keepSampleTables(restaurant);

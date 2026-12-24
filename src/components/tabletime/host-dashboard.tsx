@@ -461,7 +461,7 @@ function Dashboard({
       <ConfirmDialog
         open={confirmReset}
         title="Reset the demo?"
-        message="This deletes every party for this restaurant, including tonight's stats. It can't be undone."
+        message="This clears the line, the tables and tonight's stats. Anyone who joined in the last 10 minutes keeps their spot. It can't be undone."
         confirmLabel="Yes, reset"
         busy={resetting}
         onConfirm={resetDemo}

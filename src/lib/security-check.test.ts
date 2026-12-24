@@ -158,12 +158,12 @@ describe("PINs", () => {
 });
 
 describe("the public demo", () => {
-  it("TODAY: any visitor can wipe the demo line while a judge is on it", async () => {
+  it("Reset demo by any visitor leaves a judge who just joined in line", async () => {
     const judge = await r.join("demo", "Judge", 2);
     expect((await r.call("GET party", "demo", { id: judge.id })).status).toBe(200);
     // This PIN is printed on the sign-in screen.
     expect((await r.call("POST reset", "demo", { pin: "359148" })).status).toBe(200);
-    expect((await r.call("GET party", "demo", { id: judge.id })).status).toBe(404); // FLIP
+    expect((await r.call("GET party", "demo", { id: judge.id })).status).toBe(200);
   });
 
   it("TODAY: names typed into the demo can be read by anyone with the printed PIN", async () => {

@@ -3,10 +3,11 @@ import { POST } from "@/app/api/r/[slug]/sample-join/route";
 import { POST as openRestaurant } from "@/app/api/restaurants/route";
 import { GET as hostStand } from "@/app/api/r/[slug]/queue/route";
 import { POST as resetDemo } from "@/app/api/r/[slug]/reset/route";
+import { POST as addSampleGuests } from "@/app/api/r/[slug]/sample-guests/route";
 import { GET as phoneStatus } from "@/app/api/r/[slug]/parties/[id]/route";
 import { DEMO_GUEST_MAX_AGE_MS, MAX_SAMPLE_JOINS, refreshSampleLine, SAMPLE_MAX_AGE_MS } from "./sample-line";
 import { getRestaurant } from "./restaurant-store";
-import { createParty, getParty, getTableStates, listParties, resetRestaurant, resetTables, updatePartyStatus, updateTable } from "./store";
+import { createParty, getParty, getTableStates, listParties, resetRestaurant, resetTables, savePushTarget, takePushTarget, updatePartyStatus, updateTable } from "./store";
 import { tonightStats } from "./line";
 import { tableViews } from "./tables";
 import type { Party } from "./party";
@@ -224,6 +225,12 @@ describe("the sample line keeps itself fresh", () => {
       { params: Promise.resolve({ slug: "demo" }) },
     );
 
+  const sampleGuests = () =>
+    addSampleGuests(
+      new Request("http://localhost/api/r/demo/sample-guests", { method: "POST", headers: { "x-host-pin": "359148", "x-forwarded-for": visitor() } }),
+      { params: Promise.resolve({ slug: "demo" }) },
+    );
+
   it("stays empty for 30 minutes after the latest Reset demo, so a presenter starts from nothing", async () => {
     expect((await reset()).status).toBe(200);
     wait(28);
@@ -233,6 +240,55 @@ describe("the sample line keeps itself fresh", () => {
     expect((await open()).parties).toEqual([]);
     wait(3);
     expect((await open()).parties).toHaveLength(3);
+  });
+
+  it("Reset demo keeps anyone who joined in the last 10 minutes, with their table and their alert, and clears everyone else", async () => {
+    const demo = (await getRestaurant("demo"))!;
+    const early = await createParty("demo", "Early", 2, 5);
+    const earlyTap = (await join()).body.party;
+    const target = { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh: "k", auth: "a" }, language: "en" } as const;
+    expect(await savePushTarget("demo", early.id, target)).toBe("saved");
+    wait(10.1);
+    const waiting = await createParty("demo", "Waiting", 2, 5);
+    const called = await createParty("demo", "Called", 2, 5);
+    const seated = await createParty("demo", "Sat Down", 2, 5);
+    const gone = await createParty("demo", "Gone", 2, 5);
+    const tapped = (await join()).body.party;
+    for (const p of [waiting, called]) expect(await savePushTarget("demo", p.id, target)).toBe("saved");
+    for (const id of ["T1", "T2", "T3", "T4"]) {
+      await updateTable(demo, id, { kind: "guests-left" });
+      expect((await updateTable(demo, id, { kind: "clean" })).ok).toBe(true);
+    }
+    const none = new Set<string>();
+    const claim = (kind: "hold" | "seat", p: Party, id: string) =>
+      updateTable(demo, id, { kind, partyId: p.id, notifiedHere: none, waiting: new Set([p.id]) });
+    expect((await claim("hold", called, "T1")).ok).toBe(true);
+    await updatePartyStatus("demo", called.id, { status: "notified", tableId: "T1" });
+    expect((await claim("seat", seated, "T2")).ok).toBe(true);
+    await updatePartyStatus("demo", seated.id, { status: "seated", tableId: "T2" });
+    expect((await claim("hold", gone, "T3")).ok).toBe(true);
+    await updatePartyStatus("demo", gone.id, { status: "left", leftReason: "self" });
+
+    expect((await reset()).status).toBe(200);
+    for (const p of [early, earlyTap]) expect(await getParty("demo", p.id)).toBeNull();
+    expect((await open()).parties.map((p) => p.id).sort()).toEqual([waiting.id, called.id, tapped.id].sort());
+    expect(await getParty("demo", seated.id)).toMatchObject({ status: "seated", tableId: "T2" });
+    const floor = await getTableStates(demo);
+    expect(floor.T1).toMatchObject({ status: "available", heldFor: called.id });
+    expect(floor.T2).toMatchObject({ status: "occupied", partyId: seated.id });
+    // Nobody who stayed has these, so they are back to the starting floor.
+    for (const id of ["T3", "T4"]) expect(floor[id]).toMatchObject({ status: "occupied", partyId: null, heldFor: null });
+    expect(await takePushTarget(waiting.id)).toMatchObject(target);
+    expect(await takePushTarget(early.id)).toBeNull();
+  });
+
+  it("Reset demo clears made-up guests at once, but not a person who has the same name", async () => {
+    await open(); // the sample line fills itself
+    expect((await sampleGuests()).status).toBe(201);
+    const sandy = await createParty("demo", "Sandy", 2, 5);
+    expect((await listParties("demo")).length).toBeGreaterThan(7);
+    expect((await reset()).status).toBe(200);
+    expect((await listParties("demo")).map((p) => p.id)).toEqual([sandy.id]);
   });
 
   it("doesn't undo a table someone just cleared", async () => {

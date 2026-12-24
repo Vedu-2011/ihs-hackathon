@@ -4,10 +4,14 @@ import { ACCESS } from "@/lib/roles";
 import { DEMO_ONLY, DEMO_SLUG } from "@/lib/restaurants";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { keepLineEmpty } from "@/lib/sample-line";
-import { resetRestaurant, resetTables } from "@/lib/store";
+import { listParties, resetRestaurant, resetTables } from "@/lib/store";
 
-// Host "Reset demo" (owner PIN only): deletes every party for this restaurant and puts the
-// tables back to the realistic starting floor, in their default places.
+// The demo's owner PIN is public, so anyone can press this while somebody else is trying the demo.
+// People who joined this recently keep their spot and their table.
+const KEEP_JOINED_MS = 10 * 60_000;
+
+// Host "Reset demo" (owner PIN only): deletes everyone else and puts the other tables back to
+// the realistic starting floor, in their default places.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/reset">) {
   return safely(async () => {
     const { slug } = await ctx.params;
@@ -19,9 +23,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/re
     if (slug !== DEMO_SLUG) return jsonError(DEMO_ONLY, 403);
 
     await keepLineEmpty(slug);
-    const deleted = await resetRestaurant(slug);
+    const deleted = await resetRestaurant(slug, Date.now() - KEEP_JOINED_MS);
     await resetLayout(slug);
-    if (!(await resetTables(restaurant))) {
+    if (!(await resetTables(restaurant, await listParties(slug)))) {
       return jsonError("The line was cleared, but the tables were busy. Please press Reset demo again.", 409);
     }
     return json({ deleted });

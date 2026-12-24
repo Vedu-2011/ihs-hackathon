@@ -7,6 +7,19 @@ export async function enterPin(page: Page, pin: string) {
   await page.getByRole("button", { name: "Unlock" }).click();
 }
 
+// An empty demo with its starting floor. "Reset demo" keeps anyone who joined in the last 10 minutes, so guests
+// from the tests before this one are taken out of line first. `host`: signed in on /host/demo as the owner.
+export async function startDemoOver(host: Page) {
+  const headers = { "x-host-pin": DEMO_PINS.owner };
+  const { parties } = (await (await host.request.get("/api/r/demo/queue", { headers })).json()) as { parties: { id: string }[] };
+  for (const { id } of parties) {
+    expect((await host.request.post(`/api/r/demo/parties/${id}/remove`, { headers })).ok()).toBe(true);
+  }
+  await host.getByRole("button", { name: "Reset demo" }).click();
+  await host.getByRole("button", { name: "Yes, reset" }).click();
+  await expect(host.getByRole("button", { name: "Yes, reset" })).toBeHidden();
+}
+
 // Guest joins a line from their own phone and lands on the status page.
 export async function joinLine(page: Page, slug: string, name: string, size: number) {
   await page.goto(`/r/${slug}/join`);

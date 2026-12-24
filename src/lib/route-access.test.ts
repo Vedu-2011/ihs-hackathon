@@ -179,7 +179,7 @@ describe("walk-ins", () => {
 
   it("joins at the back of the line, after parties already waiting, with joinedAt = now", async () => {
     const { lineWithEstimates } = await import("./wait");
-    await call("reset", "owner", "/reset", {}, {});
+    await store.resetRestaurant(SLUG);
     const phone = await (await call("join", "no PIN", "/parties", {}, { name: "Phone", size: 2 })).json();
     const before = Date.now();
     const walk = await (await call("walk-ins", "host", "/walk-ins", {}, { name: "Walker", size: 3 })).json();
@@ -200,7 +200,7 @@ describe("walk-ins", () => {
     const { computeInsights } = await import("./insights");
     const { getRestaurant } = await import("./restaurant-store");
     const restaurant = (await getRestaurant(SLUG))!;
-    await call("reset", "owner", "/reset", {}, {});
+    await store.resetRestaurant(SLUG);
     const walk = await (await call("walk-ins", "host", "/walk-ins", {}, { name: "Walker", size: 4 })).json();
     await store.updatePartyStatus(SLUG, walk.party.id, { status: "left", leftReason: "self" });
     const insights = computeInsights(await store.listParties(SLUG), {

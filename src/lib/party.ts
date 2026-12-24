@@ -38,6 +38,8 @@ export type Party = {
   walkIn?: boolean;
   // Made by the one-tap sample line on the home page (demo only), so it can be tidied away later.
   sample?: boolean;
+  // A made-up guest nobody typed in (demo only). Reset demo removes these at once.
+  madeUp?: boolean;
 };
 
 export const NAME_MAX_LENGTH = 30;

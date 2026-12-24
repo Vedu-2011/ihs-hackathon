@@ -260,6 +260,7 @@ function newId(): string {
 // joinedAtMs is only set by the stage "Add sample guests" helper; real guests join now.
 // walkIn: added by the host for a party standing at the stand (no phone).
 // sample: made by the home page's one-tap sample line.
+// madeUp: a guest no person added.
 export async function createParty(
   slug: string,
   name: string,
@@ -268,6 +269,7 @@ export async function createParty(
   joinedAtMs = Date.now(),
   walkIn = false,
   sample = false,
+  madeUp = false,
 ): Promise<Party> {
   const now = new Date(joinedAtMs);
   const party: Party = {
@@ -286,6 +288,7 @@ export async function createParty(
     preorderUpdatedAt: null,
     ...(walkIn ? { walkIn: true } : {}),
     ...(sample ? { sample: true } : {}),
+    ...(madeUp ? { madeUp: true } : {}),
   };
   const store = getBackend();
   await store.saveParty(party);
@@ -351,11 +354,15 @@ export async function positionOf(party: Party): Promise<number | null> {
   return index === -1 ? null : index + 1;
 }
 
-// Deletes every party for this restaurant (host "Reset demo"). Only the parties read
-// here are removed, so a guest who joins during the reset keeps their spot.
-export async function resetRestaurant(slug: string): Promise<number> {
+// Deletes this restaurant's parties (host "Reset demo"), except people who joined at or after
+// `keepSinceMs`. Only the parties read here are removed, so a guest who joins during the reset
+// keeps their spot.
+export async function resetRestaurant(slug: string, keepSinceMs = Infinity): Promise<number> {
   const store = getBackend();
-  const ids = await store.queueIds(slug);
+  const all = await store.queueIds(slug);
+  const recent = Number.isFinite(keepSinceMs) ? await store.getParties(await store.queueIds(slug, keepSinceMs)) : [];
+  const kept = new Set(recent.flatMap((p) => (p && !p.madeUp ? [p.id] : [])));
+  const ids = all.filter((id) => !kept.has(id));
   await store.deleteParties(slug, ids);
   await dropPushTargets(ids);
   return ids.length;
@@ -574,12 +581,19 @@ export async function pruneTables(restaurant: Restaurant): Promise<void> {
 }
 
 // "Reset demo": back to the realistic starting floor. false = the floor kept changing
-// under us (staff tapping during the reset) and wasn't reset.
-export async function resetTables(restaurant: Restaurant): Promise<boolean> {
+// under us (staff tapping during the reset) and wasn't reset. `staying`: parties the reset kept.
+// The table they sit at, or were told, stays theirs.
+export async function resetTables(restaurant: Restaurant, staying: Party[] = []): Promise<boolean> {
+  const ids = new Set(staying.filter((p) => p.status !== "left").map((p) => p.id));
+  const isTheirs = (t: TableStates[string] | undefined) =>
+    (t?.status === "occupied" && ids.has(t.partyId ?? "")) || (t?.status === "available" && ids.has(t.heldFor ?? ""));
   const store = getBackend();
   for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
     const current = await store.getTables(restaurant.slug);
-    if (await store.replaceTables(restaurant.slug, current, initialTableStates(restaurant, Date.now()))) return true;
+    const next = Object.fromEntries(
+      Object.entries(initialTableStates(restaurant, Date.now())).map(([id, start]) => [id, isTheirs(current?.[id]) ? current![id] : start]),
+    );
+    if (await store.replaceTables(restaurant.slug, current, next)) return true;
   }
   return false;
 }
