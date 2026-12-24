@@ -236,13 +236,16 @@ describe("the database does the work but its answer is lost", () => {
     }
   });
 
-  it("a seat whose answer is lost is saved once, but the host sees an error", async () => {
+  it("a seat whose answer is lost is saved once, and the host is told it worked, also on a second tap", async () => {
     const spot = await r.open();
     const guest = await r.join(spot.slug, "Seated Once", 2);
     const lost = loseFirst((body) => body.includes('\\"status\\":\\"seated\\"'));
     const seat = await r.call("POST seat", spot.slug, { pin: spot.pins.host, id: guest.id, body: { tableId: "T1" } });
     expect(lost()).toBe(1);
-    measured("host sees after a lost seat answer", { status: seat.status, error: (await seat.json()).error });
+    expect(seat.status).toBe(200);
+    const again = (tableId: string) => r.call("POST seat", spot.slug, { pin: spot.pins.host, id: guest.id, body: { tableId } });
+    expect((await again("T1")).status).toBe(200);
+    expect((await again("T2")).status).toBe(409); // sitting at T1: a real clash is still an error
     const { parties, tables } = await hostView(spot);
     expect(parties).toHaveLength(0);
     expect(tables.filter((t) => t.partyId === guest.id).map((t) => t.id)).toEqual(["T1"]);
@@ -256,6 +259,26 @@ describe("the server dies between two saves", () => {
     let seen = 0;
     db.onRequest = (commands) => (match(text(commands)) && ++seen > saves ? "refuse" : seen > saves ? "refuse" : "ok");
   };
+
+  it("during a join, then the same phone taps again with the same try: one spot, and it is in line", async () => {
+    const spot = await r.open();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await hostView(spot);
+    const body = { name: "Half Joined Too", size: 2, tryId: "0123456789abcdef0123456789abcdef" };
+    dieAfter(1);
+    expect((await r.call("POST join", spot.slug, { body })).status).toBe(500);
+    db.onRequest = () => "ok";
+    const first = await r.call("POST join", spot.slug, { body });
+    expect(first.status).toBe(201);
+    const { party } = await first.json();
+    const twice = await Promise.all([1, 2].map(async () => (await (await r.call("POST join", spot.slug, { body: { ...body, size: 3 } })).json()).party));
+    expect(twice.map((p) => p.id)).toEqual([party.id, party.id]);
+    const { parties } = await hostView(spot);
+    expect(parties.map((p) => [p.id, p.size])).toEqual([[party.id, 3]]);
+    // The same try at another restaurant is another party.
+    const other = await r.open();
+    expect((await (await r.call("POST join", other.slug, { body })).json()).party.id).not.toBe(party.id);
+  });
 
   it("during a join: the guest gets no spot and isn't in line, and joining again works once", async () => {
     const spot = await r.open();
@@ -297,7 +320,7 @@ describe("the server dies between two saves", () => {
     expect((await hostView(spot)).parties).toHaveLength(0);
   });
 
-  it("TODAY: if the host picks another table after that, the first one stays taken by the same party", async () => {
+  it("if the host picks another table after that, the first one is free again", async () => {
     const spot = await r.open();
     vi.spyOn(console, "error").mockImplementation(() => {});
     const guest = await r.join(spot.slug, "Two Tables", 2);
@@ -306,6 +329,7 @@ describe("the server dies between two saves", () => {
     db.onRequest = () => "ok";
     expect((await r.call("POST seat", spot.slug, { pin: spot.pins.host, id: guest.id, body: { tableId: "T2" } })).status).toBe(200);
     const { tables } = await hostView(spot);
-    expect(tables.filter((t) => t.partyId === guest.id).map((t) => t.id)).toEqual(["T1", "T2"]); // FLIP: only T2
+    expect(tables.filter((t) => t.partyId === guest.id).map((t) => t.id)).toEqual(["T2"]);
+    expect(tables[0].status).toBe("available");
   });
 });

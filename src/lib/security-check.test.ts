@@ -206,14 +206,19 @@ describe("guest links", () => {
     expect([...statuses].sort()).toEqual([200, 404]); // FLIP: 429 should show up
   });
 
-  it("TODAY: a staff PIN can take a called party out of line, which only a host should do", async () => {
+  it("a staff PIN never gets a guest's private link id, so it can't take a called party out of line", async () => {
     const spot = await r.open();
     const guest = await r.join(spot.slug);
+    const waiting = await r.join(spot.slug, "Seated Sam");
     await r.call("POST notify", spot.slug, { pin: spot.pins.host, id: guest.id, body: { tableId: "T1" } });
-    expect((await r.call("GET queue", spot.slug, { pin: spot.pins.staff })).status).toBe(403);
-    const { tables } = (await (await r.call("GET tables", spot.slug, { pin: spot.pins.staff })).json()) as { tables: TableView[] };
-    const id = tables[0].reservedFor!.partyId; // the staff answer carries the guest's private link id
-    expect((await r.call("POST leave", spot.slug, { id })).status).toBe(200); // FLIP
-    expect((await hostView(spot)).parties).toHaveLength(0);
+    await r.call("POST seat", spot.slug, { pin: spot.pins.host, id: waiting.id, body: { tableId: "T2" } });
+    const seen = async (pin: string) => (await r.call("GET tables", spot.slug, { pin })).text();
+    const staff = await seen(spot.pins.staff);
+    expect(staff).toContain('"name":"Ana"'); // still says who the table is held for
+    expect(staff).not.toContain(guest.id);
+    expect(staff).not.toContain(waiting.id);
+    expect(await seen(spot.pins.host)).toContain(guest.id);
+    const cleared = await r.call("POST table", spot.slug, { pin: spot.pins.staff, tableId: "T2", body: { action: "guests-left" } });
+    expect(await cleared.text()).not.toContain(waiting.id);
   });
 });
