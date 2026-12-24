@@ -1,5 +1,5 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
-import { computeInsights } from "@/lib/insights";
+import { computeInsights, insightsWindowStart } from "@/lib/insights";
 import { ACCESS } from "@/lib/roles";
 import { DEMO_SLUG } from "@/lib/restaurants";
 import { getRestaurant } from "@/lib/restaurant-store";
@@ -21,7 +21,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/ins
     const includeSample = sampleAllowed && new URL(request.url).searchParams.get("sample") !== "0";
     const now = Date.now();
     // The one-tap sample line is made up too, so it isn't live data.
-    const live = (await listParties(slug)).filter((p) => !p.sample);
+    const live = (await listParties(slug, insightsWindowStart(now, restaurant.timeZone))).filter((p) => !p.sample);
     const sample = includeSample ? sampleWeek(restaurant, now) : [];
 
     const insights = computeInsights([...sample, ...live], {

@@ -35,7 +35,9 @@ type Backend = {
   // writers can't silently undo each other — e.g. a pre-order save reverting a Notify.
   replaceParty(prev: Party, next: Party): Promise<boolean>;
   addToQueue(slug: string, id: string, joinedAtMs: number): Promise<void>;
-  queueIds(slug: string): Promise<string[]>;
+  // Oldest first; `sinceMs` = only those who joined at or after it.
+  queueIds(slug: string, sinceMs?: number): Promise<string[]>;
+  lastQueueIds(slug: string, count: number): Promise<string[]>;
   getParties(ids: string[]): Promise<(Party | null)[]>;
   // Removes exactly these parties (records + queue entries), leaving any party that
   // joined in the meantime untouched.
@@ -95,7 +97,11 @@ function redisBackend(redis: Redis): Backend {
     addToQueue: async (slug, id, joinedAtMs) => {
       await redis.zadd(queueKey(slug), { score: joinedAtMs, member: id });
     },
-    queueIds: (slug) => redis.zrange<string[]>(queueKey(slug), 0, -1),
+    queueIds: (slug, sinceMs) =>
+      sinceMs === undefined
+        ? redis.zrange<string[]>(queueKey(slug), 0, -1)
+        : redis.zrange<string[]>(queueKey(slug), sinceMs, "+inf", { byScore: true }),
+    lastQueueIds: (slug, count) => redis.zrange<string[]>(queueKey(slug), -count, -1),
     getParties: (ids) =>
       ids.length === 0 ? Promise.resolve([]) : redis.mget<(Party | null)[]>(...ids.map(partyKey)),
     deleteParties: async (slug, ids) => {
@@ -173,7 +179,9 @@ function memoryBackend(): Backend {
     addToQueue: async (slug, id) => {
       data.queues.set(slug, [...(data.queues.get(slug) ?? []), id]);
     },
-    queueIds: async (slug) => data.queues.get(slug) ?? [],
+    queueIds: async (slug, sinceMs) =>
+      (data.queues.get(slug) ?? []).filter((id) => sinceMs === undefined || Date.parse(data.parties.get(id)?.joinedAt ?? "") >= sinceMs),
+    lastQueueIds: async (slug, count) => (data.queues.get(slug) ?? []).slice(-count),
     getParties: async (ids) => ids.map((id) => data.parties.get(id) ?? null),
     deleteParties: async (slug, ids) => {
       const removing = new Set(ids);
@@ -307,10 +315,26 @@ export async function getParty(slug: string, id: string): Promise<Party | null> 
   return party && closedIfLeftOver(party, Date.now());
 }
 
-// Every party that ever joined this restaurant's line, oldest first.
-export async function listParties(slug: string): Promise<Party[]> {
+// Everyone who joined in the last day, oldest first: all that tonight's screens need. Reading every party
+// ever made each look slower with every night. Insights asks for its own, longer window.
+export const RECENT_MS = 24 * 60 * 60_000;
+// The wait looks at the last 5 parties seated to see if the host uses the table map. Early in the evening
+// those are from an earlier day, so some older parties are read too.
+const SEATED_NEEDED = 5;
+const OLDER_PARTIES = [15, 240]; // the second only if the first holds too few who were seated
+export async function listParties(slug: string, sinceMs = Date.now() - RECENT_MS): Promise<Party[]> {
   const store = getBackend();
-  const parties = await store.getParties(await store.queueIds(slug));
+  let ids = await store.queueIds(slug, sinceMs);
+  let parties = await store.getParties(ids);
+  for (const extra of OLDER_PARTIES) {
+    if (parties.filter((p) => p?.seatedAt).length >= SEATED_NEEDED) break;
+    const last = await store.lastQueueIds(slug, ids.length + extra);
+    if (last.length <= ids.length) break; // nobody older
+    // Anyone who joined between the two reads is in both or only in `last`: keep each party once.
+    ids = [...new Set([...last, ...ids])];
+    parties = await store.getParties(ids);
+    if (last.length < extra) break; // that was everyone
+  }
   const now = Date.now();
   return parties
     .filter((p): p is Party => p !== null)

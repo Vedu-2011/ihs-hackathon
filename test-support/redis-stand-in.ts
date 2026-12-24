@@ -75,7 +75,7 @@ export async function startStandIn(now: () => number = Date.now, port = 0): Prom
         return 1;
       }
       case "ZRANGE":
-        return [...(sets.get(args[0]) ?? [])].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([member]) => member);
+        return [...(sets.get(args[0]) ?? [])].filter(([, score]) => args[3]?.toUpperCase() !== "BYSCORE" || score >= Number(args[1])).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([member]) => member).slice(args[3] === undefined && Number(args[1]) < 0 ? Number(args[1]) : 0);
       case "ZREM":
         return args.slice(1).filter((member) => sets.get(args[0])?.delete(member)).length;
       case "EVAL":

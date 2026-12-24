@@ -52,8 +52,11 @@ describe("old parties are never cleared", () => {
     for (const target of [0, 100, 1000, 3000]) {
       while (made < target) {
         const batch = Math.min(100, target - made);
-        const parties = await Promise.all(Array.from({ length: batch }, () => createParty(spot.slug, "Old Guest", 2, 10)));
-        await Promise.all(parties.map((p) => updatePartyStatus(spot.slug, p.id, { status: "left", leftReason: "self" })));
+        vi.useFakeTimers({ toFake: ["Date"], now: Date.now() - 2 * 86_400_000 }); // two days ago
+        // 1 ms apart, so the newest ones are always half seated, half left.
+        const parties = await Promise.all(Array.from({ length: batch }, (_, i) => createParty(spot.slug, "Old Guest", 2, 10, Date.now() + i)));
+        await Promise.all(parties.map((p, i) => updatePartyStatus(spot.slug, p.id, i % 2 ? { status: "left", leftReason: "self" } : { status: "seated" })));
+        vi.useRealTimers();
         made += batch;
       }
       const start = { ...db.stats };
@@ -72,8 +75,30 @@ describe("old parties are never cleared", () => {
     }
     measured("one look at an EMPTY line, by old parties", rows);
     // FLIP: with a fix, an empty line should cost the same however many parties came before.
-    expect(rows[3].kilobytesPerLook).toBeGreaterThan(rows[0].kilobytesPerLook * 100);
+    expect(rows[3].kilobytesPerLook).toBeLessThan(rows[0].kilobytesPerLook + 10); // up to 15 older parties
   }, 120_000);
+
+  it("a host who doesn't use the table map: no table is promised the next day either", async () => {
+    const spot = await r.open();
+    const { createParty, updatePartyStatus, listParties, getTableStates } = await import("./store");
+    const { quoteFor, waitInfo } = await import("./wait");
+    const { getRestaurant } = await import("./restaurant-store");
+    const today = Date.now();
+    vi.useFakeTimers({ toFake: ["Date"], now: today - 25 * 60 * 60_000 });
+    for (let i = 0; i < 5; i++) {
+      const party = await createParty(spot.slug, `Seated ${i}`, 2, 10);
+      expect((await updatePartyStatus(spot.slug, party.id, { status: "seated" })).ok).toBe(true);
+    }
+    for (let i = 0; i < 40; i++) {
+      const party = await createParty(spot.slug, `Gone ${i}`, 2, 10); // the last 40 that night all left
+      expect((await updatePartyStatus(spot.slug, party.id, { status: "left", leftReason: "removed" })).ok).toBe(true);
+    }
+    vi.setSystemTime(today);
+    const restaurant = (await getRestaurant(spot.slug))!;
+    const quote = quoteFor(waitInfo(await listParties(spot.slug), restaurant.tables, await getTableStates(restaurant), Date.now()), 2);
+    vi.useRealTimers();
+    expect(quote.tableFree).toBeFalsy();
+  });
 
   it("TODAY: party records and restaurants have no end date", async () => {
     const spot = await r.open();
