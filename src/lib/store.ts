@@ -61,11 +61,12 @@ type Backend = {
 
 // Runs atomically inside Redis. Parties are stored as JSON.stringify(party), and reading
 // then re-stringifying gives back the exact same text, so a string compare is enough.
+// KEEPTTL: a key that was due to expire still does.
 // An empty ARGV[1] means "only if the key doesn't exist yet" (GET returns false then).
 const REPLACE_IF_UNCHANGED = `
 local current = redis.call('GET', KEYS[1])
 if current == ARGV[1] or (current == false and ARGV[1] == '') then
-  redis.call('SET', KEYS[1], ARGV[2])
+  redis.call('SET', KEYS[1], ARGV[2], 'KEEPTTL')
   return 1
 end
 return 0`;
@@ -481,8 +482,18 @@ export async function savePushTarget(slug: string, id: string, target: PushTarge
 
 // Reads the address and deletes it: a party is notified once, so it's used once.
 export async function takePushTarget(id: string): Promise<PushTarget | null> {
-  const target = await getBackend().getJson<PushTarget>(pushKey(id));
-  if (target) await dropPushTargets([id]);
+  const store = getBackend();
+  type Claimed = PushTarget & { claimedBy?: string };
+  const target = await store.getJson<Claimed>(pushKey(id));
+  if (!target || target.claimedBy) return null;
+  // Two requests can read it at the same moment, so only the one that marks it as its own may use it.
+  // If the answer to that gets lost, the mark still shows it was ours.
+  const claimedBy = newId();
+  const won =
+    (await store.replaceJson(pushKey(id), target, { ...target, claimedBy })) ||
+    (await store.getJson<Claimed>(pushKey(id)))?.claimedBy === claimedBy;
+  if (!won) return null;
+  await dropPushTargets([id]);
   return target;
 }
 

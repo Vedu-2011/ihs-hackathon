@@ -63,19 +63,23 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
       { status: "notified", tableId, fireOrder: (latest) => fireOrder(latest.preorder, restaurant.menu, parties, now, id) },
       "waiting",
     );
-    if (result.ok) {
-      // Sent once the host already has their answer, so a slow or broken push can't hold them up.
-      const number = restaurant.tables.find((t) => t.id === tableId)?.number ?? null;
+    // Sent once the host already has their answer, so a slow or broken push can't hold them up.
+    const number = restaurant.tables.find((t) => t.id === tableId)?.number ?? null;
+    const alertGuest = () =>
       afterResponse(() => sendTableReady({ slug, partyId: id, restaurantName: restaurant.name, tableNumber: number }));
+    if (result.ok) {
+      alertGuest();
       return json({ party: result.party });
     }
     // Give the table back, unless this party did get notified for it (a second host tab
     // notifying the same party at the same moment must not undo the first one's hold).
-    if (tableId) {
-      const latest = await getParty(slug, id);
-      if (!(latest?.status === "notified" && latest.tableId === tableId)) {
-        await updateTable(restaurant, tableId, { kind: "release", partyId: id });
-      }
+    const latest = await getParty(slug, id);
+    if (latest?.status === "notified" && (latest.tableId ?? null) === tableId) {
+      // Maybe our own save went through and only its answer got lost, so nobody has alerted them.
+      // If somebody did, their push address is already used up and this does nothing.
+      alertGuest();
+    } else if (tableId) {
+      await updateTable(restaurant, tableId, { kind: "release", partyId: id });
     }
     return updateFailure(result.reason, "This party was already notified.");
   });

@@ -156,14 +156,68 @@ describe("the database does the work but its answer is lost", () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
     const saved = (await hostView(spot)).parties[0];
     expect(saved).toMatchObject({ status: "notified", tableId: "T1" });
-    expect(notify.status).toBe(409); // FLIP: 200
-    expect(sendNotification).toHaveBeenCalledTimes(0); // FLIP: 1
+    expect(notify.status).toBe(409);
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+    sendNotification.mockClear();
 
     // Same steps without the lost answer: the alert goes out. (So the zero above is the fault, not the test.)
     const other = await r.join(spot.slug, "Lucky", 2);
     await r.call("POST alert", spot.slug, { id: other.id, body: { subscription: subscription(), language: "en" } });
     expect((await r.call("POST notify", spot.slug, { pin: spot.pins.host, id: other.id, body: { tableId: "T2" } })).status).toBe(200);
     await vi.waitFor(() => expect(sendNotification).toHaveBeenCalledTimes(1));
+  });
+
+  it("the same without a table: the guest is alerted once, and a repeat tap adds nothing", async () => {
+    const spot = await r.open();
+    const guest = await r.join(spot.slug, "No Table", 2);
+    await r.call("POST alert", spot.slug, { id: guest.id, body: { subscription: subscription(), language: "en" } });
+    sendNotification.mockClear();
+    const lost = loseFirst((body) => body.includes('\\"status\\":\\"notified\\"'));
+    for (let tap = 0; tap < 2; tap++) await r.call("POST notify", spot.slug, { pin: spot.pins.host, id: guest.id, body: {} });
+    expect(lost()).toBe(1);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["claimedBy", '["del"'])("a lost answer while taking the alert address (%s) still sends one alert", async (part) => {
+    const spot = await r.open();
+    const guest = await r.join(spot.slug, "Claimed", 2);
+    await r.call("POST alert", spot.slug, { id: guest.id, body: { subscription: subscription(), language: "en" } });
+    sendNotification.mockClear();
+    const lost = loseFirst((body) => body.includes(part));
+    expect((await r.call("POST notify", spot.slug, { pin: spot.pins.host, id: guest.id, body: {} })).status).toBe(200);
+    await vi.waitFor(() => expect(sendNotification).toHaveBeenCalledTimes(1), 5000);
+    expect(lost()).toBe(1);
+  });
+
+  it("an alert address that is taken but can't be deleted still expires by itself", async () => {
+    const spot = await r.open();
+    const guest = await r.join(spot.slug, "Not Deleted", 2);
+    await r.call("POST alert", spot.slug, { id: guest.id, body: { subscription: subscription(), language: "en" } });
+    sendNotification.mockClear();
+    const saved = () => [...db.raw.values].find(([key]) => key.includes("push") && key.includes(guest.id))?.[1];
+    const due = saved()?.expiresAt;
+    expect(due).toBeGreaterThan(Date.now());
+    db.onRequest = (commands) => (text(commands).includes('["del"') ? "refuse" : "ok");
+    await r.call("POST notify", spot.slug, { pin: spot.pins.host, id: guest.id, body: {} });
+    await vi.waitFor(() => expect(sendNotification).toHaveBeenCalledTimes(1), 5000);
+    expect(saved()?.value).toContain("claimedBy");
+    expect(saved()?.expiresAt).toBe(due);
+  });
+
+  it("two hosts tapping Notify at once, with or without a table, alert the guest once", async () => {
+    const spot = await r.open();
+    for (const body of [{}, { tableId: "T1" }]) {
+      for (let round = 0; round < 10; round++) {
+        const guest = await r.join(spot.slug, "Twice", 2);
+        await r.call("POST alert", spot.slug, { id: guest.id, body: { subscription: subscription(), language: "en" } });
+        sendNotification.mockClear();
+        await Promise.all([1, 2].map(() => r.call("POST notify", spot.slug, { pin: spot.pins.host, id: guest.id, body })));
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(sendNotification).toHaveBeenCalledTimes(1);
+        await r.call("POST leave", spot.slug, { id: guest.id });
+      }
+    }
   });
 
   it("a seat whose answer is lost is saved once, but the host sees an error", async () => {
