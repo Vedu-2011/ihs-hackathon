@@ -1,31 +1,32 @@
 diff --git a/src/app/api/r/[slug]/parties/route.ts b/src/app/api/r/[slug]/parties/route.ts
-index b9965e0..10065ad 100644
+index b9965e0..0871d32 100644
 --- a/src/app/api/r/[slug]/parties/route.ts
 +++ b/src/app/api/r/[slug]/parties/route.ts
 @@ -1,6 +1,6 @@
 -import { mayJoin, TOO_MANY_JOINS } from "@/lib/access";
-+import { LINE_FULL, lineHasRoom, mayJoin, TOO_MANY_JOINS } from "@/lib/access";
++import { giveBackJoin, LINE_FULL, lineHasRoom, mayJoin, TOO_MANY_JOINS } from "@/lib/access";
  import { json, jsonError, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 -import { validateJoin } from "@/lib/party";
 +import { isActive, validateJoin } from "@/lib/party";
  import { getRestaurant } from "@/lib/restaurant-store";
  import { createParty, getTableStates, listParties } from "@/lib/store";
  import { quoteFor, waitInfo } from "@/lib/wait";
-@@ -26,6 +26,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
+@@ -26,6 +26,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
  
      // Quote the same estimate the join page showed: new party goes to the back of the line.
      const [parties, states] = await Promise.all([listParties(slug), getTableStates(restaurant)]);
 +    if (!(await lineHasRoom(slug, restaurant.tables.length, parties.filter(isActive).length))) {
++      await giveBackJoin(request, slug); // not let in, so it mustn't use up this Wi-Fi's joins
 +      return jsonError(LINE_FULL, 429);
 +    }
      const quote = quoteFor(waitInfo(parties, restaurant.tables, states, Date.now()), size);
  
      const party = await createParty(slug, body.name as string, size, quote.mid);
 diff --git a/src/lib/access.ts b/src/lib/access.ts
-index f404f32..a347ffb 100644
+index f404f32..2130945 100644
 --- a/src/lib/access.ts
 +++ b/src/lib/access.ts
-@@ -126,13 +126,27 @@ function roleCheck(role: Role | null, allowed: readonly Role[]): AccessCheck {
+@@ -126,13 +126,29 @@ function roleCheck(role: Role | null, allowed: readonly Role[]): AccessCheck {
  
  // ---- Joining the line ----
  // Anyone can join without a PIN, so one phone in a loop could fill the line with made-up parties.
@@ -52,14 +53,16 @@ index f404f32..a347ffb 100644
 +  return (await increment(storeKey("joins-all", slug), BURST_SECONDS)) <= mostInLine(tables);
 +}
 +
++export const giveBackJoin = (request: Request, slug: string) => decrement(storeKey("joins", slug, clientIp(request)));
++
  export async function mayJoin(request: Request, slug: string): Promise<boolean> {
    const joins = await increment(storeKey("joins", slug, clientIp(request)), JOIN_WINDOW_SECONDS);
    return joins <= (slug === DEMO_SLUG ? MAX_DEMO_JOINS : MAX_JOINS);
 diff --git a/src/lib/security-check.test.ts b/src/lib/security-check.test.ts
-index 5f2996e..5273ae1 100644
+index 5f2996e..9fc9ca7 100644
 --- a/src/lib/security-check.test.ts
 +++ b/src/lib/security-check.test.ts
-@@ -56,15 +56,26 @@ describe("made-up parties", () => {
+@@ -56,15 +56,28 @@ describe("made-up parties", () => {
      for (let i = 0; i < 70; i++) answers.push((await r.call("POST join", spot.slug, { ip: attacker, body: { name: `Ana ${i}`, size: 2 } })).status);
      const after = await waitFor(spot, 2);
      measured("fake joins, quote for 2 before and after", { before, after, accepted: answers.filter((s) => s === 201).length });
@@ -82,12 +85,14 @@ index 5f2996e..5273ae1 100644
 +    const burst = await Promise.all(Array.from({ length: 100 }, () => r.call("POST join", spot.slug, { ip: r.freshIp(), body: { name: "Loop", size: 2 } })));
 +    const inside = burst.filter((a) => a.status === 201);
 +    expect(inside).toHaveLength(20);
++    const wifi = r.freshIp(); // guests at the restaurant who are told the line is full, more often than the limit
++    for (let i = 0; i < 20; i++) expect((await r.call("POST join", spot.slug, { ip: wifi, body: { name: "Real", size: 2 } })).status).toBe(429);
 +    for (const a of inside) {
 +      const { party } = await a.json();
 +      expect((await r.call("POST leave", spot.slug, { id: party.id })).status).toBe(200);
 +    }
 +    later(1); // once the made-up parties are gone, real guests can join again
-+    expect((await r.call("POST join", spot.slug, { ip: r.freshIp(), body: { name: "Real", size: 2 } })).status).toBe(201);
++    expect((await r.call("POST join", spot.slug, { ip: wifi, body: { name: "Real", size: 2 } })).status).toBe(201);
    });
  
    it("TODAY: in an empty room, a few made-up parties stop the next guest from being told a table is free", async () => {

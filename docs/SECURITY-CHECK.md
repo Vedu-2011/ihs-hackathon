@@ -15,11 +15,11 @@ against a local server and a small local stand-in for the database, never agains
 
 ## Pick what goes in
 
-From the branch you want to fix: `git apply docs/security-fixes/<name>.patch`. All six can go in together. With all six on: 454 of 455 tests passed, and all browser tests that ran passed except one, on both screen sizes. Both misses are the same rule, in finding 1. One pretend night (seed 1) ended the same way as without them, and no real guest was refused.
+From the branch you want to fix: `git apply docs/security-fixes/<name>.patch`. All six can go in together. With all six on: 455 of 456 tests passed. In the browser everything passed except one test, on both screen sizes. Both misses are the same rule, in finding 1. Two more browser tests timed out while the Mac was overloaded and passed when run alone. One pretend night (seed 1) ended the same way as without them, and no real guest was refused.
 
 | Pick | Patch | What it does | Tested |
 |---|---|---|---|
-| Yes | `2-old-parties` | Screens read the last 24 hours plus up to 15 older parties, Insights reads only its own window | Its proof tests, and the full run with all six |
+| Yes | `2-old-parties` | Screens read the last 24 hours plus 15 older parties (240 if few of those were seated), Insights reads only its own window | Its proof tests, and the full run with all six |
 | Yes | `4-missed-alert` | A guest whose Notify answer got lost is still alerted | Its proof test, plus route, alert and break-it tests |
 | Yes | `5-clean-logs` | Guest names and PIN hashes stay out of the error log | Same set |
 | Yes | `6-page-headers` | Other sites can't show LineLess inside a frame | All four headers seen on a local server |
@@ -36,7 +36,7 @@ change once it is fixed, and each patch already changes its own.
 - **Who:** anyone with the join link, from anywhere. No PIN needed.
 - **What happens:** 70 tries from one address, 60 let in. The quote for two went from 18–25 to 294–397 minutes. In an empty room, 10 fakes turned "table is free" into 50–68 minutes, and the host's suggestions offered all 10 tables to fakes before a real guest. After 15 minutes the same address gets 60 more. I found no way to remove many at once, so the host removes them one by one.
 - **Test:** A, "made-up parties" (3 tests).
-- **Fix:** `1-fake-joins`. Checking it showed the first version let 100 of 100 joins from 100 addresses in when they came at once, so I added a 10-second count per restaurant. Now 20 of 100 get in. It makes this smaller, not impossible: 15 fakes still get in from one address, and a stranger can fill the online line so real guests must ask the host until the fakes are removed. In the busiest 15 minutes of the pretend nights one address sent 14 joins, so 15 is a tight limit.
+- **Fix:** `1-fake-joins`. Checking it showed the first version let 100 of 100 joins from 100 addresses in when they came at once, so I added a 10-second count per restaurant. Now 20 of 100 get in. (With people already waiting, a burst can still push the line past the limit, to about 40.) It makes this smaller, not impossible: 15 fakes still get in from one address, and a stranger can fill the online line so real guests must ask the host until the fakes are removed. In the busiest 15 minutes of the pretend nights one address sent 14 joins, so 15 is a tight limit.
 - **Your choice:** the project's rule is that at least 40 guests on one Wi-Fi can join. It is checked in `break-it.test.ts` and `e2e/break-it.spec.ts` (which wants exactly 60), and both fail with this patch. Putting `MAX_JOINS` back to 60 does not solve it: the line limit then refuses the next real guest. So pick one: keep the rule and skip this patch, or take the patch and change those two tests.
 - **Stronger, later:** a code on the host stand that changes each night and is needed to join.
 
@@ -45,7 +45,7 @@ change once it is fixed, and each patch already changes its own.
 - **What happens:** one look at an **empty** line reads 2.1 KB with no history, 34.9 KB after 100 old parties, 328.5 KB after 1,000 and 980.8 KB after 3,000. Screens ask every 2 seconds. Party records, with guests' names, are kept forever.
 - **The bill:** even without history, one host look in the pretend night took about 7 database commands. One screen open for 5 hours is 9,000 looks, or about 63,000 commands. Upstash's free plan allows 500,000 a month ([pricing](https://upstash.com/pricing/redis)), so about 8 such screen-nights. I don't know which plan LineLess is on.
 - **Test:** B, "old parties are never cleared" (2 tests).
-- **Fix:** `2-old-parties`. The same look then reads 6.9 KB, whether there are 100 or 3,000 old parties. The older 15 are kept because the wait checks whether the host uses the table map. Without them the next day's first guest could be told a table is free when it isn't. Names are still kept. To end that too, give party records an expiry when they are saved (`EXPIRE`, 90 days) and remove the same ids from the line's list.
+- **Fix:** `2-old-parties`. The same look then reads 7.2 KB, whether there are 100 or 3,000 old parties. Some older parties are still read because the wait checks whether the host uses the table map. Without them the next day's first guest could be told a table is free when it isn't. That can still happen if the last 240 parties hardly included anyone who was seated. Names are still kept. To end that too, give party records an expiry when they are saved (`EXPIRE`, 90 days) and remove the same ids from the line's list.
 
 ### 3. A patient attacker with many addresses can guess a PIN. MEDIUM
 - **Who:** someone who rents many internet addresses. Not a bored guest.
@@ -58,7 +58,7 @@ change once it is fixed, and each patch already changes its own.
 ### 4. The guest is called but never alerted. MEDIUM, no attacker needed
 - **What happens:** if the database saves the Notify but its answer is lost, the guest is marked as called, 0 alerts go out, and the host reads "This party was already notified." The open guest page still updates. A closed one stays silent.
 - **Test:** B, "the guest is called but never alerted". The same steps without the fault sent the alert.
-- **Fix:** `4-missed-alert`. It also covers a Notify without a table.
+- **Fix:** `4-missed-alert`. It also covers a Notify without a table, and takes the alert address in one step, so two hosts tapping at once send one alert.
 
 ### 5. Anyone can wipe the public demo during judging. MEDIUM this week, LOW otherwise
 - **What happens:** the demo's owner PIN is printed on purpose, and it can reset the line while a judge is using it. The printed host PIN also shows any name typed there.
@@ -97,6 +97,8 @@ change once it is fixed, and each patch already changes its own.
 Another restaurant's PIN, cookie or guest link. Alerts can only be sent to the browsers' own push services (read in `push.ts`; `docs/TESTING.md` has the earlier tests).
 
 ### Not settled
+- `e2e/many-restaurants` can fail by chance: it searches answers for marks like `q012z`, and a random guest id once contained `q445z`. Only 000 to 049 exist, so nothing leaked. Making it look only for real marks would fix it.
+- The patches were run against my database stand-in, not a real Upstash database.
 - `NEEDS-VEDHANTH.md` says eight newer Next.js notices need 16.5.2 or newer. This branch has 16.4.5. `npm audit` and GitHub's list showed me none for it. I can't say which is right.
 - Vercel's docs say visitors can't fake their address, which the limits rely on. I did not test that on the live site.
 
