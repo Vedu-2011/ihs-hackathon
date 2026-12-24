@@ -41,7 +41,7 @@ The old demo still works, with the same PINs. Six pictures of old beside new are
 
 "A person's pace" means typing 5 keys a second, 3 seconds to read each screen, 1 second for each extra tap and 15 seconds
 to write down the PINs, with a 25-character name, 3 table taps and 2 menu items. All six runs on the final code
-took 38.2 to 38.7 s ([saved output](test-runs/human-pace.txt)). It is an estimate. No restaurant owner has been timed. Run it again:
+took 38.2 to 38.7 s ([saved output](test-runs/human-pace.txt)). This is only an estimate, because no restaurant owner has been timed. To run it again:
 `npm run build && HUMAN_PACE=1 npx playwright test human-pace`.
 
 ## 2. The host seats people on a map of the room
@@ -113,7 +113,7 @@ Everything that was run, the counts and what was not tested: [TESTING.md](TESTIN
 
 ## 7. Fixes from three AI reviews
 
-Three AI reviewers used the app without knowing it and scored it like judges. These are the problems they agreed on.
+Three AI reviewers used the app as first-time visitors and scored it like judges. These are the problems they agreed on.
 
 - **Waits after a rush.** Before: if six parties sat down in one minute, the next guest was told "about 1 min" in a full
   room. After: the wait never assumes meals shorter than 30 minutes, grows while nobody is being seated, and skips the quiet
@@ -176,7 +176,7 @@ Dec 24.
 - **Before and after page.** Before: only the video and these notes showed November. After: `/then-and-now` shows the same link, the same four guests and the same Spanish phone, before and after. [`d59918e`](https://github.com/Vedu-2011/ihs-hackathon/commit/d59918e)
 - **The link preview.** Before: a pasted link showed words only. After: it shows the top of the home page, fitted to the shape of a link card. [`47327ee`](https://github.com/Vedu-2011/ihs-hackathon/commit/47327ee)
 - **Called at the same moment.** Before: if you were called in the same instant a made-up guest was being seated, they could take your table. After: it stays yours. A test
-  steps in at that exact moment. [`e03a9db`](https://github.com/Vedu-2011/ihs-hackathon/commit/e03a9db)
+  checks that exact moment. [`e03a9db`](https://github.com/Vedu-2011/ihs-hackathon/commit/e03a9db)
 - **Demo guests and wrong addresses.** Before: a guest who typed a name in the demo waited for a host who doesn't exist, and a wrong address showed a bare 404. After: the first is
   pointed to the host stand, and the second leads home. [`81e1d31`](https://github.com/Vedu-2011/ihs-hackathon/commit/81e1d31)
 - **Full sample restaurant.** Before: after eleven people called themselves, every table was held for 10 minutes and the next person got an error. After: when every table is
@@ -186,14 +186,14 @@ Dec 24.
 
 ## 12. Fewer effects
 
-Dec 24. I asked for this one.
+Dec 24. I asked for fewer effects.
 
 - **Movement.** Before: tables dropped into a tilted room, a phone slid up, and lights pulsed on the home page, the ready screen and the host map. After: one effect is
   left, your page turning green when your table is ready. Everything that pulsed now has a plain ring, a color or a word, like "Loading tables…".
-- **First screen.** Before: two links and a button competed. After: one sentence, one button, and the room with the guest's phone beside it, all in view on a 375x812 phone and a 1440x900 laptop.
+- **First screen.** Before: two links and a button. After: one sentence and one button, and they fit on one screen with the room and the guest's phone on a 375x812 phone and a 1440x900 laptop.
 - **Smaller page.** `tw-animate-css` is gone, and the home page is about 30 KB lighter.
 
-## 13. Fixes for bad Wi-Fi
+## 13. Fixes for bad Wi-Fi and other problems
 
 Dec 24. This was another round of trying to break it, mostly on bad Wi-Fi. Each fix started with a test that failed. The full list is in [STRICT-REVIEW.md](STRICT-REVIEW.md).
 

@@ -34,11 +34,11 @@ next.js, react, typescript, tailwindcss, shadcn-ui, upstash, redis, node.js, vit
 
 ### About the project
 
-**LineLess is a waitlist for small sit-down restaurants, and it's my "Unfinished Business" because I left it in November.** Guests scan a code at the door and see their place in line and their wait on their own phone, and the host calls them when a table is free. There is no app to download.
+**LineLess is a waitlist for small sit-down restaurants, and it's my "Unfinished Business" because I left it in November.** Guests scan a code at the door and see their place in line and their wait on their own phone, and the host calls them to a table on that page when one is free. There is no app to download.
 
 [[WHY I CAME BACK]]
 
-On November 4 it only worked for one made-up restaurant. Now any restaurant can open its own line, and a script did the whole setup in about **38 seconds**. But nearly all of that is pauses I set for typing and reading, so an owner will take longer, and I haven't timed one.
+On November 4 it only worked for one made-up restaurant. Now any restaurant can open its own line, and a script opened one in about **38 seconds**. But nearly all of that is pauses I set for typing, reading and writing down PINs, so an owner will take longer, and I haven't timed one.
 
 ### Try it
 
@@ -56,9 +56,9 @@ The old demo still works too. You can join at [/r/demo/join](https://getlineless
 
 ### Where it was, and why it stopped
 
-I built LineLess alone for Mini VikingHacks, October 31 to November 5. This week started from commit [`6d1dd4b`](https://github.com/Vedu-2011/ihs-hackathon/commit/6d1dd4ba4e1bc9ed45da0d53ef553db95a53d09b) from November 4. The demo worked, from joining by QR code to pre-orders and an owner page. But White Crab, the demo restaurant, was written into the code, so any other link said "Restaurant not found." Sign-up, more than one restaurant and a table map were all under "do NOT build" in my own plan.
+I built LineLess alone for Mini VikingHacks, October 31 to November 5. This week started from commit [`6d1dd4b`](https://github.com/Vedu-2011/ihs-hackathon/commit/6d1dd4ba4e1bc9ed45da0d53ef553db95a53d09b) from November 4. The demo worked, and it already had QR codes to join, a wait estimate, pre-orders, a host stand, a staff board and an owner page. But White Crab, the demo restaurant, was written into the code, so any other link said "Restaurant not found." Sign-up, more than one restaurant and a table map were all under "do NOT build" in my own plan.
 
-It didn't place, and then my next hackathon started, so I left it there.
+It didn't place, and then my next hackathon started and I left it there.
 
 ### Progress: what changed this week
 
@@ -78,11 +78,11 @@ The first thing that can go wrong with many restaurants is mixing them up, so a 
 
 Trying to break it also found holes in the new code, which are fixed now. The worst one let a staff tablet sign in again and again to get more guesses at the owner's PIN.
 
-I also ran two pretend Friday nights on my own computer, with 421 made-up parties at three restaurants. The server was killed once each night, but nobody was lost, and nobody was put in line or called twice. Two harsher nights with 16 crashes each did find a problem, because guests who tapped Join again got 31 extra spots in line. I fixed that and ran the same two nights again, and there were 0 extra spots.
+I also ran two pretend Friday nights on my own computer, with 421 made-up parties at three restaurants. The server was killed once each night, but nobody was lost, put in line twice or called twice. Two harsher nights with 16 crashes each did find a problem, because guests who tapped Join again got 31 extra spots in line. I fixed that and ran the same two nights again, and there were 0 extra spots.
 
 ### Usefulness: who it helps
 
-- **Guests** don't have to stand at the door. If a table that fits is free and nobody ahead needs it, the page says so. If not, it shows the wait, usually as a range, based on how fast the last few parties were seated and how long each table has been taken. It never assumes a meal is shorter than 30 minutes. Until two parties have been seated, it uses a guess of 6 minutes per party.
+- **Guests** don't have to stand at the door. If a table that fits is free and nobody ahead needs it, the page says so. If not, it shows the wait, usually as a range, based on how fast the last few parties were seated and how long each table has been taken. It never assumes a meal is shorter than 30 minutes. Until two parties have been seated, it starts from a guess of 6 minutes per party.
 - **Hosts** see the line and the room together, and a late tap can't give away a promised table.
 - **Owners** see how many parties gave up and an estimate of what that cost. A new restaurant sees "Not enough data yet" until about 10 parties, instead of made-up numbers.
 
@@ -94,7 +94,7 @@ The hard part, in November and this week, was two people changing the same thing
 
 ### What already exists
 
-Restaurant waitlists are not a new idea. [Bzz](https://peerpush.com/p/bzz) lists QR check-in, a drag-and-drop floor plan and a free plan. [TablesReady](https://www.tablesready.com/restaurant-waitlist-software/) lets guests join by QR code and texts them, and [Waitwhile](https://waitwhile.com/pricing/) has a free plan for 50 visits a month. All three list more features than LineLess, but I only checked their pages and haven't used them. LineLess is a small version with open code, and an owner can open a line without talking to anyone.
+Restaurant waitlists are not a new idea. [Bzz](https://peerpush.com/p/bzz) lists QR check-in, a drag-and-drop floor plan and a free plan. [TablesReady](https://www.tablesready.com/restaurant-waitlist-software/) lets guests join by QR code and texts them, and [Waitwhile](https://waitwhile.com/pricing/) has a free plan for 50 visits a month. All three list more features than LineLess, but I haven't used any of them, so that comes from the pages linked here. LineLess is a small version with open code, and an owner can open a line without talking to anyone.
 
 ### What I learned
 
@@ -107,7 +107,7 @@ The November version only had to work for one restaurant. When there was a secon
 - **No real restaurant has used it yet.** Every restaurant and guest in my tests was made up, so I don't know how close the wait times are on a real night.
 - **Longer waits are often wrong.** On the two pretend nights, "your table is free" was right 99% of the time, which means those guests were called within about 5 minutes. But when guests were told a wait, only 24% were called within 5 minutes of it, and most were called sooner than the page said.
 - **A stranger with the join link can still add fake parties.** One internet connection can add 60 in 15 minutes, which makes everyone's wait look longer until the host removes them one by one. I left it because a tighter limit would also turn away a full restaurant on one Wi-Fi.
-- **38 seconds is a script's time, not an owner's.** About 37 of those seconds are pauses I set: 15 to write down the PINs, 9 to read three screens, 5 to type a 25-character name, 4.8 for two menu items and 3 for three table taps. At 2 keys a second instead of 5, the same setup adds up to about 53 seconds, and a longer menu takes longer.
+- **The 38 seconds came from a script, and I haven't timed an owner.** About 37 of those seconds are pauses I set: 15 to write down the PINs, 9 to read three screens, 5 to type a 25-character name, 4.8 for two menu items and 3 for three table taps. At 2 keys a second instead of 5, the same setup adds up to about 53 seconds, and a longer menu takes longer.
 - **A guest has to keep the page open.** It changes by itself and chimes when the table is ready. The alert for a closed page is built and worked in Chromium on a Mac, but it is switched off on the live site and untested on real phones.
 - **The Spanish is machine-translated,** and no Spanish speaker has checked it. The host, staff and owner screens are only in English.
 - **I haven't tested heavy traffic on the live site.** The 50-restaurant test ran on my own computer with data kept in memory, not on the live database.
