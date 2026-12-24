@@ -184,7 +184,7 @@ function PinScreen({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="000000"
-          className="h-16 rounded-lg bg-sand-deep inset-shadow-[0_-2px_0_0_var(--muted-ink)] px-4 text-left font-display text-3xl font-bold tracking-[0.2em] tabular-nums text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground/50 focus-visible:ring-3 focus-visible:ring-ring"
+          className="h-16 rounded-lg bg-sand-deep inset-shadow-[0_-2px_0_0_var(--muted-ink)] px-4 text-left font-display text-3xl font-bold tracking-[0.2em] tabular-nums text-navy outline-none placeholder:text-muted-foreground/50 focus-visible:ring-3 focus-visible:ring-ring"
         />
         {error && (
           <p role="alert" className="rounded-lg bg-alert-tint px-3 py-2 text-sm text-alert">

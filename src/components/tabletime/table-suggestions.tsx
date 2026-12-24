@@ -70,7 +70,7 @@ function SuggestionBanner({
     <div
       className={cn(
         "flex flex-col gap-3 rounded-2xl bg-sea-tint p-4 2xl:p-5",
-        fresh && "shadow-lift motion-safe:animate-preorder-glow",
+        fresh && "ring-4 ring-sea",
       )}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -95,7 +95,7 @@ function SuggestionBanner({
             onClick={() => setOpen(!open)}
           >
             Pick someone else
-            <ChevronDown className={cn("size-4 transition-transform duration-150", open && "rotate-180")} aria-hidden />
+            <ChevronDown className={cn("size-4", open && "rotate-180")} aria-hidden />
           </Button>
           {party && (
             // Keyed by party: if a poll changes the suggestion mid-click, the click lands on

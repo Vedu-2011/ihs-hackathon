@@ -373,7 +373,7 @@ function Dashboard({
             {loadError} Retrying automatically…
           </p>
         )}
-        {data === null && !loadError && <div className="h-[28rem] rounded-2xl motion-safe:animate-pulse bg-sand-deep" />}
+        {data === null && !loadError && <div className="h-[28rem] rounded-2xl bg-sand-deep" />}
         {data && (
           <>
             <FloorMap
@@ -428,7 +428,7 @@ function Dashboard({
                 {joinUrl ? (
                   <QRCodeSVG value={joinUrl} size={180} title="QR code to join the line" />
                 ) : (
-                  <div className="size-[180px] rounded-md bg-foam motion-safe:animate-pulse" />
+                  <div className="size-[180px] rounded-md bg-foam" />
                 )}
               </div>
               <p className="w-full min-w-0 text-sm text-ink">{joinUrl ? <LinkText url={joinUrl} /> : " "}</p>
@@ -506,7 +506,7 @@ function Dashboard({
           <p
             key={toast.id}
             className={cn(
-              "rounded-2xl px-7 py-4 text-center font-display text-lg font-bold shadow-lift animate-in fade-in slide-in-from-top-4 duration-200 sm:text-2xl 2xl:text-3xl",
+              "rounded-2xl px-7 py-4 text-center font-display text-lg font-bold shadow-lift motion-safe:animate-fade-in sm:text-2xl 2xl:text-3xl",
               toast.tone === "order" ? "bg-coral text-navy" : "bg-alert text-surface",
             )}
           >
@@ -565,10 +565,10 @@ function PartyRow({
   return (
     <article
       className={cn(
-        "flex flex-col gap-3 rounded-2xl bg-surface p-4 transition-[background-color,box-shadow] duration-200 sm:flex-row sm:items-center 2xl:p-6",
+        "flex flex-col gap-3 rounded-2xl bg-surface p-4 transition-colors duration-150 sm:flex-row sm:items-center 2xl:p-6",
         overdue && "bg-alert-tint",
-        // New/changed pre-order: coral tint plus a pulsing coral halo (no outline line).
-        glowing && "bg-coral-tint shadow-lift motion-safe:animate-preorder-glow",
+        // New/changed pre-order: coral tint and a still coral band for a few seconds.
+        glowing && "bg-coral-tint ring-4 ring-coral",
       )}
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -655,7 +655,7 @@ function ListSkeleton() {
   return (
     <>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-24 rounded-2xl bg-sand-deep motion-safe:animate-pulse" />
+        <div key={i} className="h-24 rounded-2xl bg-sand-deep" />
       ))}
     </>
   );

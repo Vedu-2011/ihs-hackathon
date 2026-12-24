@@ -1,8 +1,8 @@
 # LineLess: design direction (v2, Dec 23 2026)
 
 **Artifact:** a dining room seen from above. Tables with chairs, numbers on them, one table lit up: yours.
-**The one memorable thing:** the room plan tilted like a tabletop on the home page. It is the same table
-component the host drags parties onto, not a drawing of it.
+**The one memorable thing:** the room plan on the home page, with your table in coral and your phone beside it. It is the same
+table component the host drags parties onto, not a drawing of it. (Dec 24: it used to be tilted and to move. Now it is flat and still.)
 
 ## Colors, one job each
 | Name | Hex | Job |
@@ -21,19 +21,20 @@ No mono face: links and PINs use Hanken with tabular figures. No other project u
 
 ## Shape and motion
 Buttons and inputs 10 px, panels 14 to 22 px, table tops 10 px. No borders. Round only for icon buttons and dots.
-One orchestrated moment: the tables settle into the room on the home page, then yours lights up.
-Elsewhere motion only says what changed: press, a dialog opening, your place moving up, a new pre-order.
-All of it stops with `prefers-reduced-motion`.
+One effect in the whole app (Dec 24): your page turning green when your table is ready, a 160 ms fade. The home page never moves.
+Dialogs and short messages fade in the same 160 ms, and colors change in 150 ms. No glow, slide, pulse, tilt or shrinking buttons.
+The green fade stops with `prefers-reduced-motion`.
 
 ## First screen (375 and 1440)
 ```
-[ LineLess ]
+[ LineLess ]          New since November
 Know your wait.
 Then go for a walk.
+One sentence: what it is and who it is for.
 [ Join the sample line ]
 Sample restaurant. No sign-up.
-   / 1 /  / 2 /  / 3 /
-  /  5  / [ 6 ]  /  7  /     <- tilted room, table 6 in coral
+  [1]  [2]  [3]  [4]    | Your table |
+    [5]  [6]  [7]       | is ready!  |   <- the room, table 6 in coral, and the guest's phone
 ------------------------------ scroll
 QR for a phone, what guests get, what owners get, open your own line
 ```
@@ -63,7 +64,7 @@ Rows marked * were changed again because of that review; that score is my own. 7
 
 | Screen | Before | After | Why |
 |---|---|---|---|
-| Home | 3 | 8 | the tilted room is memorable and there is one clear action; the lower page repeats itself a little |
+| Home | 3 | 8 | the room is memorable and there is one clear action; the lower page repeats itself a little (scored when the room was tilted, before Dec 24) |
 | Start: PINs | 4 | 8 | PINs can't be missed; the main button sits at the bottom edge of a phone |
 | Insights | 5 | 8 | one huge number leads; the phone header is tall |
 | Host stand | 5 | 7 | strong map, but on a phone parties show twice and "Table 6 is ready" is below the first view |

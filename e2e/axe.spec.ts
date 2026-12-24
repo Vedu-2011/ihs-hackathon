@@ -21,7 +21,6 @@ async function check(page: Page, screen: string) {
 
 test("guest screens have no serious axe problems", async ({ page }) => {
   await page.goto("/");
-  await page.waitForTimeout(1500); // the home page's table fades to coral a moment after it loads
   await check(page, "home");
   await page.goto("/then-and-now");
   await check(page, "November and now");

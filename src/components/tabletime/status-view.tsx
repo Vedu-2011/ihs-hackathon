@@ -278,7 +278,7 @@ function WaitingState({
               <span
                 key={place}
                 className={cn(
-                  "min-w-0 flex-1 rounded-md transition-colors duration-300",
+                  "min-w-0 flex-1 rounded-md transition-colors duration-150",
                   place === Math.min(position ?? 0, seats) ? "bg-coral" : place < (position ?? 0) ? "bg-navy" : "bg-sand-deep",
                 )}
               />
@@ -370,8 +370,8 @@ function ReadyScreen({
   return (
     <div
       data-table-ready
-      // Deep sea-foam (not the bright #2BB39A) so the white text passes AA.
-      className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-sea-deep px-6 pt-2.5 pb-8 text-center text-surface"
+      // The one moving moment on this page: waiting turns green. Deep sea-foam (not the bright #2BB39A) so the white text passes AA.
+      className="motion-safe:animate-fade-in fixed inset-0 z-40 flex flex-col overflow-y-auto bg-sea-deep px-6 pt-2.5 pb-8 text-center text-surface"
     >
       <div className="flex w-full shrink-0 justify-end">
         <LanguageSwitch />
@@ -383,16 +383,7 @@ function ReadyScreen({
         className="flex flex-1 flex-col items-center justify-center-safe gap-5"
       >
         <p className="text-xl font-semibold">{party.name}, {t.partyOfInline(party.size)}</p>
-        <div className="relative flex items-center justify-center py-6">
-          {/* A ring that gently breathes out behind the message. */}
-          <span
-            aria-hidden
-            className="absolute size-72 rounded-full bg-sea/40 motion-safe:animate-ready-pulse"
-          />
-          <h1 className="relative font-display text-6xl leading-[1.02] font-extrabold text-surface">
-            {t.ready.title}
-          </h1>
-        </div>
+        <h1 className="py-6 font-display text-6xl leading-[1.02] font-extrabold text-surface">{t.ready.title}</h1>
         {table && (
           <p className="relative rounded-xl bg-surface px-7 py-3 font-display text-5xl font-extrabold text-sea-darker">
             {t.ready.table(table.number)}

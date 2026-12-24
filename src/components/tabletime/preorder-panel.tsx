@@ -177,7 +177,7 @@ export function PreorderPanel({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-4 rounded-2xl bg-surface p-5 text-left transition-transform duration-150 ease-out active:scale-[0.98]"
+        className="flex w-full items-center gap-4 rounded-2xl bg-surface p-5 text-left active:opacity-80"
       >
         <span className="flex-1">
           <span className="block font-display text-xl font-bold text-navy">{t.order.title}</span>
@@ -309,7 +309,7 @@ function StepButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex size-11 items-center justify-center rounded-lg bg-foam text-navy transition-[background-color,transform] duration-150 ease-out hover:bg-sand-deep active:scale-[0.94] disabled:opacity-40"
+      className="flex size-11 items-center justify-center rounded-lg bg-foam text-navy transition-colors duration-150 ease-out hover:bg-sand-deep active:opacity-80 disabled:opacity-40"
     >
       {children}
     </button>

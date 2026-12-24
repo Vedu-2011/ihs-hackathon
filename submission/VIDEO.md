@@ -40,7 +40,7 @@ In the voice video, everything from line 09 on comes about 2 seconds later (line
 | 21 | 2:22.2 to 2:27.6 | What's next, second half | Then a Spanish speaker to check the words, and alerts on real iPhones and Android phones. |
 | 22 | 2:28.4 to 2:35.4 | LineLess, the link, credits | Open your own line at getlineless.vercel.app. AI wrote the code. I chose what to build. |
 
-**Changed after filming (Dec 24):** shot 03 shows the home page without the guest's phone and without the sentence under the headline. The words of line 03 are still true.
+**Changed after filming (Dec 24):** shot 03 shows the home page with the tilted room, without the guest's phone and without the sentence under the headline. The room is flat and still now. The words of line 03 are still true.
 
 Two lines to know about. Line 19 says 431 tests: that was right when I made the video, and more were added later (the final count is in the write-up). Line 17 doesn't say
 that 19,600 of its 22,950 answers were one check, looking up a guest through the wrong restaurant. The write-up does.

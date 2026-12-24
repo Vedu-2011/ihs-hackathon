@@ -149,7 +149,7 @@ export function JoinForm({ slug }: { slug: string }) {
           maxLength={NAME_MAX_UNITS}
           autoComplete="given-name"
           placeholder={t.join.namePlaceholder}
-          className="h-13 rounded-lg bg-foam inset-shadow-[0_-2px_0_0_var(--muted-ink)] px-4 text-lg text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
+          className="h-13 rounded-lg bg-foam inset-shadow-[0_-2px_0_0_var(--muted-ink)] px-4 text-lg text-navy outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
         />
       </div>
 
@@ -164,7 +164,7 @@ export function JoinForm({ slug }: { slug: string }) {
               aria-pressed={size === n}
               onClick={() => setSize(n)}
               className={cn(
-                "flex h-14 items-center justify-center rounded-lg font-display text-2xl font-bold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97]",
+                "flex h-14 items-center justify-center rounded-lg font-display text-2xl font-bold transition-colors duration-150 ease-out active:opacity-80",
                 size === n
                   ? "bg-coral text-navy"
                   : "bg-foam text-navy hover:bg-sand-deep",

@@ -18,9 +18,8 @@ const textLink = "font-semibold underline underline-offset-4";
 export default function Home() {
   return (
     <main id="content" tabIndex={-1} className="flex flex-1 flex-col overflow-x-clip outline-none">
-      {/* First screen: the name, one line, one thing to do, and the room. Everything else is below. */}
-      <section className="h-svh min-h-[40rem] overflow-hidden">
-        <div className="mx-auto flex w-full max-w-[90rem] flex-col px-5 pt-4 sm:px-10 lg:pt-6">
+      {/* First screen: the name, one line, one thing to do, and the real thing. It holds still. Everything else is below. */}
+      <section className="mx-auto w-full max-w-[90rem] px-5 pt-4 pb-10 sm:px-10 lg:pt-6 lg:pb-14">
         <div className="flex items-center justify-between gap-4">
           <p className="w-fit rounded-lg bg-navy px-4 py-2 font-display text-lg font-extrabold tracking-tight text-surface">
             {APP_NAME}
@@ -29,26 +28,23 @@ export default function Home() {
             New since November
           </Link>
         </div>
-        <h1 className="mt-8 text-[11.6vw] sm:text-[clamp(3.35rem,8.7vw,9.5rem)] leading-[0.95] font-extrabold tracking-[-0.045em] lg:mt-10">
+        <h1 className="mt-8 text-[11.6vw] leading-[0.95] font-extrabold tracking-[-0.045em] sm:text-[clamp(3.35rem,8.7vw,9.5rem)] lg:mt-10">
           Know your wait. <span className="block text-balance">Then go for a walk.</span>
         </h1>
-        <p className="relative z-10 mt-5 max-w-md text-lg leading-snug text-navy lg:mt-7 lg:text-xl">
-          A waitlist for small restaurants: guests see their wait on their own phone, and the host calls them when a table is free.
-        </p>
-        <div className="relative z-10 mt-6 flex flex-col gap-3 lg:mt-7 lg:max-w-xs">
-          <SampleLineButton />
-          <p className="text-muted-foreground">
-            Sample restaurant. No sign-up.
-            {/* Its own line, so it never runs under the room map on a laptop. */}
-            <Link href="/start" className={cn(textLink, "block w-fit py-1 text-navy")}>
-              Or open a line for your own restaurant
-            </Link>
-          </p>
-        </div>
-        <div className="relative mx-auto mt-8 w-[112%] max-w-[72rem] self-center sm:w-full lg:-mt-44 lg:mr-0 lg:ml-auto lg:w-[72%] lg:self-end">
-          <HomeRoom className="max-sm:-translate-x-[21%]" />
-          <HomePhone className="absolute top-0 right-[13%] w-[8.25rem] sm:right-0 sm:w-56 lg:-top-56 lg:w-[17.5rem]" />
-        </div>
+        <div className="mt-5 grid gap-8 lg:mt-7 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-10 xl:grid-cols-[minmax(0,27rem)_minmax(0,1fr)] xl:gap-14">
+          <div className="flex flex-col gap-6 lg:gap-7">
+            <p className="max-w-md text-lg leading-snug text-navy lg:text-xl">
+              A waitlist for small restaurants: guests see their wait on their own phone, and the host calls them when a table is free.
+            </p>
+            <div className="flex flex-col gap-3">
+              <SampleLineButton />
+              <p className="text-muted-foreground">Sample restaurant. No sign-up.</p>
+            </div>
+          </div>
+          <div className="flex items-end gap-3 sm:gap-6">
+            <HomeRoom className="min-w-0 flex-1" />
+            <HomePhone className="w-[8.25rem] shrink-0 sm:w-52 lg:w-44 xl:w-[14.5rem]" />
+          </div>
         </div>
       </section>
 
@@ -95,7 +91,7 @@ export default function Home() {
 
       <section className="bg-sand-deep">
         <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-10 px-5 py-16 sm:px-10 md:flex-row md:items-center lg:gap-20 lg:py-24">
-          <Suspense fallback={<div className="size-[236px] shrink-0 animate-pulse max-md:hidden rounded-2xl bg-foam motion-reduce:animate-none" />}>
+          <Suspense fallback={<div className="size-[236px] shrink-0 max-md:hidden rounded-2xl bg-foam" />}>
             <JoinQr />
           </Suspense>
           <div className="flex max-w-xl flex-col items-start gap-4">

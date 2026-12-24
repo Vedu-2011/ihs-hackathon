@@ -84,7 +84,7 @@ export function TableFace({
       <Chairs count={Math.ceil(shown / 2)} className={chair} />
       <span
         className={cn(
-          "flex min-h-0 flex-1 flex-col items-center justify-center rounded-xl px-0.5 text-center transition-[background-color,color,box-shadow] duration-200",
+          "flex min-h-0 flex-1 flex-col items-center justify-center rounded-xl px-0.5 text-center transition-colors duration-150",
           body,
           className,
         )}

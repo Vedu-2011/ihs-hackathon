@@ -66,7 +66,7 @@ export function FriendlyMessage({
 // Quiet blocks in the shape of the page (a big number, then lines), shown while the first poll is in flight.
 export function LoadingBlocks({ label }: { label: string }) {
   return (
-    <div className="flex flex-1 flex-col gap-4 motion-safe:animate-pulse" role="status" aria-live="polite">
+    <div className="flex flex-1 flex-col gap-4" role="status" aria-live="polite">
       <div className="h-6 w-32 rounded-md bg-sand-deep" />
       <div className="h-32 w-44 rounded-2xl bg-sand-deep" />
       <div className="h-9 w-56 rounded-md bg-sand-deep" />

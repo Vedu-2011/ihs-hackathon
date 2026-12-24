@@ -172,7 +172,7 @@ Dec 24. For someone who has never seen it.
 - **Being called.** Before: a sample guest had to open the host stand, type a PIN, clear a table and pick themselves. After: "Call me to a table" on their own page
   does it in one tap, with the same hold and the same green screen. Only sample guests get the button. A guest who typed a name, or is in a real restaurant's line, never does. [`1881c3c`](https://github.com/Vedu-2011/ihs-hackathon/commit/1881c3c)
 - **Saying what it is.** Before: the home page showed a headline and a room, and never said who it was for. After: one sentence says so, and the guest's own phone
-  turns green in the same moment as their table. [`d59918e`](https://github.com/Vedu-2011/ihs-hackathon/commit/d59918e)
+  is beside the room. [`d59918e`](https://github.com/Vedu-2011/ihs-hackathon/commit/d59918e)
 - **Old beside new.** Before: only the video and these notes showed November. After: `/then-and-now` shows the same link, the same four guests and the same Spanish phone, before and after. [`d59918e`](https://github.com/Vedu-2011/ihs-hackathon/commit/d59918e)
 - **The link preview.** Before: a pasted link showed words only. After: it shows the home page. [`47327ee`](https://github.com/Vedu-2011/ihs-hackathon/commit/47327ee)
 - **A visitor keeps their table, again.** Before: if you were called in the same instant a made-up guest was being seated, they could take your table. After: it stays yours. A test
@@ -183,6 +183,15 @@ Dec 24. For someone who has never seen it.
   promised, whoever has seen the green screen for a minute gives theirs up. Nobody still waiting loses their place. [`93463f7`](https://github.com/Vedu-2011/ihs-hackathon/commit/93463f7)
 - **The menu.** Before: on a phone, "Order while you wait" opened behind a big "Total $0.00" bar that covered the first dishes. After: it opens on the dishes, and the total comes once
   you pick something. [`205133f`](https://github.com/Vedu-2011/ihs-hackathon/commit/205133f), [`51d7959`](https://github.com/Vedu-2011/ihs-hackathon/commit/51d7959), [`8b56b8f`](https://github.com/Vedu-2011/ihs-hackathon/commit/8b56b8f)
+
+## 12. Calmer
+
+Dec 24. I asked for fewer effects.
+
+- **The pages hold still.** Before: tables dropped into a tilted room, a phone slid up, and lights pulsed on the home page, the ready screen and the host map. After: one effect is
+  left, your page turning green when your table is ready. Everything that pulsed now has a plain ring or color.
+- **A shorter first screen.** Before: two links and a button competed. After: one sentence, one button, and the room with the guest's phone beside it, all in view on a phone and a laptop.
+- **One library less.** `tw-animate-css` is gone, and the home page is about 30 KB lighter.
 
 ## Still missing
 

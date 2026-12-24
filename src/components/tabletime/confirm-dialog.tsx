@@ -37,7 +37,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-navy/60 p-4 animate-in fade-in duration-150 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-navy/60 p-4 motion-safe:animate-fade-in sm:items-center"
       onClick={() => !busy && onCancel()}
     >
       <div
@@ -45,7 +45,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby="confirm-message"
-        className="w-full max-w-sm rounded-2xl bg-surface p-6 shadow-lift animate-in fade-in slide-in-from-bottom-4 duration-200"
+        className="w-full max-w-sm rounded-2xl bg-surface p-6 shadow-lift motion-safe:animate-fade-in"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="confirm-title" className="text-2xl font-bold">

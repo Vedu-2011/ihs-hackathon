@@ -12,7 +12,7 @@ let rowCounter = 0;
 export const newMenuRow = (group: MenuGroup = "Drinks"): MenuRow => ({ key: `row-${++rowCounter}`, name: "", price: "", group });
 
 export const inputClass =
-  "h-12 rounded-lg bg-surface inset-shadow-[0_-2px_0_0_var(--muted-ink)] px-3 text-base text-navy outline-none transition-shadow placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring";
+  "h-12 rounded-lg bg-surface inset-shadow-[0_-2px_0_0_var(--muted-ink)] px-3 text-base text-navy outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring";
 
 // A short list of drinks and starters guests can order while they wait. Used by /start and settings.
 export function MenuEditor({ rows, onChange }: { rows: MenuRow[]; onChange: (rows: MenuRow[]) => void }) {

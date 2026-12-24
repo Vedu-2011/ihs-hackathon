@@ -53,8 +53,8 @@ test("someone who typed their own name can't call themselves", async ({ page }) 
 // The second thing a judge does: play the host too, and watch their own phone change.
 test("sample line: open the host stand, clear a table, call yourself, and the guest page says it's ready", async ({ page }) => {
   await page.goto("/");
-  // Nothing on the first screen covers the link for owners.
-  await page.getByRole("link", { name: "Or open a line for your own restaurant" }).click({ trial: true });
+  // Nothing covers the link for owners.
+  await page.getByRole("link", { name: "Open your restaurant's line" }).click({ trial: true });
   await page.getByRole("button", { name: "Join the sample line" }).click();
   await expect(page.getByText(/^#\d+$/)).toBeVisible({ timeout: 10_000 });
   const name = (await page.getByText(/^\S+, party of 2$/).textContent())!.split(",")[0];

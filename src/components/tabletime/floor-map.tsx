@@ -261,7 +261,7 @@ export function FloorMap({
                 <TableFace
                   table={table}
                   className={cn(
-                    fresh.has(table.id) && "shadow-lift motion-safe:animate-preorder-glow",
+                    fresh.has(table.id) && "ring-4 ring-sea",
                     open && "ring-4 ring-coral",
                     open && drag?.over === table.id && "bg-coral text-navy shadow-lift",
                   )}
