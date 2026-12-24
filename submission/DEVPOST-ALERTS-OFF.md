@@ -76,7 +76,7 @@ The first thing that can go wrong with many restaurants is mixing them up, so a 
 
 Trying to break it also found real holes in the new code, and they're fixed now. The worst one let a staff tablet sign in again and again to get more guesses at the owner's PIN. Signing in again no longer gives new guesses.
 
-With the latest fixes in, I ran two pretend Friday nights on my own computer: 421 made-up parties at three restaurants, with the server killed once each night. Nobody was lost, put in line twice or called twice. In two harsher nights with 16 crashes each, guests who tapped Join again got 31 extra spots in line, and the host had to remove them.
+With the latest fixes in, I ran two pretend Friday nights on my own computer: 421 made-up parties at three restaurants, with the server killed once each night. Nobody was lost, put in line twice or called twice. In two harsher nights with 16 crashes each, guests who tapped Join again got 31 extra spots in line. I fixed that and ran the same two nights again: 0 extra spots.
 
 ### Usefulness: who it helps
 

@@ -142,7 +142,7 @@ Same evening, on `v2-app` with fixes 2 to 6, the demo reset and the name and clo
 | Parties | 421 | 421, the same ones |
 | Server kills | 2 | 32 |
 | Lost, at two tables, or called twice | 0 | 0 |
-| Extra spots in line (finding 6, still open) | 0 | 31 (12 and 19) |
+| Extra spots in line (finding 6, fixed the day after, see below) | 0 | 31 (12 and 19) |
 
 - **Waits, 353 called parties:** of 186 told "table is free", 99% were called within 5 minutes of the 1 minute I count for that. Of 167 told a wait, 24% were within 5 minutes and 65% were called sooner than the range. That is the same as before: no fix here touches the wait.
 - **The first rough run failed one check,** "phone disagrees with the host's screen". The mistake was most likely in my test: it removed an extra spot, then compared the phone with a screen read before that. It now reads the screen again. I ran that part of the night 18 more times. The same situation came up once, and phone and screen agreed. The first run is saved as `release-rough-seed-1-first-run.json` and is not counted above.

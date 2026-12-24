@@ -54,7 +54,7 @@ Without a PIN, the staff screens' data is only an error message. A new restauran
 ## A pretend Friday night
 
 Added Dec 23, evening. The built app ran on one Mac against a stand-in for the database, with made-up guests and a sped-up clock. Two nights, 421 parties, one server
-kill each: nobody lost, in line twice or called twice. Two rough nights with 16 kills each: 31 extra spots in line. How it works, what was attacked and what is still open: `docs/SECURITY-CHECK.md`.
+kill each: nobody lost, in line twice or called twice. Two rough nights with 16 kills each: 31 extra spots in line, and 0 when I ran them again after the fix on Dec 24. How it works, what was attacked and what is still open: `docs/SECURITY-CHECK.md`.
 
 ## Not tested
 
