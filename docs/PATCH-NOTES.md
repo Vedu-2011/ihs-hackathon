@@ -14,7 +14,7 @@ in between.
 | "Table ready" | A chime, only while the page is open | An alert that arrives with the page closed (tested on a Mac, not on a phone yet) |
 | Trying it out | Type a name first | One tap on the home page |
 | Staff PINs | One set, for the demo | Three per restaurant, stored scrambled, with a limit on wrong tries |
-| Automated tests | 200 | 532 (431 when the video was made), plus browser tests at phone and laptop size |
+| Automated tests | 200 | 540 (431 when the video was made), plus browser tests at phone and laptop size |
 
 The old demo still works, with the same PINs.
 
@@ -36,12 +36,12 @@ The old demo still works, with the same PINs.
 
 | A script did it | 375 px phone | 1440 px laptop |
 | --- | --- | --- |
-| At a person's pace | 38.7 s | 38.1 s |
+| At a person's pace (middle of 3 runs) | 38.5 s | 38.5 s |
 | As fast as it could (Dec 22) | 0.6 s | 0.8 s |
 
 "A person's pace" means typing 5 keys a second, 3 seconds to read each screen, 1 second for each extra tap and 15 seconds
-to write down the PINs, with a 25-character name, 3 table taps and 2 menu items. Two earlier rounds took 38.4 s and
-38.4 s, then 39.4 s and 38.0 s. The middle of all six is 38.4 s. It is an estimate. No restaurant owner has been timed. Run it again:
+to write down the PINs, with a 25-character name, 3 table taps and 2 menu items. All six runs on the final code
+took 38.2 to 38.7 s ([saved output](test-runs/human-pace.txt)). It is an estimate. No restaurant owner has been timed. Run it again:
 `npm run build && HUMAN_PACE=1 npx playwright test human-pace`.
 
 ## 2. The host seats people on a map of the room
@@ -162,6 +162,7 @@ Dec 23, late.
 - **`/start` threw an error behind the scenes.** Before: the browser's console showed React error #418, because the server and the browser disagreed about the time zone. After: no error. [`589a1c4`](https://github.com/Vedu-2011/ihs-hackathon/commit/589a1c4)
 - **Errors sit by their box.** Before: one message at the bottom of the form, and a screen reader wasn't told which box was wrong. After: the message is under its box, and the cursor goes there. [`aa23be0`](https://github.com/Vedu-2011/ihs-hackathon/commit/aa23be0)
 - **Easier by keyboard and easier to see.** Before: no way to skip the menu, and boxes with a very faint edge. After: a "Skip to the page" link first on each page, and a dark line under each box. [`aa23be0`](https://github.com/Vedu-2011/ihs-hackathon/commit/aa23be0)
+- **A visitor keeps their table.** Before: when the demo floor was full, a visitor's table could be cleared before a made-up one. After: made-up tables go first. [`ecdd57e`](https://github.com/Vedu-2011/ihs-hackathon/commit/ecdd57e)
 - **Security update.** Before: Next.js 16.4.5, with eight [notices](https://github.com/vercel/next.js/security/advisories) published Dec 15, five of them high. After: 16.5.3, which fixes all eight. The other packages `npm audit` listed were updated too, and it now lists none. [`5f2f557`](https://github.com/Vedu-2011/ihs-hackathon/commit/5f2f557)
 
 ## Still missing

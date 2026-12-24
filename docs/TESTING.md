@@ -71,8 +71,25 @@ kill each: nobody lost, in line twice or called twice. Two rough nights with 16 
   removes a free table in the same instant a host seats someone there, the table can vanish from the map while the
   party stays seated. Ten wrong PINs on one signed-in tablet lock that tablet for up to 15 minutes.
 - A phone that loses signal right after tapping Join can end up in line twice. The host can remove the extra one.
+- A guest who switches language in the same instant the host calls them can miss the alert. Their open page still says the table is ready.
 
 ## Results of the last full run
+
+Dec 23, 2026, night, on the code of commit `f498892` (Next.js 16.5.3). Type check, lint and a build from clean passed, and `npm audit` lists nothing. Unit and route tests: 540 passed.
+Browser tests, both sizes in one run: 85 passed, none failed, 3 skipped. After that commit only documents changed.
+
+- **375 px:** 42 passed, 2 skipped.
+- **1440 px:** 43 passed, 1 skipped.
+
+An hour earlier, on `223ff9d`, the 50-restaurant test failed: its requests timed out before they reached the server, while other jobs were using almost all of my Mac. It failed
+again by itself while the Mac was that busy, then passed 3 of 3 once it was calmer. The release before this one passed 3 of 3 in between, in about the same time.
+
+The person's-pace timing, run 3 times at both sizes: 38.2 to 38.7 seconds, middle 38.5. On `223ff9d`, 37.9 to 38.3. While the Mac was overloaded it took 39.2 to 44.2 seconds.
+Its pause for writing down the PINs is a fixed 15 seconds.
+
+Saved outputs, in [`test-runs/`](test-runs): `unit-f498892.txt`, `browser-f498892.txt`, `browser-223ff9d.txt` (the failed one) and `human-pace.txt`.
+
+## Results of the full run before that
 
 Dec 23, 2026, evening, on the code of commit `45d8c2e` (Next.js 16.4.5). Type check, lint and a build from clean passed. Unit and route tests: 532 passed.
 Browser tests: 65 passed, none failed, 3 skipped.

@@ -10,6 +10,9 @@
 2. **"Sunny Corner Cafe" is not open on the live site.** Its link is in the video and still says "Restaurant not found".
 3. Whether the 3-minute check, the demo reset and the Upstash limit were done is not recorded here.
 
+**Next release (built, not live yet):** the tip of `v2-app`. It has 8-digit PINs for new restaurants, five security fixes, a sample line that refills itself,
+Next.js 16.5.3, and clearer errors and keyboard use on the forms. What changed: `docs/PATCH-NOTES.md`, section 10.
+
 The rest of this page is the plan the release followed, kept for undo and for the next release.
 
 **Version released:** branch `v2`, app code at commit `500a165af8e98336633c268b4432982afde6019d` (`500a165`). It has the Next.js 16.4.5 update, the softer alert words and

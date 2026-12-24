@@ -1,0 +1,26 @@
+HUMAN_PACE=1 npx playwright test human-pace, production builds, Dec 23, 2026. A script, not a person.
+Each run started when the Mac's load was under 40, except where it says busy.
+
+commit f498892 (final app code), middle 38.5 s
+run 1  phone-375  38.7 s  (load 29.06 at the start)
+run 1  desktop-1440  38.6 s  (load 29.06 at the start)
+run 2  phone-375  38.5 s  (load 29.20 at the start)
+run 2  desktop-1440  38.5 s  (load 29.20 at the start)
+run 3  phone-375  38.5 s  (load 21.93 at the start)
+run 3  desktop-1440  38.2 s  (load 21.93 at the start)
+
+commit 223ff9d (the app works the same for this test), middle 38.1 s
+run 1  phone-375  38.1 s  (load 29.08 at the start, 13.21 after)
+run 1  desktop-1440  37.9 s  (load 29.08 at the start, 13.21 after)
+run 2  phone-375  38.3 s  (load 13.21 at the start, 13.30 after)
+run 2  desktop-1440  38.1 s  (load 13.21 at the start, 13.30 after)
+run 3  phone-375  38.2 s  (load 13.30 at the start, 22.71 after)
+run 3  desktop-1440  38.0 s  (load 13.30 at the start, 22.71 after)
+
+commit 223ff9d, busy: other jobs had the Mac's load between 108 and 190. Not used for the 38. Middle 41.9 s
+run 1  desktop-1440  44.0 s
+run 1  phone-375  44.2 s
+run 2  desktop-1440  40.5 s
+run 2  phone-375  43.3 s
+run 3  desktop-1440  39.2 s
+run 3  phone-375  39.5 s

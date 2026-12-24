@@ -1,7 +1,7 @@
 commit 500a165af8e98336633c268b4432982afde6019d
 committed Wed Dec 23 03:38:35 2026 -0800
 
- RUN  v4.1.12 /private/tmp/claude-501/-Users-mellamputivedhanth-Hackathons/62aeddfe-23ac-4be1-b6b6-823fc8011443/scratchpad/t-500a165
+ RUN  v4.1.12 <my folder>
 
 
  Test Files  26 passed (26)

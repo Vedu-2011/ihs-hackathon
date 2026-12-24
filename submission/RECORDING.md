@@ -57,6 +57,8 @@ Say "LineLess" like two words: line, less. Say the web address as "get line less
 22. **22.m4a** · 2:28.4 · up to 7.4 seconds
    "Open your own line at getlineless.vercel.app. AI wrote the code. I chose what to build."
 
+431 was the count when I recorded. The final count is higher and is in the write-up.
+
 ## If alerts stay off
 
 The planner tells you which version you need. For the one without alerts, **skip 10 and 15**, and record these four in place of 03, 16, 19 and 21:
