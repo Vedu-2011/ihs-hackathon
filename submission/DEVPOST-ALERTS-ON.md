@@ -48,9 +48,9 @@ On November 4 it only worked for one made-up restaurant. Now any restaurant can 
 
 **To try the rest:**
 
-1. Open [getlineless.vercel.app/start](https://getlineless.vercel.app/start), type a made-up restaurant name, and tap **Open my line**. Write down the three PINs.
-2. Tap **Try joining** on your phone and get in line. Tap **Español** for Spanish.
-3. Open the host stand with the host PIN and drag your party onto a free table, then pick **Tell them it's ready and hold it**. Your phone changes within a few seconds.
+1. Open [getlineless.vercel.app/start](https://getlineless.vercel.app/start), type a made-up restaurant name, and tap **Open my line**. Write down the three PINs and tick the box.
+2. Open the join link on your phone or in a second tab and get in line. Tap **Español** for Spanish.
+3. In the first tab, tap **Open the host stand** and drag your party onto a free table, then pick **Tell them it's ready and hold it**. The guest's page changes within a few seconds. You only need the host PIN in another tab or on another device.
 
 The old demo still works too. You can join at [/r/demo/join](https://getlineless.vercel.app/r/demo/join) and seat yourself at [/host/demo](https://getlineless.vercel.app/host/demo) with PIN **713206**. If no free table fits you, tap the button that says a table is clean first.
 
@@ -71,7 +71,7 @@ It didn't place, and then my next hackathon started and I left it there.
 | **Trying it out** | Type a name first | One tap on the home page, and a new look on every screen |
 | **Automated tests** | 200 | 568 (431 when I made the video), plus browser tests at phone and laptop size |
 
-Each change has a before, an after and its commit in the [patch notes](https://github.com/Vedu-2011/ihs-hackathon/blob/main/docs/PATCH-NOTES.md).
+Every change is in the [patch notes](https://github.com/Vedu-2011/ihs-hackathon/blob/main/docs/PATCH-NOTES.md). Most of them have a before and an after, and most link their commit.
 
 ### Execution: what was tested
 
@@ -85,7 +85,7 @@ For the alert, a script ran one real push. It turned the alert on, closed the pa
 
 ### Usefulness: who it helps
 
-- **Guests** don't have to stand at the door. If a table that fits is free and nobody ahead needs it, the page says so. If not, it shows the wait, usually as a range, based on how fast the last few parties were seated and how long each table has been taken. Once a guest has waited longer than that, it says so and makes no new promise until the host calls them. It never assumes a meal is shorter than 30 minutes. Until two parties have been seated, it starts from a guess of 6 minutes per party.
+- **Guests** don't have to stand at the door. If a table that fits is free and nobody ahead needs it, the page says so, but the host still picks who sits there. If not, it shows the wait, usually as a range, based on how fast the last few parties were seated and how long each table has been taken. Once a guest has waited longer than that, it says so and makes no new promise until the host calls them. It never assumes a meal is shorter than 30 minutes. Until two parties have been seated, it starts from a guess of 6 minutes per party.
 - **Hosts** see the line and the room together.
 - **Owners** see how many parties gave up and an estimate of what that cost. A new restaurant sees "Not enough data yet" until about 10 parties.
 
@@ -99,7 +99,7 @@ The alert uses the browser's own notifications, so there is no text message to p
 
 ### What already exists
 
-Restaurant waitlists are not a new idea. [Bzz](https://peerpush.com/p/bzz) lists QR check-in, a drag-and-drop floor plan and a free plan. [TablesReady](https://www.tablesready.com/restaurant-waitlist-software/) lets guests join by QR code and texts them, and [Waitwhile](https://waitwhile.com/pricing/) has a free plan for 50 visits a month. All three list more features than LineLess, but I haven't used any of them, so that comes from the pages linked here. LineLess is a small version with open code, and an owner can open a line without talking to anyone.
+Restaurant waitlists are not a new idea. [Bzz](https://peerpush.com/p/bzz) lists QR check-in, a drag-and-drop floor plan and a free plan. [TablesReady](https://www.tablesready.com/restaurant-waitlist-software/) lets guests join by QR code, texts them and has a free plan, and [Waitwhile](https://waitwhile.com/pricing/) has a free plan for 50 visits a month. All three list more features than LineLess, but I haven't used any of them, so that comes from the pages linked here. LineLess is a small version with open code. An owner can open a line without talking to anyone, but TablesReady and Waitwhile look like they allow that too.
 
 ### What an expert told me, and what I changed
 
@@ -110,7 +110,7 @@ I wrote to Dick Larson, a professor at MIT who studies waiting in line, and he a
 
 He hasn't tested LineLess. But his advice made me look at the mistake a guest would notice first, which is a wait that turns out wrong.
 
-On ten pretend nights with simulated guests, 954 were told a range like "15–20 min". Only 9% were called inside it. Most were called sooner, but 26% waited longer than the range said, with a middle overrun of about 9 minutes and a worst of 59. When a table was already free, the page was right 99% of the time.
+On ten pretend nights with simulated guests, 954 were told a range like "15–20 min". Only 9% were called inside it. Most were called sooner, but 26% waited longer than the range said, with a middle overrun of about 9 minutes and a worst of 59. When a table was already free, the page was right 99% of the time, which means those guests were called within 5 minutes.
 
 Before this, a guest who had waited too long just saw a new number, and nothing said the first one was wrong. I tested that new number too, and it held for only 12% of late guests on five new pretend nights. So now the page says the wait is longer than we said, that we can't tell how much longer, and that they still have their place. The host sees who is over and by how many minutes.
 
@@ -125,10 +125,11 @@ The November version only had to work for one restaurant. When there was a secon
 ### Limits
 
 - **No real restaurant has used it yet.** Every restaurant and guest in my tests was made up, so I don't know how close the wait times are on a real night.
-- **Longer waits are often wrong.** On ten pretend nights, only 9% of simulated guests who were told a range were called inside it. 58% were called sooner and 26% later. "A table is free now" was right 99% of the time.
+- **Longer waits are often wrong.** On ten pretend nights, only 9% of simulated guests who were told a range were called inside it. 58% were called sooner and 26% later. "A table is free now" was right 99% of the time, but the pretend hosts worked from the app's own suggestions, and a real host might not.
+- **A guest can be passed over.** The app offers the host the party that fits a free table best, not the one who has waited longest. On the same ten nights, 378 of the 1,776 parties that were called saw someone who joined later get called first, and the page doesn't tell them why. That count includes parties too big for the table that came free.
 - **A stranger with the join link can still add fake parties.** One internet connection can add 60 in 15 minutes, which makes everyone's wait look longer until the host removes them one by one. I left it because a tighter limit would also turn away a full restaurant on one Wi-Fi.
 - **The 38 seconds came from a script, and I haven't timed an owner.** About 37 of those seconds are pauses I set: 15 to write down the PINs, 9 to read three screens, 5 to type a 25-character name, 4.8 for two menu items and 3 for three table taps. At 2 keys a second instead of 5, the same setup adds up to about 53 seconds, and a longer menu takes longer.
-- **On an iPhone, the alert only works after the guest adds the page to the Home Screen,** because [Apple requires it](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/). The page shows the steps, and it still chimes while it is open. I haven't tested alerts on a real iPhone or Android phone.
+- **On an iPhone, the alert only works after the guest adds the page to the Home Screen,** because [Apple requires it](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/). The page shows the steps. Without the alert, it only chimes while the page is open and on the screen. I haven't tested alerts on a real iPhone or Android phone.
 - **The Spanish is machine-translated,** and no Spanish speaker has checked it. The host, staff and owner screens are only in English.
 - **I haven't tested heavy traffic on the live site.** The 50-restaurant test ran on my own computer with data kept in memory, not on the live database.
 - **A new restaurant's tables all start as free.** If guests are already eating, the host has to add and seat them first, or the line is told a table is free when it isn't.
