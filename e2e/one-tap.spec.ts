@@ -86,6 +86,18 @@ test("the demo's host stand says it is a sample", async ({ page }) => {
   await expect(page.getByText("Sample line at a made-up restaurant.")).toBeVisible({ timeout: 10_000 });
 });
 
+test("the menu opens with its dishes in view, and the total comes once something is picked", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Join the sample line" }).click();
+  await page.getByRole("button", { name: /^Order while you wait/ }).click();
+  const add = page.getByRole("button", { name: /^Add one/ }).first();
+  await expect(add).toBeInViewport({ ratio: 1 });
+  const send = page.getByRole("button", { name: "Send to kitchen" });
+  await expect(send).toBeHidden();
+  await add.click();
+  await expect(send).toBeInViewport({ ratio: 1 });
+});
+
 test("a wrong address says so and leads home", async ({ page }) => {
   expect((await page.goto("/nope"))?.status()).toBe(404);
   await page.getByRole("link", { name: "Go to the home page" }).click();

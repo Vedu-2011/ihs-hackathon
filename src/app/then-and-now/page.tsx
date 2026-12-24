@@ -146,8 +146,8 @@ function Pair({ kind, before, after }: { kind: "phone" | "laptop"; before: Pictu
           <Image
             src={src}
             alt={alt}
-            sizes={phone ? "(min-width: 1024px) 300px, 46vw" : "(min-width: 1024px) 50vw, 100vw"}
-            className={cn("w-full bg-surface shadow-soft", phone ? "rounded-2xl sm:rounded-3xl" : "rounded-xl")}
+            sizes={phone ? "(min-width: 1024px) 300px, 46vw" : "(min-width: 1024px) 50vw, (min-width: 640px) 100vw, 160vw"}
+            className={cn("w-full bg-surface shadow-soft", phone ? "rounded-2xl sm:rounded-3xl" : "rounded-xl max-sm:aspect-[4/3] max-sm:object-cover max-sm:object-left")}
           />
         </figure>
       ))}

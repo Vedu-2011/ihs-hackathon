@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, Minus, Plus } from "lucide-react";
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { postJson } from "@/lib/client-api";
 import type { Party, PreorderItem } from "@/lib/party";
@@ -55,6 +55,12 @@ export function PreorderPanel({
       setConfirmCancel(false);
     };
   }, []);
+
+  // The menu opens below the fold on a phone, so bring its top into view.
+  const menuTop = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (open) menuTop.current?.scrollIntoView({ block: "start" });
+  }, [open]);
 
   const items = itemsFromCart(cart, menu);
   const total = describePreorder(items, menu).total;
@@ -178,7 +184,7 @@ export function PreorderPanel({
       : t.order.send;
 
   return (
-    <section className="flex w-full flex-col gap-5 text-left" aria-label={t.order.title}>
+    <section ref={menuTop} className="flex w-full scroll-mt-4 flex-col gap-5 text-left" aria-label={t.order.title}>
       <button
         type="button"
         onClick={() => setOpen(false)}
@@ -204,32 +210,34 @@ export function PreorderPanel({
         </div>
       ))}
 
-      {/* Stays on screen while the guest scrolls the menu. */}
-      <div className="sticky bottom-3 flex flex-col gap-2 rounded-2xl bg-navy p-4 text-surface shadow-lift">
-        {error && (
-          <p role="alert" className="rounded-lg bg-surface px-3 py-2 text-base text-alert">
-            {guestError(error, language)}
-          </p>
-        )}
-        <div className="flex items-center justify-between">
-          <span className="font-semibold">{t.order.total}</span>
-          <span className="font-display text-2xl font-extrabold tabular-nums" aria-live="polite">
-            {formatPrice(total)}
-          </span>
-        </div>
-        <Button
-          className="h-12 text-base"
-          disabled={sending || (items.length === 0 && !hasOrder)}
-          onClick={send}
-        >
-          {sendLabel}
-        </Button>
-        {hasOrder && (
-          <Button variant="ghost" className="h-10 text-surface hover:bg-surface/15 hover:text-surface" disabled={sending} onClick={() => setOpen(false)}>
-            {t.order.keepCurrent}
+      {/* Stays on screen while the guest scrolls the menu. Not before they pick something: it would cover the dishes. */}
+      {(items.length > 0 || hasOrder) && (
+        <div className="sticky bottom-3 flex flex-col gap-2 rounded-2xl bg-navy p-4 text-surface shadow-lift">
+          {error && (
+            <p role="alert" className="rounded-lg bg-surface px-3 py-2 text-base text-alert">
+              {guestError(error, language)}
+            </p>
+          )}
+          <div className="flex items-center justify-between">
+            <span className="font-semibold">{t.order.total}</span>
+            <span className="font-display text-2xl font-extrabold tabular-nums" aria-live="polite">
+              {formatPrice(total)}
+            </span>
+          </div>
+          <Button
+            className="h-12 text-base"
+            disabled={sending}
+            onClick={send}
+          >
+            {sendLabel}
           </Button>
-        )}
-      </div>
+          {hasOrder && (
+            <Button variant="ghost" className="h-10 text-surface hover:bg-surface/15 hover:text-surface" disabled={sending} onClick={() => setOpen(false)}>
+              {t.order.keepCurrent}
+            </Button>
+          )}
+        </div>
+      )}
     </section>
   );
 }
