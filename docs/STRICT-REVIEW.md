@@ -25,6 +25,16 @@ This part was written before any test was run. Results go below it and don't cha
 | 9 | One slip on Remove at the host stand | It asks first |
 | 10 | Every screen at 320 px wide | No sideways scroll, nothing cut off |
 
+## Rough nights again (written 10:40 AM, before the run)
+
+The old run killed the server 16 times a night, each time right after a save. It left 31 extra spots in line
+(12 on seed 1, 19 on seed 2), because the pretend guests tapped Join again and got a second place.
+
+- Same two nights, same 16 kills. The one change: guests send the retry id the real phone now sends.
+- An extra spot is a saved party nobody holds, once its guest has another place or a second copy shows up.
+- Target: 0 extra spots on both nights, and no other problem found. Scored once.
+- Control: the same nights with the retry id switched off. It must find extra spots again, or the count is blind.
+
 ## Score
 
 Rubric before (my own score from the last job): 84.5 of 100.

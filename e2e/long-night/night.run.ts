@@ -5,6 +5,7 @@
 // Pretend: the guests, how long they eat and how patient they are (my assumptions, below), and the database
 // (test-support/redis-stand-in.ts, which outlives the server). Real: the app, its routes and its Redis client.
 
+import { createHash } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,6 +24,8 @@ const MODE = process.env.NIGHT_MODE ?? "normal";
 const LABEL = process.env.NIGHT_LABEL ?? "";
 // NIGHT_UNTIL=50 stops after 50 pretend minutes, to repeat one moment many times.
 const UNTIL = Number(process.env.NIGHT_UNTIL ?? 0);
+// NIGHT_OLD_PHONE=1: guests don't send the retry id, like the app before Dec 24. Shows the count still notices.
+const OLD_PHONE = process.env.NIGHT_OLD_PHONE === "1";
 const PORT = Number(process.env.NIGHT_PORT ?? 3145);
 const BASE = `http://127.0.0.1:${PORT}`;
 const MIN = 60_000;
@@ -85,7 +88,7 @@ const clock = () => pretend + (Date.now() - setAt);
 const problems: string[] = [];
 const interrupted: string[] = []; // rough nights: the save each kill landed on
 const refused: Record<string, number> = {};
-const seen = { restartDoubles: 0, savedButErrored: 0, kills: 0, requests: 0, statusPolls: 0, movedUpAfterRemoval: 0 };
+const seen = { restartDoubles: 0, savedAskingAgain: 0, savedButErrored: 0, kills: 0, requests: 0, statusPolls: 0, movedUpAfterRemoval: 0 };
 
 let app: ChildProcess;
 async function startApp(url: string) {
@@ -206,7 +209,9 @@ async function arrive(place: Place, guest: Guest) {
     if (low > guest.patience) return void Object.assign(guest, { stage: "gone", end: "didn't join, wait too long" });
   }
   guest.tries++;
-  const body = { name: guest.name, size: guest.size };
+  // Every try sends the same id, like the real join page and walk-in box.
+  const tryId = createHash("sha256").update(`${SEED}:${place.slug}:${guest.name}`).digest("hex").slice(0, 32);
+  const body = { name: guest.name, size: guest.size, ...(OLD_PHONE ? {} : { tryId }) };
   const answer = guest.walkIn
     ? await ask(place, "POST", `/api/r/${place.slug}/walk-ins`, host(place, 0), body)
     : await ask(place, "POST", `/api/r/${place.slug}/parties`, {}, body);
@@ -291,14 +296,21 @@ async function check(place: Place, when: string, afterRestart: boolean) {
   if (!view) return void problems.push(`${when} ${place.key}: the host's screen didn't load`);
   const known = new Map(place.guests.filter((g) => g.id).map((g) => [g.id!, g]));
   const inLine = new Map<string, LineEntry>();
+  const unheard = new Set<Guest>();
   let removed = 0;
   for (const party of view.parties) {
     if (inLine.has(party.id)) problems.push(`${when} ${party.name} is in line twice under one id`);
     inLine.set(party.id, party);
     if (known.has(party.id)) continue;
-    // Saved, but the guest never got the answer (server killed). They tap Join again, so the host removes this one.
+    // Saved, but the guest never got the answer (server killed). They tap Join again next step.
     const guest = place.guests.find((g) => g.name === party.name)!;
     if (!guest.restart) problems.push(`${when} ${party.name} is in line without having been told`);
+    if (!guest.id && !unheard.has(guest)) {
+      unheard.add(guest);
+      seen.savedAskingAgain++;
+      continue;
+    }
+    // They already have a place, so this one is an extra spot. The host removes it.
     seen.restartDoubles++;
     await ask(place, "POST", `/api/r/${place.slug}/parties/${party.id}/remove`, host(place, 0));
     removed++;
