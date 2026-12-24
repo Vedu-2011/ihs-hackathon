@@ -27,7 +27,7 @@ const textLink = "font-semibold underline decoration-2 underline-offset-[5px] tr
 
 const STEPS = [
   { Picture: SignPicture, text: "Alex scans the code at the door and types a name." },
-  { Picture: WalkPicture, text: "The phone shows the wait, so Alex goes for a walk." },
+  { Picture: WalkPicture, text: "The phone shows the wait, and Alex keeps the page open." },
   { Picture: TablePicture, text: "A table is clean. LineLess tells the host who fits it." },
 ];
 
@@ -49,7 +49,7 @@ export default function Home() {
         </nav>
         <div className={cn(grid, "items-end pt-2 lg:pt-4")}>
           <h1 className="text-[12.2vw] leading-[0.95] font-extrabold tracking-[-0.045em] sm:text-[clamp(3.5rem,7.1vw,6.5rem)] lg:col-span-7">
-            Know your wait. <span className="block text-coral-deep">Go for a walk.</span>
+            Know your wait. <span className="block text-coral-deep">Right on your phone.</span>
           </h1>
           <div className="mt-5 flex flex-col gap-5 lg:col-span-5 lg:col-start-8 lg:mt-0 lg:gap-6 lg:pb-2">
             <p>A waitlist for small restaurants. Your phone tells you when your table is ready.</p>

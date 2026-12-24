@@ -1,14 +1,14 @@
-# Video: before and after, 2:38 (or 2:14 without alerts)
+# Video: before and after, 2:14, without alerts
 
 For checkpoint x lineage, "Unfinished Business". The video is required and scored. **Not uploaded yet.**
 
-- **File:** `lineless-v2-voice.mp4`, on my own computer, not in this repo. 1920 x 1080, 30 fps.
+- **File:** `lineless-v2-voice-alerts-off.mp4`, on my own computer, not in this repo. 1920 x 1080, 30 fps.
 - **Sound:** my own voice over quiet music. See "The versions with my voice" below. The captions-only files are the backup. Never an AI voice.
 - **The story:** a made-up cafe opens its line, prints its sign, a guest joins in Spanish, the host drags the party to a
-  table, and the alert arrives. The dead end from November is on screen at 0:01, and the same link working is on screen by 0:09.
+  table, and her open page says it is ready. The dead end from November is on screen at 0:01, and the same link working is on screen by 0:09.
 
-**Two versions, upload only one.** The first shows the alert. If alerts are still off on the live site, upload
-`lineless-v2-voice-alerts-off.mp4` instead: see "The version without alerts" and "The versions with my voice" below.
+**Two versions, upload only this one.** `lineless-v2-voice.mp4` (2:38) shows the alert, which is switched off on the live site.
+See "The version without alerts" and "The versions with my voice" below.
 
 ## Script
 
@@ -135,7 +135,7 @@ YouTube may still show a music notice. If it does, the license above is the answ
 1. Done Dec 23: v2 is on the live link.
 2. **Still to do:** open a line named "Sunny Corner Cafe" on the live site. The video says "Same link today", but on Dec 23 at 6:05 AM PT
    that link still said "Restaurant not found", because nobody has opened that cafe there yet.
-3. Add the two alert settings (`docs/RELEASE.md`). Until then the live site has no "Alert me" button, and shots 10 and 15 show something a judge can't try. If they stay off, use the other version.
+3. Alerts stay off, so put the new home page and door sign words on the live site. This video shows them.
 4. Read the live rules once more for length and required words. Plan: 2 to 3 minutes, before and after, patch notes.
 5. If a number changes, change it in `timeline.js` and `stage.html` (and `timeline-off.js` and `stage-off.html`), then draw the video again.
 

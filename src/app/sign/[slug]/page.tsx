@@ -59,7 +59,7 @@ async function SignContent({ slug }: { slug: string }) {
           </div>
           <p className="font-display text-[clamp(1.5rem,5vw,2.75rem)] font-extrabold text-navy print:text-5xl">Scan to join the line</p>
           <p className="max-w-[28ch] text-[clamp(1rem,2.5vw,1.375rem)] text-ink print:text-2xl">
-            Wait anywhere. We&apos;ll update your phone when your table is ready. No app needed.
+            Keep the page open. It tells you when your table is ready. No app needed.
           </p>
         </div>
         <p className="w-full text-sm text-ink print:text-base">

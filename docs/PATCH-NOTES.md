@@ -11,7 +11,7 @@ in between.
 | Who can use it | One made-up restaurant | Any restaurant can open its own line at `/start` |
 | Seating guests | Take the suggested table, or pick from a list | Drag the party onto a map of the room, or tap, or use the keyboard |
 | Guest's language | English only | English or Spanish, picked from the phone |
-| "Table ready" | A chime, only while the page is open | An alert that arrives with the page closed (tested on a Mac, not on a phone yet) |
+| "Table ready" | A chime, only while the page is open | Built, but switched off on the live site: an alert that arrives with the page closed (tested on a Mac, not on a phone yet) |
 | Trying it out | Type a name first | One tap to join, one more to be called |
 | Staff PINs | One set, for the demo | Three per restaurant, stored scrambled, with a limit on wrong tries |
 | Automated tests | 200 | 568 (431 when the video was made), plus browser tests at phone and laptop size |
@@ -67,7 +67,9 @@ took 38.2 to 38.7 s ([saved output](test-runs/human-pace.txt)). This is only an 
 - **Limits.** The Spanish is machine-translated and no Spanish speaker has checked it yet. The restaurant's own menu
   shows as the restaurant wrote it. Host, staff and owner screens are in English only.
 
-## 4. An alert when the page is closed
+## 4. An alert for a closed page (built, switched off on the live site)
+
+The live site hides the "Alert me" button, so guests there have to keep the page open. Everything below was tested on my own Mac.
 
 - **The alert.** Before: the guest had to keep the page open to hear a chime. After: one tap on "Alert me when my table
   is ready", and the alert comes through the browser's own notifications. [`86fe350`](https://github.com/Vedu-2011/ihs-hackathon/commit/86fe350) [`571d3fa`](https://github.com/Vedu-2011/ihs-hackathon/commit/571d3fa)
@@ -233,4 +235,5 @@ He hasn't tested LineLess, but his advice made me look at what a guest sees when
 - No real restaurant has used it.
 - Longer waits are often wrong. On ten pretend nights, only 9% of guests told a range were called inside it, and most were called sooner. The page now says so when a guest is late, but the ranges are as narrow as before.
 - It doesn't send text messages, because they cost money for every guest.
+- The closed-page alert is switched off on the live site, so a guest has to keep the page open.
 - Alerts on real phones, and heavy traffic on the live site, are untested.

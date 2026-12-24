@@ -1,6 +1,6 @@
 # LineLess
 
-A waitlist for small sit-down restaurants. Guests scan a code at the door, see their place and their wait, and go for a walk. The host
+A waitlist for small sit-down restaurants. Guests scan a code at the door and see their place and their wait on their own phone. The host
 drags them onto a free table, and their phone tells them it's ready. No app to download, no text messages to pay for.
 
 **Try it:** [getlineless.vercel.app](https://getlineless.vercel.app). Tap **Join the sample line**, then **Call me to a table**.
@@ -18,7 +18,7 @@ before and after, is in the [patch notes](docs/PATCH-NOTES.md).
 | Who | Where | What it does |
 | --- | --- | --- |
 | Owner | `/start`, `/settings/<name>`, `/insights/<name>` | Open a line, change tables and menu, see what long waits cost |
-| Guest | `/r/<name>/join` | Join, see the wait, order a drink, get the alert. English or Spanish |
+| Guest | `/r/<name>/join` | Join, see the wait, order a drink, see when the table is ready. English or Spanish |
 | Host | `/host/<name>` | The line and a map of the room. Seat people by drag, tap or keyboard |
 | Staff | `/staff/<name>` | Mark tables empty and clean, see the orders |
 | Door | `/sign/<name>` | A one-page QR sign to print |
@@ -53,8 +53,8 @@ arithmetic you can read in [`src/lib/wait.ts`](src/lib/wait.ts) and [`src/lib/es
 ## Limits
 
 - No real restaurant has used it yet.
-- The closed-page alert worked in Chromium on a Mac. Real iPhones and Android phones are untested, and an iPhone needs
-  the page on its Home Screen first.
+- A guest has to keep the page open. An alert for a closed page is built and worked in Chromium on a Mac, but it is switched
+  off on the live site and untested on real phones.
 - The Spanish is machine-translated and not checked by a Spanish speaker.
 - Heavy traffic on the live site is untested. What was tested: [docs/TESTING.md](docs/TESTING.md).
 

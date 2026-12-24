@@ -38,9 +38,9 @@ together, the owner sees what waits cost. Setup is short and nothing needs an ap
 
 ## Presentation, 15
 
-**Evidence.** 12 designed cards and a thumbnail, true before and after pairs, a number first, limits stated plainly. Every "now" card and video shot is the real app, with the small differences listed in [GALLERY.md](GALLERY.md) and [VIDEO.md](VIDEO.md).
+**Evidence.** 11 designed cards and a thumbnail, true before and after pairs, a number first, limits stated plainly. Every "now" card and video shot is the real app, with the small differences listed in [GALLERY.md](GALLERY.md) and [VIDEO.md](VIDEO.md).
 
-**Gaps.** Two things in them can't be tried on the live site yet: the "Alert me" button and the Sunny Corner Cafe link. The video is cut (2:38, captions and my own voice) but not uploaded, and it is required.
+**Gaps.** One thing in them can't be tried on the live site yet: the Sunny Corner Cafe link. The video is cut (2:14, captions and my own voice) but not uploaded, and it is required.
 
 ## Patch notes, 10
 
@@ -52,7 +52,7 @@ The repo is public, and the links open while signed out.
 
 ## Before submitting, biggest gain first
 
-1. Add the two alert settings to the live site, or follow [IF-ALERTS-OFF.md](IF-ALERTS-OFF.md), which has every changed line, four cards and a second video ready.
+1. Put the new home page and door sign words on the live site, before the video goes up.
 2. Open "Sunny Corner Cafe" on the live site, so the link in the video works. On Dec 23 it said "Restaurant not found".
 3. Listen to the voice video, then upload it.
 4. Make the Lineage report.
@@ -71,5 +71,5 @@ The repo is public, and the links open while signed out.
 | Patch notes | Done |
 | Description: who, where it was, why it stopped, what's next | Done, in [DEVPOST.md](DEVPOST.md). One line, why I came back, is mine to write |
 | AI disclosure | Done, in DEVPOST.md |
-| 2 to 3 minute video | Made, 2:38, with my own voice. Not uploaded. [VIDEO.md](VIDEO.md) |
+| 2 to 3 minute video | Made, 2:14, with my own voice. Not uploaded. [VIDEO.md](VIDEO.md) |
 | Lineage report | Made last, after the final commit. Its link goes on the Devpost page |
