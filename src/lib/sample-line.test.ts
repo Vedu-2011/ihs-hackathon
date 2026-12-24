@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/r/[slug]/sample-join/route";
+import { POST as callMe } from "@/app/api/r/[slug]/parties/[id]/sample-call/route";
 import { POST as openRestaurant } from "@/app/api/restaurants/route";
 import { GET as hostStand } from "@/app/api/r/[slug]/queue/route";
 import { POST as resetDemo } from "@/app/api/r/[slug]/reset/route";
@@ -7,7 +8,7 @@ import { POST as addSampleGuests } from "@/app/api/r/[slug]/sample-guests/route"
 import { GET as phoneStatus } from "@/app/api/r/[slug]/parties/[id]/route";
 import { DEMO_GUEST_MAX_AGE_MS, keepSampleTables, MAX_SAMPLE_JOINS, refreshSampleLine, SAMPLE_MAX_AGE_MS } from "./sample-line";
 import { getRestaurant } from "./restaurant-store";
-import { createParty, getParty, getTableStates, listParties, resetRestaurant, resetTables, savePushTarget, takePushTarget, updatePartyStatus, updateTable } from "./store";
+import { createParty, getParty, getTableStates, listParties, resetRestaurant, resetTables, savePushTarget, setPreorder, takePushTarget, updatePartyStatus, updateTable } from "./store";
 import { tonightStats } from "./line";
 import { tableViews } from "./tables";
 import type { Party } from "./party";
@@ -98,6 +99,102 @@ describe("POST /api/r/[slug]/sample-join", () => {
     const refused = await join("demo", from);
     expect(refused.status).toBe(429);
     expect(refused.body.error).toMatch(/try again/i);
+  });
+});
+
+async function call(id: string, slug = "demo") {
+  const response = await callMe(new Request("http://localhost/", { method: "POST" }), { params: Promise.resolve({ slug, id }) });
+  return { status: response.status, body: (await response.json()) as { party: Party; error?: string } };
+}
+
+describe("POST /api/r/[slug]/parties/[id]/sample-call", () => {
+  it("calls a one-tap visitor to a table that fits and holds it for them", async () => {
+    const demo = (await getRestaurant("demo"))!;
+    const { party } = (await join()).body;
+    const { status, body } = await call(party.id);
+    expect(status).toBe(200);
+    expect(body.party).toMatchObject({ id: party.id, status: "notified" });
+    const views = tableViews(demo.tables, await getTableStates(demo), await listParties("demo"), Date.now());
+    const table = views.find((t) => t.id === body.party.tableId)!;
+    expect(table.reservedFor?.partyId).toBe(party.id);
+    expect(table.seats).toBeGreaterThanOrEqual(party.size);
+  });
+
+  it("sends their order to the kitchen, like the host's Notify", async () => {
+    const demo = (await getRestaurant("demo"))!;
+    const { party } = (await join()).body;
+    await setPreorder("demo", party.id, [{ itemId: demo.menu[0].id, qty: 1 }]);
+    expect((await call(party.id)).body.party.foodReadyAt).toBeTruthy();
+  });
+
+  it("answers a double tap with the same table and holds only one", async () => {
+    const demo = (await getRestaurant("demo"))!;
+    const { party } = (await join()).body;
+    const [a, b] = await Promise.all([call(party.id), call(party.id)]);
+    const again = await call(party.id);
+    expect([a.status, b.status, again.status]).toEqual([200, 200, 200]);
+    const { tableId } = (await getParty("demo", party.id))!;
+    expect([a, b, again].map((r) => r.body.party.tableId)).toEqual([tableId, tableId, tableId]);
+    const held = Object.entries(await getTableStates(demo)).filter(([, t]) => t.heldFor === party.id);
+    expect(held.map(([id]) => id)).toEqual([tableId]);
+  });
+
+  it("never promises one table to two visitors", async () => {
+    const visitors = [];
+    for (let i = 0; i < 4; i++) visitors.push((await join()).body.party.id);
+    const calls = await Promise.all(visitors.map((id) => call(id)));
+    const tables = calls.filter((c) => c.status === 200).map((c) => c.body.party.tableId);
+    expect(tables.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(tables).size).toBe(tables.length);
+  });
+
+  it("keeps finding tables for a long run of visitors", async () => {
+    for (let i = 0; i < 16; i++) {
+      const { party } = (await join()).body;
+      expect((await call(party.id)).status, `visitor ${i + 1}`).toBe(200);
+      vi.setSystemTime(Date.now() + 4 * 60_000);
+    }
+  });
+
+  it("says so in words when every table is promised to someone", async () => {
+    const statuses = [];
+    let refused: string | undefined;
+    for (let i = 0; i < 20 && !refused; i++) {
+      const result = await call((await join()).body.party.id);
+      statuses.push(result.status);
+      refused = result.body.error;
+    }
+    expect(statuses.at(-1)).toBe(409);
+    expect(refused).toMatch(/taken right now/);
+  });
+
+  it("refuses made-up guests, people who typed a name, people who left, and unknown spots", async () => {
+    const visitor = (await join()).body.party;
+    const madeUp = await createParty("demo", "Clem", 2, 5, Date.now(), false, true, true);
+    const typed = await createParty("demo", "Priya", 2, 5);
+    expect((await call(madeUp.id)).status).toBe(403);
+    expect((await call(typed.id)).status).toBe(403);
+    expect((await getParty("demo", typed.id))?.status).toBe("waiting");
+    await updatePartyStatus("demo", visitor.id, { status: "left", leftReason: "self" }, "waiting");
+    expect((await call(visitor.id)).status).toBe(409);
+    expect((await call("nope")).status).toBe(404);
+  });
+
+  it("refuses any restaurant that isn't the demo", async () => {
+    const opened = await openRestaurant(
+      new Request("http://localhost/api/restaurants", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": visitor() },
+        body: JSON.stringify({
+          name: `Cedar Table ${Date.now()}`, avgCheckPerPerson: 30, timeZone: "America/New_York",
+          tables: [{ seats: 2, count: 1 }], menu: [],
+        }),
+      }),
+    );
+    const { slug } = (await opened.json()) as { slug: string };
+    const guest = await createParty(slug, "Priya", 2, 5, Date.now(), false, true);
+    expect((await call(guest.id, slug)).status).toBe(403);
+    expect((await getParty(slug, guest.id))?.status).toBe("waiting");
   });
 });
 

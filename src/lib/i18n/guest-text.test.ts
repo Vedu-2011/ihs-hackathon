@@ -6,6 +6,7 @@ import { apiRequest } from "@/lib/client-api";
 import { MAX_PARTY_SIZE, NAME_MAX_LENGTH, validateJoin } from "@/lib/party";
 import { MAX_ITEM_QTY, MAX_LINE_ITEMS, validatePreorder } from "@/lib/preorder";
 import { MENU_GROUPS, type MenuItem } from "@/lib/restaurants";
+import { NO_SAMPLE_TABLE, SAMPLE_VISITORS_ONLY } from "@/lib/sample-line";
 import { createParty, updatePartyStatus } from "@/lib/store";
 import { GUEST_TEXT, guestError } from "./guest-text";
 import { LANGUAGES, languageFromHeader, pickLanguage } from "./language";
@@ -97,6 +98,8 @@ describe("guestError", () => {
       orderError([{ itemId: "a", qty: 1 }, { itemId: "a", qty: 1 }]),
       RESTAURANT_NOT_FOUND,
       PARTY_NOT_FOUND,
+      SAMPLE_VISITORS_ONLY,
+      NO_SAMPLE_TABLE,
       ...(await Promise.all(failures)),
     ];
     for (const message of messages) {

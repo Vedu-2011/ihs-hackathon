@@ -2,6 +2,7 @@
 // a made-up name, with a few made-up parties ahead if nobody is waiting. Demo restaurant only.
 
 import { clientIp } from "./access";
+import { fireOrder } from "./food";
 import { activeInOrder } from "./line";
 import { isActive, type Party } from "./party";
 import { validatePreorder } from "./preorder";
@@ -22,8 +23,9 @@ import {
   storeKey,
   updatePartyStatus,
   updateTable,
+  type UpdateResult,
 } from "./store";
-import { tableViews } from "./tables";
+import { notifiedFor, tableViews, waitingIds } from "./tables";
 import { quoteFor, waitInfo } from "./wait";
 
 export const MAX_SAMPLE_JOINS = 30;
@@ -280,4 +282,57 @@ export async function joinSampleLine(request: Request, restaurant: Restaurant, s
   const party = await createParty(slug, freeName(inLine), VISITOR_SIZE, quote.mid, Date.now(), false, true);
   await keepSampleTables(restaurant);
   return { ok: true, party, created: true };
+}
+
+export const SAMPLE_VISITORS_ONLY = "Only the host can call this party.";
+export const NO_SAMPLE_TABLE = "Every table is taken right now. Please try again in a moment.";
+
+type NotUpdated = Extract<UpdateResult, { ok: false }>["reason"];
+export type SampleCall = { ok: true; party: Party } | { ok: false; reason: NotUpdated | "not_a_visitor" | "no_table" };
+
+// The host's Notify, done by a one-tap visitor for themselves: hold a table that fits, then call them
+// to it. Goes around whoever is ahead of them. Same holds as the host stand, so a table is never promised twice.
+export async function callSampleVisitor(restaurant: Restaurant, partyId: string): Promise<SampleCall> {
+  const { slug } = restaurant;
+  const visitor = await getParty(slug, partyId);
+  if (!visitor) return { ok: false, reason: "not_found" };
+  if (!visitor.sample || addedByApp(visitor)) return { ok: false, reason: "not_a_visitor" };
+  // A second tap, or the host stand got there first.
+  if (visitor.status === "notified") return { ok: true, party: visitor };
+  if (visitor.status !== "waiting") return { ok: false, reason: "not_in_line" };
+
+  await keepSampleTables(restaurant);
+  const parties = await listParties(slug);
+  const views = tableViews(restaurant.tables, await getTableStates(restaurant), parties, Date.now());
+  const isDirty = (status: string) => Number(status === "cleaning");
+  const options = views
+    .filter((t) => t.status !== "occupied" && !t.reservedFor && t.seats >= visitor.size)
+    .sort((a, b) => isDirty(a.status) - isDirty(b.status) || a.seats - b.seats || a.number - b.number);
+
+  for (const table of options) {
+    if (table.status === "cleaning") await updateTable(restaurant, table.id, { kind: "clean" });
+    const hold = await updateTable(restaurant, table.id, {
+      kind: "hold",
+      partyId,
+      notifiedHere: notifiedFor(table.id, parties),
+      waiting: waitingIds(parties),
+    });
+    if (!hold.ok) continue; // someone else just got it
+
+    const now = Date.now();
+    const result = await updatePartyStatus(
+      slug,
+      partyId,
+      { status: "notified", tableId: table.id, fireOrder: (latest) => fireOrder(latest.preorder, restaurant.menu, parties, now, partyId) },
+      "waiting",
+    );
+    if (result.ok) return { ok: true, party: result.party };
+    // Called for another table at the same moment, or gone: give this one back.
+    const latest = await getParty(slug, partyId);
+    if (latest?.status !== "notified" || latest.tableId !== table.id) {
+      await updateTable(restaurant, table.id, { kind: "release", partyId });
+    }
+    return latest?.status === "notified" ? { ok: true, party: latest } : { ok: false, reason: result.reason };
+  }
+  return { ok: false, reason: "no_table" };
 }

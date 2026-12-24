@@ -57,10 +57,11 @@ const en = {
     next: "You're next!",
     frontOfLine: "Front of the line",
     keepOpen: "Keep this page open. It updates automatically.",
-    sampleTitle: "Now be the host",
-    sampleBody: (name: string) =>
-      `Open the host stand and drag ${name} onto a free table. Then come back here to see your table is ready.`,
-    sampleLink: "Open the host stand",
+    sampleTitle: "Nobody works here, so you be the host",
+    sampleBody: "On a real night the host taps this. Here it skips you past the line.",
+    sampleCall: "Call me to a table",
+    sampleCalling: "Finding a table…",
+    sampleLink: "Or do it from the host stand",
   },
 
   alert: {
@@ -104,6 +105,9 @@ const en = {
     notified: (sinceIso: string | null, now: number) =>
       `Notified ${sinceIso && now ? formatAgo(sinceIso, now) : "just now"}`,
     orderInKitchen: "Your pre-order is being prepared",
+    // Sample line only: where to look next.
+    sampleHost: "See your table on the host stand",
+    sampleChanges: "See what changed since November",
   },
 
   seated: {
@@ -163,6 +167,8 @@ const en = {
     orderUnknownItem: "Sorry, one of those items isn't on the menu.",
     orderBadQty: `Each item's quantity must be between 1 and ${MAX_ITEM_QTY}.`,
     orderRepeated: "Each menu item can only be listed once.",
+    sampleVisitorsOnly: "Only the host can call this party.",
+    noSampleTable: "Every table is taken right now. Please try again in a moment.",
   },
 };
 
@@ -230,10 +236,11 @@ const es: GuestText = {
     next: "¡Sigues tú!",
     frontOfLine: "Frente de la fila",
     keepOpen: "Deja esta página abierta. Se actualiza sola.",
-    sampleTitle: "Ahora ponte en el lugar del restaurante",
-    sampleBody: (name) =>
-      `Abre la recepción (en inglés) y arrastra a ${name} a una mesa libre. Luego vuelve aquí y verás que tu mesa está lista.`,
-    sampleLink: "Abrir la recepción",
+    sampleTitle: "Aquí no trabaja nadie, así que llámate tú",
+    sampleBody: "En una noche real lo toca el anfitrión. Aquí te adelanta en la fila.",
+    sampleCall: "Llámame a una mesa",
+    sampleCalling: "Buscando una mesa…",
+    sampleLink: "O hazlo desde la recepción (en inglés)",
   },
 
   alert: {
@@ -275,6 +282,8 @@ const es: GuestText = {
     goToHost: "Acércate a la recepción, por favor",
     notified: (sinceIso, now) => `Te avisamos ${sinceIso && now ? agoEs(sinceIso, now) : "hace un momento"}`,
     orderInKitchen: "Estamos preparando tu pedido",
+    sampleHost: "Ver tu mesa en la recepción (en inglés)",
+    sampleChanges: "Ver qué cambió desde noviembre (en inglés)",
   },
 
   seated: {
@@ -331,6 +340,8 @@ const es: GuestText = {
     orderUnknownItem: "Lo sentimos, uno de esos productos no está en el menú.",
     orderBadQty: `La cantidad de cada producto debe ser de 1 a ${MAX_ITEM_QTY}.`,
     orderRepeated: "Cada producto del menú solo puede aparecer una vez.",
+    sampleVisitorsOnly: "Solo el anfitrión puede llamar a este grupo.",
+    noSampleTable: "Todas las mesas están ocupadas. Inténtalo de nuevo en un momento.",
   },
 };
 

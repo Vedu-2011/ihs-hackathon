@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { usePolling, useReconnecting } from "@/hooks/use-polling";
 import { apiRequest, isConnectionProblem, postJson } from "@/lib/client-api";
 import type { WaitRange } from "@/lib/estimate";
@@ -61,6 +61,7 @@ export function StatusView({
   const [leaving, setLeaving] = useState(false);
   const [leaveError, setLeaveError] = useState<string | null>(null);
   const lastStatus = useRef<PartyStatus | null>(null);
+  const lastLoad = useRef(0);
 
   useEffect(() => listenForFirstInteraction(), []);
 
@@ -84,27 +85,28 @@ export function StatusView({
   // Seated and left are final, so stop polling once we reach them.
   const finished = notFound || (data !== null && !isActive(data.party));
 
-  usePolling(
-    async () => {
-      const result = await apiRequest<StatusData>(`/api/r/${slug}/parties/${partyId}`);
-      setNow(Date.now());
-      report(!isConnectionProblem(result));
-      if (result.ok) {
-        // Buzz + chime only on the change to "ready", not when the page opens already ready.
-        const status = result.data.party.status;
-        if (status === "notified" && lastStatus.current === "waiting") alertTableReady();
-        lastStatus.current = status;
-        setData(result.data);
-      } else if (result.status === 404) {
-        setNotFound(true);
-        if (loadSavedPartyId(slug) === partyId) clearSavedPartyId(slug);
-      }
-      // Any other failure: keep showing the last known state. After a few in a row
-      // the "Reconnecting…" pill appears (see useReconnecting).
-    },
-    POLL_MS,
-    !finished,
-  );
+  async function load() {
+    const thisLoad = ++lastLoad.current;
+    const result = await apiRequest<StatusData>(`/api/r/${slug}/parties/${partyId}`);
+    // A newer one is on its way: a late "waiting" must not hide "ready" and chime again.
+    if (thisLoad !== lastLoad.current) return;
+    setNow(Date.now());
+    report(!isConnectionProblem(result));
+    if (result.ok) {
+      // Buzz + chime only on the change to "ready", not when the page opens already ready.
+      const status = result.data.party.status;
+      if (status === "notified" && lastStatus.current === "waiting") alertTableReady();
+      lastStatus.current = status;
+      setData(result.data);
+    } else if (result.status === 404) {
+      setNotFound(true);
+      if (loadSavedPartyId(slug) === partyId) clearSavedPartyId(slug);
+    }
+    // Any other failure: keep showing the last known state. After a few in a row
+    // the "Reconnecting…" pill appears (see useReconnecting).
+  }
+
+  usePolling(load, POLL_MS, !finished);
 
   async function leaveLine() {
     setLeaving(true);
@@ -148,7 +150,7 @@ export function StatusView({
     <div className="flex flex-1 flex-col">
       {party.status === "waiting" && (
         <>
-          <WaitingState data={data} slug={slug} pushKey={pushKey}>
+          <WaitingState data={data} slug={slug} pushKey={pushKey} onCalled={load}>
             <PreorderPanel
               slug={slug}
               partyId={partyId}
@@ -187,7 +189,7 @@ export function StatusView({
         </>
       )}
       {party.status === "notified" && (
-        <ReadyScreen party={party} order={order} table={data.table} foodReadyAt={data.food.readyAt} now={now} />
+        <ReadyScreen slug={slug} party={party} order={order} table={data.table} foodReadyAt={data.food.readyAt} now={now} />
       )}
       {party.status === "seated" && (
         <>
@@ -218,11 +220,13 @@ function WaitingState({
   data,
   slug,
   pushKey,
+  onCalled,
   children,
 }: {
   data: StatusData;
   slug: string;
   pushKey: string | null;
+  onCalled: () => Promise<void>;
   children: React.ReactNode;
 }) {
   const { t } = useGuestLanguage();
@@ -281,16 +285,7 @@ function WaitingState({
         </div>
       </div>
 
-      {/* Nobody works at the sample restaurant, so the visitor calls themselves. */}
-      {party.sample && (
-        <section className="flex flex-col items-start gap-2 rounded-2xl bg-sand-deep p-5">
-          <h2 className="text-xl font-bold">{t.status.sampleTitle}</h2>
-          <p>{t.status.sampleBody(party.name)}</p>
-          <Link href={`/host/${slug}`} target="_blank" className={cn(buttonVariants({ variant: "navy" }), "mt-2 h-12 px-5 text-base")}>
-            {t.status.sampleLink}
-          </Link>
-        </section>
-      )}
+      {party.sample && <SampleCall slug={slug} partyId={party.id} onCalled={onCalled} />}
 
       <TableAlert alert={alert} />
 
@@ -302,14 +297,50 @@ function WaitingState({
   );
 }
 
+// Nobody works at the sample restaurant, so the visitor calls themselves: one tap here, or from the host stand.
+function SampleCall({ slug, partyId, onCalled }: { slug: string; partyId: string; onCalled: () => Promise<void> }) {
+  const { language, t } = useGuestLanguage();
+  const [calling, setCalling] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function callMe() {
+    setCalling(true);
+    setError(null);
+    const result = await postJson<{ party: Party }>(`/api/r/${slug}/parties/${partyId}/sample-call`);
+    if (result.ok) await onCalled();
+    else setError(result.error);
+    setCalling(false);
+  }
+
+  return (
+    <section className="flex flex-col items-start gap-2 rounded-2xl bg-sand-deep p-5">
+      <h2 className="text-xl font-bold">{t.status.sampleTitle}</h2>
+      <p>{t.status.sampleBody}</p>
+      <Button className="mt-2 h-14 w-full text-lg" disabled={calling} onClick={callMe}>
+        {calling ? t.status.sampleCalling : t.status.sampleCall}
+      </Button>
+      {error && (
+        <p role="alert" className="w-full rounded-lg bg-alert-tint px-3 py-2 text-alert">
+          {guestError(error, language)}
+        </p>
+      )}
+      <Link href={`/host/${slug}`} target="_blank" className="py-2.5 font-semibold text-navy underline underline-offset-4">
+        {t.status.sampleLink}
+      </Link>
+    </section>
+  );
+}
+
 // Full-screen, high-contrast: the guest should see it from across the room.
 function ReadyScreen({
+  slug,
   party,
   order,
   table,
   foodReadyAt,
   now,
 }: {
+  slug: string;
   party: Party;
   order: PreorderSummary;
   table: StatusData["table"];
@@ -360,6 +391,17 @@ function ReadyScreen({
             </h2>
             <OrderLines order={order} className="mt-3 text-surface" inverted />
           </section>
+        )}
+        {/* Not for real guests: they have a table to walk to. */}
+        {party.sample && (
+          <nav className="mt-2 flex flex-col items-center text-lg font-semibold underline underline-offset-4">
+            <Link href="/then-and-now" className="py-2.5">
+              {t.ready.sampleChanges}
+            </Link>
+            <Link href={`/host/${slug}`} target="_blank" className="py-2.5">
+              {t.ready.sampleHost}
+            </Link>
+          </nav>
         )}
       </div>
     </div>
