@@ -40,7 +40,7 @@ export function SampleLineButton() {
 
   return (
     <div className="flex flex-col gap-3">
-      <Button className="h-14 w-full rounded-xl px-7 text-lg sm:w-fit" disabled={joining} onClick={join}>
+      <Button className="h-14 w-full rounded-xl px-7 text-lg sm:w-fit lg:text-xl" disabled={joining} onClick={join}>
         {joining ? "Getting your spot…" : "Join the sample line"}
       </Button>
       {error && (

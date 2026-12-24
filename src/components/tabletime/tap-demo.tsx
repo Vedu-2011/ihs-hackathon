@@ -19,12 +19,12 @@ export function TapDemo() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-12">
-      <div className="overflow-hidden rounded-3xl bg-sand text-ink shadow-[0_40px_60px_-28px_rgb(0_0_0/0.6)] lg:col-span-8">
+      <div className="overflow-hidden rounded-3xl bg-navy-deep text-ink shadow-[0_40px_60px_-28px_rgb(0_0_0/0.6)] lg:col-span-8">
         <div className="flex items-center justify-between bg-navy-deep px-5 py-5 font-display text-xl leading-none font-extrabold text-surface sm:px-6">
           <p>White Crab</p>
           <p>Host stand</p>
         </div>
-        <div className="flex flex-col gap-4 p-3 sm:p-6">
+        <div className="flex flex-col gap-4 bg-sand p-3 sm:p-6">
           <div className="flex min-h-20 flex-col justify-between gap-3 rounded-2xl bg-sea-tint p-4 sm:flex-row sm:items-center sm:pl-5">
             <p role="status" className="text-lg leading-snug font-semibold text-navy">
               {told ? "Alex knows. Table 6 is held." : "Table 6 is ready for Alex, party\u00a0of\u00a03"}
@@ -56,7 +56,7 @@ export function TapDemo() {
       </div>
       {/* On a phone Alex's screen comes first, right above the button, so the change is in view. */}
       <div role="img" aria-label={told ? "Alex's phone: Your table is ready, Table 6" : "Alex's phone: number 1 in line"} className="max-lg:order-first lg:col-span-4">
-        <HomePhone ready={told} className="mx-auto h-[25.5rem] w-full max-w-[19rem] lg:h-full lg:max-w-none" />
+        <HomePhone ready={told} className="mx-auto h-[25.5rem] w-full max-w-[19rem] max-lg:[&_.called]:justify-end max-lg:[&_.called]:pb-9 max-lg:[&_.called>:first-child]:block max-lg:[&_.called>:last-child]:hidden lg:h-full lg:max-w-none" />
       </div>
     </div>
   );

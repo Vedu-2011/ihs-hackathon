@@ -99,7 +99,23 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 3. New since November, old next to new. */}
+      {/* 3. The number. */}
+      <section className="bg-sand-deep">
+        <div className={cn(wrap, band, grid, "items-end gap-y-10")}>
+          <div className="flex flex-col gap-6 lg:col-span-7">
+            <h2 className={h2}>
+              The server crashes. <span className="block text-coral-deep">You keep your spot.</span>
+            </h2>
+            <p className="max-w-[31rem]">
+              I crashed it 32 times over two pretend nights. Guests who tried again used to get a second spot in line. Now they keep the
+              one they have.
+            </p>
+          </div>
+          <ExtraSpots className="lg:col-span-5 lg:col-start-8" />
+        </div>
+      </section>
+
+      {/* 4. New since November, old next to new. */}
       <section className={cn(wrap, band)}>
         <div className={cn(grid, "items-end gap-y-5")}>
           <h2 className={cn(h2, "lg:col-span-7")}>
@@ -112,7 +128,7 @@ export default function Home() {
             </Link>
           </p>
         </div>
-        <div className="relative mt-10 h-[36rem] overflow-hidden rounded-3xl bg-[linear-gradient(200deg,#7fcabb,#cfeae3_75%)] text-navy sm:h-[40rem] lg:mt-14 lg:h-[44rem] lg:rounded-[2.25rem]">
+        <div className="relative mt-10 h-[34.875rem] overflow-hidden rounded-3xl bg-[linear-gradient(200deg,#7fcabb,#cfeae3_75%)] text-navy sm:h-[40rem] lg:mt-14 lg:h-[44rem] lg:rounded-[2.25rem]">
           <div className="absolute inset-x-5 top-6 flex justify-between lg:inset-x-12 lg:top-1/2 lg:-translate-y-1/2">
             <p>
               <b className={cn(h3, "block font-display")}>November</b> English only
@@ -125,60 +141,43 @@ export default function Home() {
             <Shot
               src={spanishNovember}
               alt="November: the join page in English, on a phone set to Spanish"
-              className="-mr-44 ml-0 w-56 shrink-0 sm:mt-12 sm:-mr-14 sm:w-72 lg:mt-20 lg:-mr-8 lg:w-80"
+              className="-mr-[12.5rem] w-56 shrink-0 sm:mt-12 sm:-mr-14 sm:w-72 lg:mt-20 lg:-mr-8 lg:w-80"
             />
-            <Shot src={spanishNow} alt="Now: the same join page in Spanish" className="relative mt-24 w-64 shrink-0 sm:mt-0 sm:w-88 lg:w-[25.5rem]" />
+            <Shot src={spanishNow} alt="Now: the same join page in Spanish" className="relative mt-[5.375rem] w-[17.5rem] shrink-0 sm:mt-0 sm:w-88 lg:w-[25.5rem]" />
           </div>
         </div>
       </section>
 
-      {/* 4. The number, then what it can't do. */}
+      {/* 5. What it can't do yet. */}
       <section className="bg-sand-deep">
         <div className={cn(wrap, band)}>
-          <div className={cn(grid, "items-end gap-y-10")}>
-            <div className="flex flex-col gap-6 lg:col-span-7">
-              <h2 className={h2}>
-                The server crashes. <span className="block text-coral-deep">You keep your spot.</span>
-              </h2>
-              <p className="max-w-[31rem]">
-                I crashed it 32 times over two pretend nights. Guests who tried again used to get a second spot in line. Now they keep
-                the one they have.
-              </p>
-            </div>
-            <ExtraSpots className="lg:col-span-5 lg:col-start-8" />
-          </div>
-          <div className={cn(grid, "mt-20 items-start gap-y-6 lg:mt-32")}>
-            <div className="lg:col-span-7">
-              <h2 className={h2}>
-                No real restaurant <span className="block">has used it yet.</span>
-              </h2>
-              <div className="mt-8 max-w-[34rem] lg:mt-10">
-                <div aria-hidden className="grid grid-cols-[repeat(13,1fr)] gap-x-1.5 gap-y-2.5 lg:gap-x-3 lg:gap-y-4">
+          <h2 className={h2}>No real restaurant has used it yet.</h2>
+          <div className={cn(grid, "mt-12 gap-y-12 lg:mt-16")}>
+            <div className="lg:col-span-6">
+              <div className="flex items-center gap-6 lg:gap-8">
+                <p className={cn(h2, "font-display text-coral-deep")}>24%</p>
+                <div aria-hidden className="grid flex-1 grid-cols-[repeat(13,1fr)] gap-x-1 gap-y-2 lg:gap-x-2.5 lg:gap-y-3">
                   {Array.from({ length: 25 }, (_, i) => (
-                    <Guest key={i} className={i < 6 ? "fill-sea" : "fill-navy/20 [&>circle]:fill-navy/20"} />
+                    <Guest key={i} className={i < 6 ? "fill-coral" : "fill-navy/20 [&>circle]:fill-navy/20"} />
                   ))}
                 </div>
-                <p className="mt-5 text-navy">
-                  On two pretend nights, <b className="font-semibold">24%</b> of guests were called within 5 minutes of the wait they were
-                  told.
-                </p>
               </div>
-            </div>
-            <div className="flex flex-col gap-6 lg:col-span-5 lg:col-start-8 lg:pt-1">
-              <p>
-                <b className="font-semibold text-navy">Waits are often off.</b> Most of those guests were called sooner than they were
-                told.
+              <p className="mt-5">
+                <b className="font-semibold text-navy">Waits are often off.</b> On two pretend nights, 24% of guests were called within 5
+                minutes of the wait they were told. Most were called sooner.
               </p>
-              <p>
-                <b className="font-semibold text-navy">The Spanish is unchecked.</b> A machine translated it, and no Spanish speaker has
-                read it yet.
+            </div>
+            <div className="flex gap-6 lg:col-span-5 lg:col-start-8 lg:gap-8 lg:pt-1.5">
+              <p className={cn(h2, "font-display text-coral-deep")}>0</p>
+              <p className="lg:pt-0.5">
+                <b className="font-semibold text-navy">Spanish speakers have checked the Spanish.</b> A machine translated it.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 5. Open your line, or be a guest first. */}
+      {/* 6. Open your line, or be a guest first. */}
       <section className="overflow-hidden bg-coral bg-[image:radial-gradient(60%_90%_at_95%_0%,#ff9a80,transparent)] text-navy">
         <div className={cn(wrap, grid, "items-center gap-y-14 pt-20 lg:pt-32")}>
           <div className="flex flex-col items-start gap-6 lg:col-span-7 lg:gap-8 lg:pb-32">
@@ -190,7 +189,7 @@ export default function Home() {
           </div>
           {/* The sign, taped to a glass door. */}
           <div className="relative rounded-t-3xl bg-sea-darker p-4 pb-0 shadow-[0_0_70px_-10px_rgb(109_31_12/0.7)] lg:col-span-5 lg:col-start-8 lg:p-6 lg:pb-0">
-            <div className="relative rounded-t-xl bg-[linear-gradient(115deg,#cfeae3_28%,#e9f7f3_28%_44%,#cfeae3_44%_52%,#e9f7f3_52%_58%,#bfe3da_58%)] pt-12 pr-4 pb-14 pl-8 lg:px-16 lg:pt-16 lg:pb-20">
+            <div className="relative rounded-t-xl bg-[linear-gradient(115deg,#cfeae3_28%,#e9f7f3_28%_44%,#cfeae3_44%_52%,#e9f7f3_52%_58%,#bfe3da_58%)] pt-12 pr-4 pb-14 pl-8 lg:px-16 lg:pt-14 lg:pb-12">
               <span className="absolute top-1/2 left-3 h-32 w-3 -translate-y-1/2 rounded-md bg-navy shadow-[3px_5px_6px_rgb(10_30_51/0.3)] lg:left-5 lg:h-48 lg:w-4" />
               <div className="relative rounded-lg bg-surface p-3 pt-5 pb-4 text-center text-ink shadow-[0_18px_30px_-12px_rgb(10_30_51/0.5)] lg:p-7">
                 <span className="absolute -top-3 left-1/2 h-7 w-20 -translate-x-1/2 -rotate-2 bg-coral" />
