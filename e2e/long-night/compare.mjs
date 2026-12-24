@@ -1,6 +1,7 @@
 // Quoted waits next to the real ones, from the saved nights: node e2e/long-night/compare.mjs 1 2 3 4 5
+// or by file name: node e2e/long-night/compare.mjs release-seed-1 release-seed-2
 import { readFileSync } from "node:fs";
-const guests = process.argv.slice(2).flatMap((seed) => JSON.parse(readFileSync(new URL(`results/seed-${seed}.json`, import.meta.url), "utf8")).guests);
+const guests = process.argv.slice(2).flatMap((seed) => JSON.parse(readFileSync(new URL(`results/${/^\d+$/.test(seed) ? `seed-${seed}` : seed}.json`, import.meta.url), "utf8")).guests);
 const mid = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : NaN; };
 const pct = (a, test) => `${Math.round((100 * a.filter(test).length) / a.length)}%`;
 const f = (n) => n.toFixed(1);

@@ -19,6 +19,8 @@ const SEED = Number(process.env.NIGHT_SEED ?? 1);
 // NIGHT_MODE=rough: 16 kills, each on a chosen save, so the server dies between two saves.
 // NIGHT_MODE=control: the saved data is damaged on purpose, to show the checks below would notice.
 const MODE = process.env.NIGHT_MODE ?? "normal";
+// NIGHT_LABEL=release- keeps a rerun next to the older results instead of over them.
+const LABEL = process.env.NIGHT_LABEL ?? "";
 const PORT = Number(process.env.NIGHT_PORT ?? 3145);
 const BASE = `http://127.0.0.1:${PORT}`;
 const MIN = 60_000;
@@ -460,7 +462,7 @@ it(`a pretend Friday night, seed ${SEED}`, async () => {
         called: g.calledAt && g.joinedAt && (g.calledAt - g.joinedAt) / MIN, seated: g.seatedAt && g.joinedAt && (g.seatedAt - g.joinedAt) / MIN, passedOver: g.passedOver, notifyOk: g.notifyOk,
       })),
     };
-    writeFileSync(`e2e/long-night/results/${MODE === "normal" ? "" : `${MODE}-`}seed-${SEED}${MEAL_TIMES === 1 ? "" : `-meals-${MEAL_TIMES}`}.json`, `${JSON.stringify(result)}\n`);
+    writeFileSync(`e2e/long-night/results/${LABEL}${MODE === "normal" ? "" : `${MODE}-`}seed-${SEED}${MEAL_TIMES === 1 ? "" : `-meals-${MEAL_TIMES}`}.json`, `${JSON.stringify(result)}\n`);
     const { guests: _guests, ...summary } = result;
     void _guests;
     console.info(`NIGHT ${JSON.stringify({ ...summary, problems: problems.slice(0, 15), problemCount: problems.length }, null, 1)}`);
