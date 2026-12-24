@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { DEMO_PINS, enterPin } from "./helpers";
+import { DEMO_PINS, enterPin, joinLine } from "./helpers";
 
 // The first thing a judge does: open the home page, tap once, see a place in line.
 test("home page: one tap shows your place in a sample line within 10 seconds", async ({ page }) => {
@@ -21,6 +21,33 @@ test("home page: one tap shows your place in a sample line within 10 seconds", a
   await expect(page).toHaveURL(spot);
 });
 
+// Then one more tap, on the same phone: called to a table.
+test("sample line: call yourself to a table, then see November beside now", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Join the sample line" }).click();
+  const call = page.getByRole("button", { name: "Call me to a table" });
+  await call.click();
+  const ready = page.locator("[data-table-ready]");
+  await expect(ready).toBeVisible({ timeout: 5_000 });
+  await expect(ready.getByText(/^Table \d+$/)).toBeVisible();
+
+  // Still called after a refresh, and it never goes back to waiting.
+  await page.reload();
+  await expect(ready).toBeVisible();
+  await expect(call).toBeHidden();
+
+  await page.getByRole("link", { name: "See what changed since November" }).click();
+  await expect(page.getByRole("heading", { name: /In November, one restaurant/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^November 4:/ })).toHaveCount(3);
+  await expect(page.getByRole("img", { name: /^Now:/ })).toHaveCount(3);
+});
+
+test("someone who typed their own name can't call themselves", async ({ page }) => {
+  await joinLine(page, "demo", "Alex", 3);
+  await expect(page.getByText(/^#\d+$/)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("button", { name: "Call me to a table" })).toHaveCount(0);
+});
+
 // The second thing a judge does: play the host too, and watch their own phone change.
 test("sample line: open the host stand, clear a table, call yourself, and the guest page says it's ready", async ({ page }) => {
   await page.goto("/");
@@ -31,7 +58,7 @@ test("sample line: open the host stand, clear a table, call yourself, and the gu
   const name = (await page.getByText(/^\S+, party of 2$/).textContent())!.split(",")[0];
 
   const opened = page.waitForEvent("popup");
-  await page.getByRole("link", { name: "Open the host stand" }).click();
+  await page.getByRole("link", { name: "Or do it from the host stand" }).click();
   const host = await opened;
   await expect(host.getByText(`Its PIN is ${DEMO_PINS.host}`)).toBeVisible();
   await enterPin(host, DEMO_PINS.host);

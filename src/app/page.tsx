@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { HomePhone } from "@/components/tabletime/home-phone";
 import { HomeRoom } from "@/components/tabletime/home-room";
 import { JoinQrCode } from "@/components/tabletime/join-qr-code";
 import { SampleLineButton } from "@/components/tabletime/sample-line-button";
@@ -20,13 +21,21 @@ export default function Home() {
       {/* First screen: the name, one line, one thing to do, and the room. Everything else is below. */}
       <section className="h-svh min-h-[40rem] overflow-hidden">
         <div className="mx-auto flex w-full max-w-[90rem] flex-col px-5 pt-4 sm:px-10 lg:pt-6">
-        <p className="w-fit rounded-lg bg-navy px-4 py-2 font-display text-lg font-extrabold tracking-tight text-surface">
-          {APP_NAME}
-        </p>
-        <h1 className="mt-8 text-[clamp(3.35rem,8.7vw,9.5rem)] leading-[0.95] font-extrabold tracking-[-0.045em] lg:mt-10">
-          Know your wait. <span className="sm:block">Then go for a walk.</span>
+        <div className="flex items-center justify-between gap-4">
+          <p className="w-fit rounded-lg bg-navy px-4 py-2 font-display text-lg font-extrabold tracking-tight text-surface">
+            {APP_NAME}
+          </p>
+          <Link href="/then-and-now" className={cn(textLink, "py-2.5 text-navy")}>
+            November and now
+          </Link>
+        </div>
+        <h1 className="mt-8 text-[11.6vw] sm:text-[clamp(3.35rem,8.7vw,9.5rem)] leading-[0.95] font-extrabold tracking-[-0.045em] lg:mt-10">
+          Know your wait. <span className="block text-balance">Then go for a walk.</span>
         </h1>
-        <div className="relative z-10 mt-7 flex flex-col gap-3 lg:mt-10">
+        <p className="relative z-10 mt-5 max-w-md text-lg leading-snug text-navy lg:mt-7 lg:text-xl">
+          A waitlist for small restaurants: guests see their wait on their own phone, and the host calls them when a table is free.
+        </p>
+        <div className="relative z-10 mt-6 flex flex-col gap-3 lg:mt-7 lg:max-w-xs">
           <SampleLineButton />
           <p className="text-muted-foreground">
             Sample restaurant. No sign-up.
@@ -36,7 +45,10 @@ export default function Home() {
             </Link>
           </p>
         </div>
-        <HomeRoom className="mx-auto mt-10 w-[112%] max-w-[72rem] self-center sm:w-full lg:-mt-20 lg:mr-0 lg:ml-auto lg:w-[72%] lg:self-end" />
+        <div className="relative mx-auto mt-8 w-[112%] max-w-[72rem] self-center sm:w-full lg:-mt-44 lg:mr-0 lg:ml-auto lg:w-[72%] lg:self-end">
+          <HomeRoom className="max-sm:-translate-x-[21%]" />
+          <HomePhone className="absolute top-0 right-[13%] w-[8.25rem] sm:right-0 sm:w-56 lg:-top-56 lg:w-[17.5rem]" />
+        </div>
         </div>
       </section>
 

@@ -30,7 +30,7 @@ export function HomeRoom({ className }: { className?: string }) {
                 >
                   <TableFace table={table} className="lg:[&>span:first-child]:text-4xl lg:[&>span:last-child]:text-lg" />
                   {yours && (
-                    <div className="absolute inset-0 motion-safe:animate-table-lit" style={{ animationDelay: "800ms" }}>
+                    <div className="absolute inset-0 motion-safe:animate-table-lit" style={{ animationDelay: "1100ms" }}>
                       <span className="absolute inset-0 rounded-2xl shadow-[0_0_70px_18px_rgb(255_107_74/0.45)]" />
                       <span className="relative block h-full">
                         <TableFace table={table} yours className="lg:[&>span:first-child]:text-4xl lg:[&>span:last-child]:text-lg" />

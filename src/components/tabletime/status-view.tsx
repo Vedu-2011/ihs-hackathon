@@ -256,6 +256,8 @@ function WaitingState({
         </div>
       </div>
 
+      {party.sample && <SampleCall slug={slug} partyId={party.id} onCalled={onCalled} />}
+
       <div>
         {/* One seat per place, from where they joined (left) to the front (right). Theirs is coral. */}
         <div
@@ -284,8 +286,6 @@ function WaitingState({
           <span className={cn(position === 1 && "font-bold text-navy")}>{position === 1 ? t.status.next : t.status.frontOfLine}</span>
         </div>
       </div>
-
-      {party.sample && <SampleCall slug={slug} partyId={party.id} onCalled={onCalled} />}
 
       <TableAlert alert={alert} />
 
