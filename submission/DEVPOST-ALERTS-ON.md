@@ -103,7 +103,7 @@ Restaurant waitlists are not a new idea. [Bzz](https://peerpush.com/p/bzz) lists
 
 ### What I learned
 
-The November version only had to work for one restaurant. When there was a second one, the PINs, the sample data and even the empty screens were wrong, and one restaurant could never show that.
+The November version only had to work for one restaurant. When there was a second one, the PINs and the sample data were wrong, and so were the empty screens. Testing with only one restaurant couldn't show that.
 
 [[WHAT SURPRISED ME]]
 

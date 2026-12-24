@@ -1,7 +1,7 @@
 # LineLess patch notes: v1 (Nov 4, 2026) to v2 (this week)
 
 **Where it stood at kickoff:** commit [`6d1dd4b`](https://github.com/Vedu-2011/ihs-hackathon/commit/6d1dd4b), Nov 4, 2026. One made-up restaurant, White Crab, was written into the
-code. Any other link said "Restaurant not found". The first v2 commit is [`947fc05`](https://github.com/Vedu-2011/ihs-hackathon/commit/947fc05), Dec 22, 2026. Nothing was committed
+code, so any other link said "Restaurant not found". The first v2 commit is [`947fc05`](https://github.com/Vedu-2011/ihs-hackathon/commit/947fc05) from Dec 22, 2026, and nothing was committed
 in between.
 
 **The short version**
@@ -78,7 +78,7 @@ took 38.2 to 38.7 s ([saved output](test-runs/human-pace.txt)). This is only an 
 - **Speed for the host.** The alert goes out after the host's screen has its answer, so the host doesn't wait for it. [`86fe350`](https://github.com/Vedu-2011/ihs-hackathon/commit/86fe350)
 
 **Checked with a real push, Dec 23, 2026.** On a Mac, in Chromium: alert turned on, page closed, then a script sent the
-same Notify request the host stand sends. The notification arrived 0.6 seconds later, with the browser running unseen, but that is one run. Turning the alert on took 31 seconds in it, because the
+same Notify request the host stand sends. The notification arrived 0.6 seconds later, with the browser running without a window, but that is only one run. In that run, turning the alert on took 31 seconds, because the
 browser's first sign-up with Google's push service failed and it tried again by itself. **Real iPhones and Android phones
 have not been tested yet.**
 
