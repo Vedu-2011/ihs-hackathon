@@ -1,5 +1,5 @@
 {
   "git": {
-    "deploymentEnabled": { "v2": false, "v2-app": false, "v2-guest": false, "judge-round-2": false, "final-fixes": false, "look-v3": false, "wrong-wait": false, "voice": false, "release-v3": false, "cold-read-dec24": false }
+    "deploymentEnabled": { "v2": false, "v2-app": false, "v2-guest": false, "judge-round-2": false, "final-fixes": false, "look-v3": false, "wrong-wait": false, "voice": false, "release-v3": false, "cold-read-dec24": false, "release-v4": false }
   }
 }
