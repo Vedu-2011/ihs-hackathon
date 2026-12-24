@@ -82,7 +82,7 @@ I also ran two pretend Friday nights on my own computer, with 421 made-up partie
 
 ### Usefulness: who it helps
 
-- **Guests** don't have to stand at the door. If a table that fits is free and nobody ahead needs it, the page says so. If not, it shows the wait, usually as a range, based on how fast the last few parties were seated and how long each table has been taken. It never assumes a meal is shorter than 30 minutes. Until two parties have been seated, it starts from a guess of 6 minutes per party.
+- **Guests** don't have to stand at the door. If a table that fits is free and nobody ahead needs it, the page says so. If not, it shows the wait, usually as a range, based on how fast the last few parties were seated and how long each table has been taken. Once a guest has waited longer than that, it says so and makes no new promise until the host calls them. It never assumes a meal is shorter than 30 minutes. Until two parties have been seated, it starts from a guess of 6 minutes per party.
 - **Hosts** see the line and the room together.
 - **Owners** see how many parties gave up and an estimate of what that cost. A new restaurant sees "Not enough data yet" until about 10 parties.
 

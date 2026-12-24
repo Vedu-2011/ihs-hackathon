@@ -186,7 +186,7 @@ Dec 24.
 
 ## 12. Fewer effects
 
-Dec 24. I asked for fewer effects.
+Dec 24. I asked for fewer effects. The home page changed again after this (section 14).
 
 - **Movement.** Before: tables dropped into a tilted room, a phone slid up, and lights pulsed on the home page, the ready screen and the host map. After: one effect is
   left, your page turning green when your table is ready. Everything that pulsed now has a plain ring, a color or a word, like "Loading tables…".
@@ -218,8 +218,8 @@ Dec 24. Only the home page and the link picture changed. The app behind them is 
 
 ## 15. When the wait is wrong
 
-Dec 24. Dick Larson, who studies waiting in line at MIT, wrote to me that the "key to success is not making any mistakes in system operation." He hasn't tested LineLess, but it made me look at what a guest sees
-when the wait turns out wrong. The rules for counting were written down before the count: [WRONG-WAIT.md](WRONG-WAIT.md).
+Dec 24. Dick Larson, who studies waiting in line at MIT, wrote to me: "I like your idea and wish you good luck with implementing it. Key to success is not making any mistakes in system operation."
+He hasn't tested LineLess, but his advice made me look at what a guest sees when the wait turns out wrong. The rules for counting were written down before the count: [WRONG-WAIT.md](WRONG-WAIT.md).
 
 - **How often it's wrong.** On ten pretend nights with simulated guests, 954 were told a range: 9% were called inside it, 58% sooner and 26% later. The other 7% are unknown. [`23adcc0`](https://github.com/Vedu-2011/ihs-hackathon/commit/23adcc0)
 - **A late guest.** Before: told 15 to 20 minutes and still waiting after 30, a guest just saw a new range. After: the page says "Longer than we said", that we can't tell how much longer, and that they still

@@ -74,6 +74,7 @@ Widening it to fit these nights would only fit it to my own made-up guests. It n
 - A guest told a new range on a second try is late by the new one.
 - The order of the line doesn't change, and nobody is removed. A guest who is passed over gets the same words once they are late, not before.
 - Not marked: guests who joined before this version, the sample line's one-tap visitors, and anyone already called.
+- A late guest whose table has just come free keeps these words until the host calls them. The host's map still offers them the table.
 - Not changed: a range given when only one party has been seated still looks like any other range, until the guest passes the top of it.
 
 Pictures: `docs/screenshots/wrong-wait/before` and `after`.
