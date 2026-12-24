@@ -27,7 +27,7 @@ thumbnail show 6-digit ones. No other card shows a part that changed, that I fou
 locally. 01, 05, 08, 10, 11 and the thumbnail already matched. Card 09 only changed one word: "my laptop" is now "my own Mac".
 
 Changed again on the evening of Dec 23: 09 now says that 19,600 of the answers were one check, 10 says that its $2,240 and 91% are made up, and 12 has the
-final test count. Only their words changed. The app now has darker edges on its text boxes, which the older pictures of forms don't show.
+test count from then (540). Only their words changed. The app now has darker edges on its text boxes, which the older pictures of forms don't show.
 
 **Cards 06, 07, 11 and 12 mention the alert, and the sign on 08 says "Wait anywhere".** The live site hides the "Alert me" button until its two alert settings are added (`docs/RELEASE.md`).
 If they are not added before submitting, leave out 07 and use the 06, 08, 11 and 12 in the `alerts-off/` folder instead. They are ready, with the

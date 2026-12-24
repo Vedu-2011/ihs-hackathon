@@ -1,6 +1,6 @@
 # Devpost text, alerts ON
 
-Use this one only after a real alert arrived on the live site. If not, use [DEVPOST-ALERTS-OFF.md](DEVPOST-ALERTS-OFF.md). Nothing here has been submitted. Paste each part below the line into the matching box.
+Use this one only after a real alert arrived on the live site. If not, use [DEVPOST-ALERTS-OFF.md](DEVPOST-ALERTS-OFF.md). Nothing here has been submitted. It describes `release-v3`, so paste it only once that version is live. Paste each part below the line into the matching box.
 Four slots in double brackets wait for Vedhanth. Fill them before pasting, or delete the first two if there is no true answer.
 - WHY I CAME BACK: why did you go back to LineLess this week? Two or three sentences.
 - WHAT SURPRISED ME: which problem surprised you most this week, and why? One or two sentences.
@@ -101,6 +101,21 @@ The alert uses the browser's own notifications, so there is no text message to p
 
 Restaurant waitlists are not a new idea. [Bzz](https://peerpush.com/p/bzz) lists QR check-in, a drag-and-drop floor plan and a free plan. [TablesReady](https://www.tablesready.com/restaurant-waitlist-software/) lets guests join by QR code and texts them, and [Waitwhile](https://waitwhile.com/pricing/) has a free plan for 50 visits a month. All three list more features than LineLess, but I haven't used any of them, so that comes from the pages linked here. LineLess is a small version with open code, and an owner can open a line without talking to anyone.
 
+### What an expert told me, and what I changed
+
+I wrote to Dick Larson, a professor at MIT who studies waiting in line, and he answered:
+
+> "I like your idea and wish you good luck with implementing it. Key to success is not making any mistakes in system operation."
+> Dick Larson, MIT
+
+He hasn't tested LineLess. But his advice made me look at the mistake a guest would notice first, which is a wait that turns out wrong.
+
+On ten pretend nights with simulated guests, 954 were told a range like "15–20 min". Only 9% were called inside it. Most were called sooner, but 26% waited longer than the range said, with a middle overrun of about 9 minutes and a worst of 59. When a table was already free, the page was right 99% of the time.
+
+Before this, a guest who had waited too long just saw a new number, and nothing said the first one was wrong. I tested that new number too, and it held for only 12% of late guests on five new pretend nights. So now the page says the wait is longer than we said, that we can't tell how much longer, and that they still have their place. The host sees who is over and by how many minutes.
+
+This makes the page honest about a wrong wait, but it doesn't make the wait right. For that I need real nights at a real restaurant, because fitting it to guests I made up would prove nothing.
+
 ### What I learned
 
 The November version only had to work for one restaurant. When there was a second one, the PINs and the sample data were wrong, and so were the empty screens. Testing with only one restaurant couldn't show that.
@@ -110,7 +125,7 @@ The November version only had to work for one restaurant. When there was a secon
 ### Limits
 
 - **No real restaurant has used it yet.** Every restaurant and guest in my tests was made up, so I don't know how close the wait times are on a real night.
-- **Longer waits are often wrong.** On the two pretend nights, "your table is free" was right 99% of the time, which means those guests were called within about 5 minutes. But when guests were told a wait, only 24% were called within 5 minutes of it, and most were called sooner than the page said.
+- **Longer waits are often wrong.** On ten pretend nights, only 9% of simulated guests who were told a range were called inside it. 58% were called sooner and 26% later. "A table is free now" was right 99% of the time.
 - **A stranger with the join link can still add fake parties.** One internet connection can add 60 in 15 minutes, which makes everyone's wait look longer until the host removes them one by one. I left it because a tighter limit would also turn away a full restaurant on one Wi-Fi.
 - **The 38 seconds came from a script, and I haven't timed an owner.** About 37 of those seconds are pauses I set: 15 to write down the PINs, 9 to read three screens, 5 to type a 25-character name, 4.8 for two menu items and 3 for three table taps. At 2 keys a second instead of 5, the same setup adds up to about 53 seconds, and a longer menu takes longer.
 - **On an iPhone, the alert only works after the guest adds the page to the Home Screen,** because [Apple requires it](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/). The page shows the steps, and it still chimes while it is open. I haven't tested alerts on a real iPhone or Android phone.

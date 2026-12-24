@@ -1,10 +1,8 @@
 # Expert section for the write-up
 
-Ready to paste. The same text goes in both versions, [alerts on](DEVPOST-ALERTS-ON.md) and [alerts off](DEVPOST-ALERTS-OFF.md). It doesn't mention alerts.
+In both versions since Dec 24, 2026: [alerts on](DEVPOST-ALERTS-ON.md) and [alerts off](DEVPOST-ALERTS-OFF.md), right before "What I learned". It doesn't mention alerts. The quote is also once on the home page, under "No real restaurant has used it yet."
 
-**Where:** a new section right after the last paragraph of "What already exists" and before "### What I learned".
-
-**Only paste it if this change is live.** Until then the site still shows a late guest a new number.
+**Only true once this change is live.** Until then the site still shows a late guest a new number.
 
 **Permission:** he agreed to be quoted on Dec 24, 2026. Keep both sentences together, word for word, with this credit. It is praise for the idea and advice, not a check of the app, so never say he tested or approved it.
 
@@ -27,9 +25,9 @@ This makes the page honest about a wrong wait, but it doesn't make the wait righ
 
 ---
 
-## If there is room for one line in "Limits"
+## The line in "Limits"
 
-Replace the "Longer waits are often wrong" bullet with this, so the page doesn't give two different measures of the same thing:
+The "Longer waits are often wrong" bullet now says this, so the page doesn't give two different measures of the same thing:
 
 - **Longer waits are often wrong.** On ten pretend nights, only 9% of simulated guests who were told a range were called inside it. 58% were called sooner and 26% later. "A table is free now" was right 99% of the time.
 

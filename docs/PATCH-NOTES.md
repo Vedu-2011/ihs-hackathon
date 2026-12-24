@@ -214,12 +214,23 @@ Dec 24. Only the home page and the link picture changed. The app behind them is 
 - **You see it work first.** Before: a flat plan of the room with a phone beside it. After: table 6 comes free, and the phone turns green. It plays once, and stays still if your device asks for less motion.
 - **You can be the host.** Before: pictures of the host stand and the guest page. After: both side by side, and your tap on "Notify Alex" turns the phone green. This one is a copy with nothing behind it. The real ones are a tap away.
 - **Old next to new.** After: the November page and today's Spanish page, one behind the other.
-- **The limits are on the page.** No real restaurant has used it, 24% of guests told a wait were called within 5 minutes of it, and nobody who speaks Spanish has checked the Spanish.
+- **The limits are on the page.** No real restaurant has used it, only 9% of guests told a range were called inside it (section 15), and nobody who speaks Spanish has checked the Spanish.
+
+## 15. When the wait is wrong
+
+Dec 24. Dick Larson, who studies waiting in line at MIT, wrote to me that the "key to success is not making any mistakes in system operation." He hasn't tested LineLess, but it made me look at what a guest sees
+when the wait turns out wrong. The rules for counting were written down before the count: [WRONG-WAIT.md](WRONG-WAIT.md).
+
+- **How often it's wrong.** On ten pretend nights with simulated guests, 954 were told a range: 9% were called inside it, 58% sooner and 26% later. The other 7% are unknown. [`23adcc0`](https://github.com/Vedu-2011/ihs-hackathon/commit/23adcc0)
+- **A late guest.** Before: told 15 to 20 minutes and still waiting after 30, a guest just saw a new range. After: the page says "Longer than we said", that we can't tell how much longer, and that they still
+  have their place. It gives no new number, because the new one held for only 12% of late guests. [`acc2f60`](https://github.com/Vedu-2011/ihs-hackathon/commit/acc2f60) [`5c7f4db`](https://github.com/Vedu-2011/ihs-hackathon/commit/5c7f4db)
+- **The host.** Before: nothing marked a late party. After: "10 min over" is beside the name, with the range they were told. [`acc2f60`](https://github.com/Vedu-2011/ihs-hackathon/commit/acc2f60)
+- **Who isn't marked.** Guests who joined before this version, and one-tap visitors in the sample line.
 
 ## Still missing
 
 - A stranger with the join link can still add fake parties, and the host removes them one by one.
 - No real restaurant has used it.
-- Longer waits are often wrong. On two pretend nights, only 24% of guests told a wait were called within 5 minutes of it, and most were called sooner.
+- Longer waits are often wrong. On ten pretend nights, only 9% of guests told a range were called inside it, and most were called sooner. The page now says so when a guest is late, but the ranges are as narrow as before.
 - It doesn't send text messages, because they cost money for every guest.
 - Alerts on real phones, and heavy traffic on the live site, are untested.

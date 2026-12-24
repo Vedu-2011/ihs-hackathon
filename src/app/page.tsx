@@ -156,18 +156,30 @@ export default function Home() {
       {/* 5. What it can't do yet: two order tickets still hanging on the kitchen rail. */}
       <section className="bg-sea-darker bg-[image:radial-gradient(60%_90%_at_95%_0%,#1f8a74,transparent)]">
         <div className={cn(wrap, band, grid, "items-center gap-y-14")}>
-          <h2 className={cn(h2, "text-surface lg:col-span-5")}>No real restaurant has used it yet.</h2>
+          <div className="text-sky lg:col-span-5">
+            <h2 className={cn(h2, "text-surface")}>No real restaurant has used it yet.</h2>
+            {/* Advice about the idea, quoted with permission. He hasn't tried the app, so the page says so. */}
+            <figure className="mt-8 max-w-[31rem] lg:mt-10">
+              <blockquote className="text-surface">
+                &ldquo;I like your idea and wish you good luck with implementing it. Key to success is not making any mistakes in system
+                operation.&rdquo;
+              </blockquote>
+              <figcaption className="mt-3">
+                <b className="font-semibold text-surface">Dick Larson, MIT.</b> He studies waiting in line. He hasn&apos;t tested LineLess.
+              </figcaption>
+            </figure>
+          </div>
           <div className="grid gap-x-6 gap-y-14 px-3 sm:grid-cols-2 lg:col-span-7 lg:col-start-6">
             <Ticket rail="sm:rounded-r-none">
-              <p className="font-display text-[6.5rem] leading-[0.8] font-extrabold tracking-[-0.05em] text-sea-deep">24%</p>
-              <div aria-hidden className="mt-7 grid grid-cols-9 gap-1.5">
-                {Array.from({ length: 25 }, (_, i) => (
-                  <Clock key={i} onTime={i < 6} />
+              <p className="font-display text-[6.5rem] leading-[0.8] font-extrabold tracking-[-0.05em] text-sea-deep">9%</p>
+              <div aria-hidden className="mt-7 grid grid-cols-8 gap-1.5">
+                {Array.from({ length: 22 }, (_, i) => (
+                  <Clock key={i} onTime={i < 2} />
                 ))}
               </div>
               <p className="mt-6">
-                <b className="font-semibold">Waits are often off.</b> On two pretend nights, 24% of guests told a wait were called within
-                5&nbsp;minutes of it. Most were called sooner.
+                <b className="font-semibold">Waits are often off.</b> On ten pretend nights, 9% of guests told a range, like 15 to 20
+                minutes, were called inside it. Most were called sooner. If yours runs over, the page says so and you keep your spot.
               </p>
             </Ticket>
             <Ticket rail="sm:rounded-l-none">
@@ -254,7 +266,7 @@ function Ticket({ children, rail }: { children: React.ReactNode; rail: string })
   );
 }
 
-// One guest's wait. Green, like the 24% = called within 5 minutes of what we said. Coral = further off.
+// One guest's wait. Green, 2 of 22 like the 9% = called inside the range we said. Coral = sooner or later than that.
 function Clock({ onTime }: { onTime: boolean }) {
   return (
     <svg viewBox="0 0 40 40" className="w-full">

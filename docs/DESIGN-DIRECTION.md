@@ -34,7 +34,7 @@ One 1200 px column and one 12-column grid. Words start on column 1 or column 8. 
 2. **The host taps once.** The host stand and the guest's phone side by side on navy. You press "Notify Alex". Three steps below.
 3. **The server crashes. You keep your spot.** 31 extra spots before, 0 now.
 4. **Phone in Spanish?** The November page and today's, old behind new, on mint.
-5. **No real restaurant has used it yet.** The limits as two order tickets on a kitchen rail: 24% of waits close, Spanish nobody has checked.
+5. **No real restaurant has used it yet.** The limits as two order tickets on a kitchen rail: 9% of ranges held, Spanish nobody has checked. An MIT professor's advice is quoted beside them, with a line that he hasn't tested the app.
 6. **Open your line tonight.** The sign taped to a glass door, with a code you can scan.
 
 `scripts/link-card.mjs` takes the link preview picture from the first screen.

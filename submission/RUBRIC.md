@@ -26,15 +26,15 @@ v2 is on the live link since Dec 23, so a judge can try it.
 **Evidence.** 50 made-up restaurants and 400 simulated guests at once with 0 mix-ups. The holes found while trying to break
 it were fixed. The old demo flow still passes. Works at phone and laptop size, by touch, mouse and keyboard.
 
-**Gaps.** Alerts are untested on real phones and switched off on the live site. The full test run was local; no test here has run v2 on the live database. When the waits were checked on two pretend
-nights, only 24% of guests told a wait were called within 5 minutes of it.
+**Gaps.** Alerts are untested on real phones and switched off on the live site. The full test run was local; no test here has run v2 on the live database. When the waits were checked on ten pretend
+nights, only 9% of guests told a range were called inside it.
 
 ## Usefulness, 15
 
 **Evidence.** It does a job for three people: the guest leaves the doorway, the host sees the line and the room
 together, the owner sees what waits cost. Setup is short and nothing needs an app store.
 
-**Gaps.** No real restaurant has used it, and no owner, host or Spanish speaker has given feedback. This is the weakest line, and only a real person can raise it.
+**Gaps.** No real restaurant has used it, and no owner, host or Spanish speaker has given feedback. One professor gave advice on the idea. This is the weakest line, and only a real person can raise it.
 
 ## Presentation, 15
 

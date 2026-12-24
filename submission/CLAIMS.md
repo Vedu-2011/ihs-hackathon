@@ -15,7 +15,11 @@ For the two write-ups ([DEVPOST.md](DEVPOST.md) says which one to paste), the ga
 | Two pretend nights, 421 parties, one server kill each: nobody lost, doubled or called twice | `e2e/long-night`, results `release-seed-1.json` and `release-seed-2.json`. Guests, patience and meals are my guesses, and the database is a stand-in |
 | Two harsher nights, 16 crashes each, 31 extra spots | `release-rough-seed-1.json` (12) and `release-rough-seed-2.json` (19), same made-up guests |
 | The same two nights after the fix, 0 extra spots | `retry-id-rough-seed-1.json` and `retry-id-rough-seed-2.json`. Same nights with the fix switched off: `no-retry-id-rough-seed-*.json` |
-| "Table is free" right 99% of the time, longer waits within 5 minutes 24% of the time, most called sooner | `node e2e/long-night/compare.mjs release-seed-1 release-seed-2`: 186 parties told "free", 167 told a wait, 65% of those called sooner than the quoted range. Real wait = from joining until called |
+| 954 told a range: 9% called inside it, 58% sooner, 26% later, middle overrun about 9 minutes, worst 59 | `node e2e/long-night/range.mjs seed-1 seed-2 seed-3 seed-4 seed-5 seed-6 seed-7 seed-8 seed-9 seed-10`. Simulated guests. The other 7% are unknown. Rules and tables in [WRONG-WAIT.md](../docs/WRONG-WAIT.md) |
+| "A table is free now" right 99% of the time | Same command: 1,081 of 1,093 called within 5 minutes |
+| The new number held for 12% of late guests | Same command with seeds 6 to 10 only: 15 of 129, with a minute of slack |
+| What a late guest and the host see | `src/components/tabletime/status-view.tsx`, `host-dashboard.tsx`, `src/lib/wrong-wait.test.ts`, `e2e/wrong-wait.spec.ts` |
+| What Dick Larson of MIT wrote, and that I may quote him | His emails to me, Dec 24, 2026, not in this repo. He wrote about the idea and has not tested the app |
 | A stranger can add 60 fake parties in 15 minutes | `MAX_JOINS` in `src/lib/access.ts`; `src/lib/security-check.test.ts`, "made-up parties". On the public demo the limit is 300 |
 | A second tap calls you to a table | `src/app/api/r/[slug]/parties/[id]/sample-call/route.ts`, `src/lib/sample-line.test.ts`, `e2e/one-tap.spec.ts` |
 | The pictures on `/then-and-now` | November: the live site before v2, and commit `6d1dd4b` run on my computer. Now: this code run on my computer. `src/app/then-and-now/pictures/` |
