@@ -144,7 +144,7 @@ Dec 23, evening. How each one was found and tested: [SECURITY-CHECK.md](SECURITY
 - **Longer PINs.** Before: 6 digits. After: 8 digits for a new restaurant. Old PINs keep working. [`09d1466`](https://github.com/Vedu-2011/ihs-hackathon/commit/09d1466)
 - **A missed alert can be sent again.** Before: if the connection dropped right after Notify, the guest was marked as called but got no alert. After: the
   host's second tap sends it, once. [`72d667a`](https://github.com/Vedu-2011/ihs-hackathon/commit/72d667a)
-- **Names stay out of the error log.** [`2fd11f0`](https://github.com/Vedu-2011/ihs-hackathon/commit/2fd11f0)
+- **Names stay out of the error log.** [`2fd11f0`](https://github.com/Vedu-2011/ihs-hackathon/commit/2fd11f0) [`05656da`](https://github.com/Vedu-2011/ihs-hackathon/commit/05656da)
 - **Other sites can't show LineLess inside a frame.** [`c7e299a`](https://github.com/Vedu-2011/ihs-hackathon/commit/c7e299a)
 - **Reset demo is kinder.** Before: it wiped everyone, even a judge in line. After: anyone who joined in the last 10 minutes keeps their spot. [`5d299ca`](https://github.com/Vedu-2011/ihs-hackathon/commit/5d299ca)
 - **Names in any language.** Before: 30 emoji or accented letters could be refused as too long. After: the limit counts the characters a person sees, and a

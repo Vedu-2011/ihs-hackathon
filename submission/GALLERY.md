@@ -21,7 +21,8 @@ and captions in the middle 75% so Devpost's crop can't cut it. Upload them in th
 
 ## Do they match the app?
 
-Yes, checked Dec 23, 2026. Cards 02, 03, 04, 06, 07 and 12 were made again that morning from the code that was live on Dec 23 (app code `500a165`), run
+Yes for the version that was live on Dec 23, 2026, with one difference in the version after it: new restaurants now get 8-digit PINs, and card 01 and the
+thumbnail show 6-digit ones. No other card shows a part that changed, that I found. Cards 02, 03, 04, 06, 07 and 12 were made again that morning from the code that was live on Dec 23 (app code `500a165`), run
 locally. 01, 05, 08, 10, 11 and the thumbnail already matched. Card 09 only changed one word: "my laptop" is now "my own Mac".
 
 **Cards 06, 07, 11 and 12 mention the alert, and the sign on 08 says "Wait anywhere".** The live site hides the "Alert me" button until its two alert settings are added (`docs/RELEASE.md`).

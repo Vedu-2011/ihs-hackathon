@@ -3,6 +3,7 @@
 // The real Upstash client talks to test-support/redis-stand-in.ts, which is not a real Redis.
 
 import { createECDH, randomBytes, scryptSync } from "node:crypto";
+import { errors as upstashErrors } from "@upstash/redis";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { startStandIn, type StandIn } from "../../test-support/redis-stand-in";
 import { loadRoutes } from "../../test-support/routes";
@@ -111,7 +112,7 @@ describe("old parties are never cleared", () => {
 });
 
 describe("the database refuses a request", () => {
-  it("TODAY: the server log then holds the guest's name, and a new restaurant's PIN hashes", async () => {
+  it("the server log never holds the guest's name, or a new restaurant's PIN hashes", async () => {
     const spot = await r.open();
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     const logged = () => errors.mock.calls.flat().map((x) => (x instanceof Error ? `${x.message} ${x.stack}` : String(x))).join("\n");
@@ -137,6 +138,13 @@ describe("the database refuses a request", () => {
     expect((await r.call("GET queue", "demo", { pin: "713206" })).status).toBe(200);
     expect(logged()).toContain("The sample line could not be refreshed");
     expect(logged()).not.toContain("Secret Regular");
+
+    // An answer that arrives cut off.
+    const { withoutCommand } = await import("./safe-error");
+    const cutOff = withoutCommand(new upstashErrors.UpstashJSONParseError('[{"result":"{\\"name\\":\\"Secret Guest'));
+    expect(cutOff).toContain("Unable to parse response body");
+    expect(cutOff).toContain("\n    at ");
+    expect(cutOff).not.toContain("Secret Guest");
 
     const salt = randomBytes(16);
     const from = performance.now();

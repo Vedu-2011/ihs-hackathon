@@ -83,7 +83,7 @@ change once it is fixed.
 
 ### 8. Names and PIN hashes can land in the server log. LOW
 - **Who:** only someone who can already read the logs, and only when the database refuses a request.
-- **Test:** B, "the server log then holds the guest's name". **Fixed:** `5-clean-logs`.
+- **Test:** B, "the server log never holds the guest's name". **Fixed:** `5-clean-logs`, then `05656da` for the demo's own tidying up.
 
 ### 9. No speed limit on reading. LOW
 - **What happens:** 300 rounds of wait, party and pre-order requests from one address, none refused. That can run up the database bill.
