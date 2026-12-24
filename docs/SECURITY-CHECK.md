@@ -16,7 +16,9 @@ Fixes 2 to 6 are in on `v2-app` since Dec 23, evening. Fix 1 is left out on purp
 | 5. Anyone can wipe the demo | Reset demo keeps people who joined in the last 10 minutes | In | `5d299ca` |
 | 8. Names in the log | Kept out | In | `2fd11f0` |
 | 10. Shown inside other sites | Page headers | In | `c7e299a` |
-| 6, 7, 9 and 11 | | Still open | – |
+| 6. In line twice after a lost answer | The same try gives the same party | In | `c51bfcb`, `1b37172` |
+| 11, first three. Staff and guest ids, two tables, a lost Seat answer | See [STRICT-REVIEW.md](STRICT-REVIEW.md) | In | `c51bfcb` |
+| 7, 9 and the rest of 11 | | Still open | – |
 
 **Does fix 4 work on Upstash?** It uses `SET … KEEPTTL`, which [Redis added in version 6.0](https://redis.io/docs/latest/commands/set/).
 [Upstash says](https://upstash.com/docs/redis/overall/rediscompatibility) it "supports Redis client protocol up to version 8.4", and its own library lists
@@ -74,7 +76,7 @@ change once it is fixed.
 ### 6. A guest can be in line twice if the server dies at the wrong moment. LOW to MEDIUM
 - **What happens:** the join is saved, the answer never arrives, the guest taps Join again. In two rough nights with 16 kills each this made 12 and 17 extra spots in line. The host sees the same name twice and has to remove one.
 - **Test:** `e2e/long-night`, `NIGHT_MODE=rough`.
-- **Fix (written, not built):** the join page makes one random key per visit and sends it with every try. The server saves `join:<slug>:<key>` with the party id for 15 minutes, only if it isn't there yet, and answers a repeat with the same party.
+- **Fixed Dec 24, in a simpler way:** the phone sends one random id with every try, and the party's own id is worked out from it. So a repeat can only reach the same party, and nothing extra is saved.
 
 ### 7. A guest on the Wi-Fi can lock out a new tablet. LOW to MEDIUM
 - **What happens:** after 10 wrong PINs from the restaurant's Wi-Fi, the right PIN on a new or signed-out tablet is refused for 15 minutes, again and again. A tablet signed in today keeps working for 16 hours.

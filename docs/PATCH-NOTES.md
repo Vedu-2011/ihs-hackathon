@@ -193,10 +193,22 @@ Dec 24. I asked for fewer effects.
 - **A shorter first screen.** Before: two links and a button competed. After: one sentence, one button, and the room with the guest's phone beside it, all in view on a 375x812 phone and a 1440x900 laptop.
 - **One library less.** `tw-animate-css` is gone, and the home page is about 30 KB lighter.
 
+## 13. One more try at breaking it
+
+Dec 24. I went through it again like someone who wants it to fail, mostly on bad Wi-Fi. Each fix started with a test that failed. The full list is in [STRICT-REVIEW.md](STRICT-REVIEW.md).
+
+- **Tap Join twice, get one place.** Before: if the first answer got lost on bad Wi-Fi, tapping again put you in line twice. After: the page asks about the same try, so you keep one place,
+  even after a reload or a changed party size. The host's "Add walk-in" does the same. [`c51bfcb`](https://github.com/Vedu-2011/ihs-hackathon/commit/c51bfcb) [`1b37172`](https://github.com/Vedu-2011/ihs-hackathon/commit/1b37172)
+- **Your spot is still yours.** Before: if your saved spot couldn't load, the page let you join a second time. After: it checks first, and shows your spot when the network is back. [`1b37172`](https://github.com/Vedu-2011/ihs-hackathon/commit/1b37172)
+- **A seat that saved halfway.** Before: if the database failed in the middle, the table stayed taken by a guest who wasn't there. After: it is free again within 30 seconds, and a
+  Seated tap that did work no longer shows an error. [`c51bfcb`](https://github.com/Vedu-2011/ihs-hackathon/commit/c51bfcb)
+- **Staff see less.** Before: the staff screen's data held the private link of a called guest, which could take them out of line. After: it holds only the name and party size. [`c51bfcb`](https://github.com/Vedu-2011/ihs-hackathon/commit/c51bfcb)
+- **At the host stand.** Before: a slow answer could put an old line back on screen, a dropped connection wiped the PIN you had typed, and one slip on Remove lost a guest's place.
+  After: old answers are ignored, the PIN stays, and Remove asks first. [`1b37172`](https://github.com/Vedu-2011/ihs-hackathon/commit/1b37172)
+
 ## Still missing
 
 - A stranger with the join link can still add fake parties, and the host removes them one by one.
-- If the server crashes while a guest joins and they tap Join again, they can be in line twice.
 - No real restaurant has used it.
 - Longer waits are often wrong. On two pretend nights, only 24% of guests told a wait were called within 5 minutes of it, and most were called sooner.
 - No text messages, on purpose: they cost money for every guest.

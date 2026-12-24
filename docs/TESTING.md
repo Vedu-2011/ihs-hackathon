@@ -70,7 +70,6 @@ kill each: nobody lost, in line twice or called twice. Two rough nights with 16 
 - **Known small gaps, not fixed:** hidden characters placed right after a black flag emoji are kept. If the owner
   removes a free table in the same instant a host seats someone there, the table can vanish from the map while the
   party stays seated. Ten wrong PINs on one signed-in tablet lock that tablet for up to 15 minutes.
-- A phone that loses signal right after tapping Join can end up in line twice. The host can remove the extra one.
 - A guest who switches language in the same instant the host calls them can miss the alert. Their open page still says the table is ready.
 
 ## Results of the last full run
