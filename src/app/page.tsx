@@ -64,12 +64,12 @@ export default function Home() {
         <div
           role="img"
           aria-label="A dining room from above. Table 6 just came free, and the guest's phone says: Your table is ready, Table 6."
-          className="relative mt-6 max-lg:-mx-2 lg:mt-12"
+          className="relative mt-3 max-lg:-mx-2 lg:mt-12"
         >
           <HomeRoom className="h-76 w-full rounded-3xl sm:h-[30rem] lg:h-[36rem] lg:rounded-[2.25rem]" />
           <HomePhone
             ready="play"
-            className="mx-auto h-[23.5rem] w-60 max-sm:-mt-24 sm:absolute sm:right-6 sm:-bottom-8 lg:right-12 lg:-bottom-12 lg:h-[34rem] lg:w-[17.5rem]"
+            className="mx-auto h-[20.5rem] w-60 sm:h-[23.5rem] max-sm:-mt-24 sm:absolute sm:right-6 sm:-bottom-8 lg:right-12 lg:-bottom-12 lg:h-[34rem] lg:w-[17.5rem]"
           />
         </div>
       </section>
@@ -153,38 +153,36 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 5. What it can't do yet: two halves, each one picture of the same height, then words. */}
-      <section className="bg-sea-darker bg-[image:radial-gradient(60%_90%_at_95%_0%,#1f8a74,transparent)] text-sea-tint">
-        <div className={cn(wrap, band)}>
-          <h2 className={cn(h2, "text-surface")}>No real restaurant has used it yet.</h2>
-          <div className={cn(grid, "mt-12 gap-y-14 lg:mt-16")}>
-            <div className="lg:col-span-6">
-              <div className="flex h-36 items-center gap-5 rounded-3xl bg-surface px-5 lg:h-48 lg:gap-7 lg:px-8">
-                <p className="font-display text-[3.75rem] leading-none font-extrabold tracking-[-0.05em] text-sea-deep lg:text-[7rem]">24%</p>
-                <div aria-hidden className="grid flex-1 grid-cols-7 gap-1.5 lg:gap-2">
-                  {Array.from({ length: 25 }, (_, i) => (
-                    <Clock key={i} onTime={i < 6} />
-                  ))}
-                </div>
+      {/* 5. What it can't do yet: two order tickets still hanging on the kitchen rail. */}
+      <section className="bg-sea-darker bg-[image:radial-gradient(60%_90%_at_95%_0%,#1f8a74,transparent)]">
+        <div className={cn(wrap, band, grid, "items-center gap-y-14")}>
+          <h2 className={cn(h2, "text-surface lg:col-span-5")}>No real restaurant has used it yet.</h2>
+          <div className="grid gap-x-6 gap-y-14 px-3 sm:grid-cols-2 lg:col-span-7 lg:col-start-6">
+            <Ticket rail="sm:rounded-r-none">
+              <p className="font-display text-[6.5rem] leading-[0.8] font-extrabold tracking-[-0.05em] text-sea-deep">24%</p>
+              <div aria-hidden className="mt-7 grid grid-cols-9 gap-1.5">
+                {Array.from({ length: 25 }, (_, i) => (
+                  <Clock key={i} onTime={i < 6} />
+                ))}
               </div>
-              <p className="mt-6 max-w-[34rem]">
-                <b className="font-semibold text-surface">Waits are often off.</b> On two pretend nights, 24% of guests told a wait were called
-                within 5 minutes of it. Most were called sooner.
+              <p className="mt-6">
+                <b className="font-semibold">Waits are often off.</b> On two pretend nights, 24% of guests told a wait were called within
+                5&nbsp;minutes of it. Most were called sooner.
               </p>
-            </div>
-            <div className="lg:col-span-6">
+            </Ticket>
+            <Ticket rail="sm:rounded-l-none">
               {/* The wavy line is what a spell checker draws under words nobody has checked. */}
               <p
                 lang="es"
-                className="flex h-36 flex-col justify-center rounded-3xl bg-surface px-5 font-display text-[2.35rem] leading-[1.3] font-extrabold tracking-[-0.04em] text-navy underline decoration-coral decoration-wavy decoration-2 underline-offset-[5px] lg:h-48 lg:px-8 lg:text-[3.5rem] lg:leading-[1.35] lg:underline-offset-8"
+                className="font-display text-[3.1rem] leading-[1.2] font-extrabold tracking-[-0.045em] underline decoration-coral decoration-wavy decoration-2 underline-offset-[6px]"
               >
-                <span>¿Cuántas </span>
-                <span>personas son?</span>
+                <span className="block">¿Cuántas</span> <span className="block">personas</span> <span className="block">son?</span>
               </p>
               <p className="mt-6">
-                <b className="font-semibold text-surface">No Spanish speaker has checked the Spanish yet.</b> A&nbsp;machine translated it.
+                That should ask how many people you are. <b className="font-semibold">No Spanish speaker has checked it yet.</b> A&nbsp;machine
+                translated it.
               </p>
-            </div>
+            </Ticket>
           </div>
         </div>
       </section>
@@ -239,6 +237,20 @@ export default function Home() {
         </div>
       </footer>
     </main>
+  );
+}
+
+// Paper with a torn edge, held by a steel rail. Side by side, the two rails meet.
+function Ticket({ children, rail }: { children: React.ReactNode; rail: string }) {
+  return (
+    <div className="relative text-navy">
+      <span className={cn("absolute -inset-x-3 -top-4 z-10 h-8 rounded-lg bg-[linear-gradient(#f4f7fa,#b9c8d6_45%,#8fa3b5)]", rail)} />
+      <div className="h-full drop-shadow-[0_24px_24px_rgb(4_40_34/0.55)]">
+        <div className="h-full bg-surface px-6 pt-12 pb-12 [mask:conic-gradient(from_-45deg_at_bottom,#0000,#000_1deg_89deg,#0000_90deg)_50%/18px_100%_repeat-x] lg:px-7">
+          {children}
+        </div>
+      </div>
+    </div>
   );
 }
 
