@@ -190,14 +190,34 @@
     outline-offset: 2px;
   }
 }
-/* The only keyframes in the app: "your table is ready", a dialog or a message fades in. Nothing slides, pulses or loops. */
+/* The app fades in "your table is ready", a dialog or a message. Nothing slides, pulses or loops.
+   The home page adds one moment, once: table 6 empties (turn-out), then the table and the phone go green (turn-in). */
 @theme {
   --animate-fade-in: fade-in 160ms ease-out;
+  --animate-turn-in: fade-in 400ms ease-out both;
+  --animate-turn-out: turn-out 400ms ease-in both;
+
+  @keyframes turn-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
 
   @keyframes fade-in {
     from {
       opacity: 0;
     }
+  }
+}
+
+/* Someone who asked for less motion sees how it ends. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-turn-in,
+  .animate-turn-out {
+    animation: none;
   }
 }
 

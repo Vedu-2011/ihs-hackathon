@@ -97,7 +97,7 @@ Browser tests: 95 passed, none failed, 3 skipped. After that commit only documen
 - **1440 px:** 48 passed, 1 skipped.
 
 The two sizes ran at the same time on separate servers, except the alert tests, which ran one size at a time for the reason given below.
-Lighthouse on the home page, phone setting, on my own Mac, three runs: 100 in performance, accessibility, best practices and SEO each time.
+Lighthouse on the home page as it was then, phone setting, on my own Mac, three runs: 100 in performance, accessibility, best practices and SEO each time.
 
 Saved outputs: `unit-eaa54f6.txt` and `browser-eaa54f6.txt`, in [`test-runs/`](test-runs).
 

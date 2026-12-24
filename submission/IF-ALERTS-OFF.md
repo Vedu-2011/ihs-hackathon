@@ -138,12 +138,12 @@ New:
 
 ### Home page: `src/app/page.tsx`
 
-**7.** Headline, line 27.
+**7.** Headline (the home page changed on Dec 24, 2026).
 
 Old:
 
 ```text
-Then go for a walk.
+Go for a walk.
 ```
 
 New:
@@ -152,19 +152,9 @@ New:
 Right on your phone.
 ```
 
-**8.** Second section, line 51.
+**8.** Nothing to change. The sentence about the alert is no longer on the home page.
 
-Old:
-
-```text
-Turn on the alert and it can reach you with the page closed. No app to download.
-```
-
-New:
-
-```text
-Keep the page open and it tells you when your table is ready. No app to download.
-```
+`apply.mjs` still looks for the older words of 7 and 8, so it will stop there. Update 7 and take out 8 in that script before running it.
 
 ### Door sign: `src/app/sign/[slug]/page.tsx`
 
