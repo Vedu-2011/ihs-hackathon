@@ -66,6 +66,9 @@ type Guest = {
   quote: { low: number; high: number; mid: number; free: boolean } | null; quotedMid: number | null;
   joinedAt: number | null; calledAt: number | null; seatedAt: number | null; tableId: string | null;
   notifyOk: number; passedOver: number; end: string | null; restart: boolean; triedToGo: boolean;
+  // For range.mjs: parties seated here before they joined, when they left without a table, and the range on the page
+  // the first time a check found them still waiting past the top of the one they were told (5 minutes for "a table is free").
+  seatedBefore: number; leftAt: number | null; overAt: { waited: number; low: number; high: number; free: boolean } | null;
 };
 type View = { parties: LineEntry[]; tables: TableView[] };
 type Place = {
@@ -164,6 +167,7 @@ function makeGuests(key: string, tables: { seats: number; count: number }[]): Gu
       meal: Math.max(25, mealMinutes(size) + 12 * normal()), returnDelay: 0.5 + rnd() * 3.5,
       stage: "coming", id: null, tries: 0, quote: null, quotedMid: null, joinedAt: null, calledAt: null, seatedAt: null, tableId: null,
       notifyOk: 0, passedOver: 0, end: null, restart: false, triedToGo: false,
+      seatedBefore: 0, leftAt: null, overAt: null,
     });
   }
 }
@@ -217,6 +221,7 @@ async function arrive(place: Place, guest: Guest) {
     : await ask(place, "POST", `/api/r/${place.slug}/parties`, {}, body);
   if (answer.status !== 201) return; // they tap Join again next step
   const party = answer.body.party as LineEntry;
+  guest.seatedBefore = place.guests.filter((g) => g.seatedAt !== null).length;
   Object.assign(guest, { stage: "line", id: party.id, quotedMid: party.quotedMinutes, joinedAt: Date.parse(party.joinedAt) });
 }
 
@@ -226,7 +231,7 @@ async function giveUp(place: Place, guest: Guest) {
   const answer = guest.walkIn ? await ask(place, "POST", api(place, guest, "remove"), host(place, 0)) : await ask(place, "POST", api(place, guest, "leave"));
   if (answer.status !== 200) return;
   if (guest.stage === "seated") problems.push(`${guest.name} left and was seated`);
-  Object.assign(guest, { stage: "gone", end: guest.walkIn ? "walk-in gave up" : "walked out" });
+  Object.assign(guest, { stage: "gone", end: guest.walkIn ? "walk-in gave up" : "walked out", leftAt: clock() });
 }
 
 async function seat(place: Place, guest: Guest, tableId: string, which: number) {
@@ -335,6 +340,10 @@ async function check(place: Place, when: string, afterRestart: boolean) {
           Object.assign(guest, { stage: "gone", end: guest.calledAt ? "no-show" : guest.walkIn ? "walk-in gave up" : "walked out" });
         } else problems.push(`${when} LOST: ${guest.name} (${guest.stage}) is not in line and not at a table`);
         continue;
+      }
+      const waited = (clock() - guest.joinedAt!) / MIN;
+      if (party.status === "waiting" && !guest.overAt && waited > (guest.quote!.free ? 5 : guest.quote!.high)) {
+        guest.overAt = { waited, low: party.estimate.low, high: party.estimate.high, free: Boolean(party.estimate.tableFree) };
       }
       if (party.status === "notified") {
         const at = Date.parse(party.notifiedAt!);
@@ -484,6 +493,7 @@ it(`a pretend Friday night, seed ${SEED}`, async () => {
       guests: all.map((g) => ({
         place: g.place, size: g.size, walkIn: g.walkIn, end: g.end, joined: g.joinedAt && Math.round((g.joinedAt - OPEN) / 6000) / 10, quote: g.quote, quotedMid: g.quotedMid,
         called: g.calledAt && g.joinedAt && (g.calledAt - g.joinedAt) / MIN, seated: g.seatedAt && g.joinedAt && (g.seatedAt - g.joinedAt) / MIN, passedOver: g.passedOver, notifyOk: g.notifyOk,
+        seatedBefore: g.seatedBefore, left: g.leftAt && g.joinedAt && (g.leftAt - g.joinedAt) / MIN, overAt: g.overAt,
       })),
     };
     writeFileSync(`e2e/long-night/results/${LABEL}${MODE === "normal" ? "" : `${MODE}-`}seed-${SEED}${MEAL_TIMES === 1 ? "" : `-meals-${MEAL_TIMES}`}.json`, `${JSON.stringify(result)}\n`);
