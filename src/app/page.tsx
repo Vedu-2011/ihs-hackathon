@@ -52,7 +52,7 @@ export default function Home() {
             Know your wait. <span className="block text-coral-deep">Right on your phone.</span>
           </h1>
           <div className="mt-5 flex flex-col gap-5 lg:col-span-5 lg:col-start-8 lg:mt-0 lg:gap-6 lg:pb-2">
-            <p>A waitlist for small restaurants. Your phone tells you when your table is ready.</p>
+            <p>A waitlist for small restaurants. Keep the page open, and it tells you when your table is ready.</p>
             <div className="flex flex-col gap-x-7 gap-y-2 sm:flex-row sm:items-start">
               <SampleLineButton />
               <Link href="/start" className={cn(textLink, "w-fit py-2.5 text-navy sm:py-3.5")}>
