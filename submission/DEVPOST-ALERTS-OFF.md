@@ -1,7 +1,11 @@
 # Devpost text, alerts OFF
 
 Use this one if the live site has no "Alert me" button. If not, use [DEVPOST-ALERTS-ON.md](DEVPOST-ALERTS-ON.md). Nothing here has been submitted. Paste each part below the line into the matching box.
-Three slots in double brackets wait for Vedhanth: why I came back, the video link and the Lineage link. Fill them before pasting. If there is no true answer for the first, delete it.
+Four slots in double brackets wait for Vedhanth. Fill them before pasting, or delete the first two if there is no true answer.
+- WHY I CAME BACK: why did you go back to LineLess this week? Two or three sentences.
+- WHAT SURPRISED ME: which problem surprised you most this week, and why? One or two sentences.
+- The video link and the Lineage link.
+
 Proof for every claim: [CLAIMS.md](CLAIMS.md).
 
 ---
@@ -14,7 +18,7 @@ LineLess
 
 Short (60 characters or less): `A restaurant waitlist an owner can open in about a minute`
 
-Long (only if the box allows it): `A script opened a restaurant's waitlist in 38 seconds. Guests see their place and wait on their own phone.`
+Long (only if the box allows it): `A script opened a restaurant's waitlist in 38 seconds, and guests can see their place and wait on their own phone.`
 
 ### Built with
 
@@ -30,33 +34,31 @@ next.js, react, typescript, tailwindcss, shadcn-ui, upstash, redis, node.js, vit
 
 ### About the project
 
-**LineLess is a waitlist for small sit-down restaurants. It's my "Unfinished Business" because I left it in November.** Guests scan a code at the door and see their place in line and their wait on their own phone. The host calls them to a table when one is free. There is no app to download.
+**LineLess is a waitlist for small sit-down restaurants, and it's my "Unfinished Business" because I left it in November.** Guests scan a code at the door and see their place in line and their wait on their own phone, and the host calls them when a table is free. There is no app to download.
 
 [[WHY I CAME BACK]]
 
-On November 4 it worked for exactly one restaurant, and I had made that restaurant up. Now any restaurant can open its own line. A script that types at a set pace and waits a set time on each screen did it in about **38 seconds**. Nearly all of that is pauses I set, so an owner will take longer. I have not timed an owner.
+On November 4 it only worked for one made-up restaurant. Now any restaurant can open its own line, and a script did the whole setup in about **38 seconds**. But nearly all of that is pauses I set for typing and reading, so an owner will take longer, and I haven't timed one.
 
 ### Try it
 
-**One tap:** open [getlineless.vercel.app](https://getlineless.vercel.app) and tap **Join the sample line**. You get a place in line and a wait at a made-up restaurant. No typing. Then tap **Call me to a table** and your page turns green with your table number. Or call yourself from the real host stand, with the PIN it shows.
+**One tap:** open [getlineless.vercel.app](https://getlineless.vercel.app) and tap **Join the sample line**. That puts you in line at a made-up restaurant without typing anything. Then tap **Call me to a table** and your page shows your table number.
 
-**See what changed:** [getlineless.vercel.app/then-and-now](https://getlineless.vercel.app/then-and-now) puts the November 4 screens beside today's.
+**Before and after:** the November 4 screens are beside today's at [/then-and-now](https://getlineless.vercel.app/then-and-now).
 
-**To try all of it:**
+**To try the rest:**
 
 1. Open [getlineless.vercel.app/start](https://getlineless.vercel.app/start), type a made-up restaurant name, and tap **Open my line**. Write down the three PINs.
-2. Tap **Try joining** on your phone and get in line. Tap **Español** if you like.
+2. Tap **Try joining** on your phone and get in line. Tap **Español** for Spanish.
 3. Open the host stand with the host PIN and drag your party onto a free table, then pick **Tell them it's ready and hold it**. Your phone changes within a few seconds.
 
-The old demo still works too: join at [/r/demo/join](https://getlineless.vercel.app/r/demo/join), then seat yourself at [/host/demo](https://getlineless.vercel.app/host/demo) with PIN **713206**. If no free table fits you, tap the button that says a table is clean first.
+The old demo still works too. You can join at [/r/demo/join](https://getlineless.vercel.app/r/demo/join) and seat yourself at [/host/demo](https://getlineless.vercel.app/host/demo) with PIN **713206**. If no free table fits you, tap the button that says a table is clean first.
 
 ### Where it was, and why it stopped
 
-I built LineLess alone for Mini VikingHacks, October 31 to November 5. The starting point is commit [`6d1dd4b`](https://github.com/Vedu-2011/ihs-hackathon/commit/6d1dd4ba4e1bc9ed45da0d53ef553db95a53d09b) from November 4. The demo worked: join by QR code, wait estimate, pre-order, host stand, staff board and an owner page.
+I built LineLess alone for Mini VikingHacks, October 31 to November 5. This week started from commit [`6d1dd4b`](https://github.com/Vedu-2011/ihs-hackathon/commit/6d1dd4ba4e1bc9ed45da0d53ef553db95a53d09b) from November 4. The demo worked, from joining by QR code to pre-orders and an owner page. But White Crab, the demo restaurant, was written into the code, so any other link said "Restaurant not found." Sign-up, more than one restaurant and a table map were all under "do NOT build" in my own plan.
 
-But White Crab, the demo restaurant, was written into the code. Any other link said "Restaurant not found." My own plan listed sign-up, more than one restaurant and a table map under "do NOT build."
-
-It didn't place. My next hackathon started and I left it there.
+It didn't place, and then my next hackathon started, so I left it there.
 
 ### Progress: what changed this week
 
@@ -68,54 +70,52 @@ It didn't place. My next hackathon started and I left it there.
 | **Trying it out** | Type a name first | One tap on the home page, and a new look on every screen |
 | **Automated tests** | 200 | 559 (431 when I made the video), plus browser tests at phone and laptop size |
 
-Each change has a before, an after and its commit in the [patch notes](https://github.com/Vedu-2011/ihs-hackathon/blob/main/docs/PATCH-NOTES.md). I also built an alert that reaches a closed page and tested it on a Mac. It is switched off on the live site, so the patch notes list it as built, not live.
+Each change has a before, an after and its commit in the [patch notes](https://github.com/Vedu-2011/ihs-hackathon/blob/main/docs/PATCH-NOTES.md). I also built an alert that reaches a closed page and tested it on a Mac, but it is switched off on the live site, so the patch notes list it as built, not live.
 
 ### Execution: what was tested
 
-The first thing that can go wrong with many restaurants is mixing them up, so a script opened 50 made-up restaurants on my own computer and sent 400 simulated guests through them at once. It searched all 22,950 answers for anything from another restaurant and found **0 mix-ups**. Most of them, 19,600, were one check: looking up a guest through the wrong restaurant. One more run had the check broken on purpose to make sure the test could fail, and it did.
+The first thing that can go wrong with many restaurants is mixing them up, so a script opened 50 made-up restaurants on my own computer, sent 400 simulated guests through them at once and searched all 22,950 answers for anything from another restaurant. It found **0 mix-ups**, but 19,600 of those answers were the same check, looking up a guest through the wrong restaurant. In one more run the check was broken on purpose to make sure the test could fail, and it did.
 
-Trying to break it also found real holes in the new code, and they're fixed now. The worst one let a staff tablet sign in again and again to get more guesses at the owner's PIN. Signing in again no longer gives new guesses.
+Trying to break it also found holes in the new code, which are fixed now. The worst one let a staff tablet sign in again and again to get more guesses at the owner's PIN.
 
-With the latest fixes in, I ran two pretend Friday nights on my own computer: 421 made-up parties at three restaurants, with the server killed once each night. Nobody was lost, put in line twice or called twice. In two harsher nights with 16 crashes each, guests who tapped Join again got 31 extra spots in line. I fixed that and ran the same two nights again: 0 extra spots.
+I also ran two pretend Friday nights on my own computer, with 421 made-up parties at three restaurants. The server was killed once each night, but nobody was lost, and nobody was put in line or called twice. Two harsher nights with 16 crashes each did find a problem, because guests who tapped Join again got 31 extra spots in line. I fixed that and ran the same two nights again, and there were 0 extra spots.
 
 ### Usefulness: who it helps
 
-- **Guests** don't have to stand at the door guessing. If a table that fits is free and nobody ahead needs it, the page says so. If not, it shows the wait, usually as a range, based on how fast the last few parties were seated and how long each table has been taken. It never assumes meals shorter than 30 minutes. Until two parties have been seated, it starts from a 6-minute guess per party.
-- **Hosts** see the line and the room together. A table promised to one party can't be given to another by a late tap.
+- **Guests** don't have to stand at the door. If a table that fits is free and nobody ahead needs it, the page says so. If not, it shows the wait, usually as a range, based on how fast the last few parties were seated and how long each table has been taken. It never assumes a meal is shorter than 30 minutes. Until two parties have been seated, it uses a guess of 6 minutes per party.
+- **Hosts** see the line and the room together, and a late tap can't give away a promised table.
 - **Owners** see how many parties gave up and an estimate of what that cost. A new restaurant sees "Not enough data yet" until about 10 parties, instead of made-up numbers.
 
 ### How it works
 
-Next.js and TypeScript on Vercel, with Upstash Redis for the shared state. The guest's place in line and the host and staff screens refresh every 2 seconds.
+LineLess is made with Next.js and TypeScript on Vercel, and Upstash Redis holds the shared data. The guest's place in line and the host and staff screens refresh every 2 seconds.
 
-The hard part, in November and again now, was two people acting at the same moment. Every change to a table or a party checks that nobody else changed it first. If somebody did, the change is tried again on the new state or refused with a plain message.
-
-PINs are stored only as salted hashes.
+The hard part, in November and this week, was two people changing the same thing at once. So every change to a table or a party checks that nobody else changed it first. If somebody did, it is tried again on the newer version or refused with a message. PINs are stored only as salted hashes.
 
 ### What already exists
 
-Restaurant waitlists are not a new idea. [Bzz](https://peerpush.com/p/bzz) lists QR check-in, a drag-and-drop floor plan and a free plan. [TablesReady](https://www.tablesready.com/restaurant-waitlist-software/) lets guests join by QR code and texts them, and [Waitwhile](https://waitwhile.com/pricing/) has a free plan for 50 visits a month. All three list more features than LineLess. LineLess is my own small version with open code. In it, an owner opens a line without talking to anyone, guests get English or Spanish, and the wait is plain arithmetic you can read.
+Restaurant waitlists are not a new idea. [Bzz](https://peerpush.com/p/bzz) lists QR check-in, a drag-and-drop floor plan and a free plan. [TablesReady](https://www.tablesready.com/restaurant-waitlist-software/) lets guests join by QR code and texts them, and [Waitwhile](https://waitwhile.com/pricing/) has a free plan for 50 visits a month. All three list more features than LineLess, but I only checked their pages and haven't used them. LineLess is a small version with open code, and an owner can open a line without talking to anyone.
 
 ### What I learned
 
-In November, "it works" only meant "it works for my demo." Once there was a second restaurant, the PINs, sample data and even the empty screens were wrong in ways one restaurant could never show.
+The November version only had to work for one restaurant. When there was a second one, the PINs, the sample data and even the empty screens were wrong, which testing with one restaurant could not show.
+
+[[WHAT SURPRISED ME]]
 
 ### Limits
 
-- **No real restaurant has used it yet.** Every restaurant and guest in my tests was made up, so I don't know yet how close the wait times are on a real night.
-- **Longer waits are often wrong.** On the two pretend nights, "your table is free" was right 99% of the time: those guests were called within about 5 minutes. When I told guests a wait, only 24% were called within 5 minutes of it, and most were called sooner than I said.
-- **A stranger with the join link can still add fake parties.** One internet connection can add 60 in 15 minutes. That makes everyone's wait look longer until the host removes them one by one. A tighter limit would also turn away a full restaurant on one Wi-Fi, so I left it.
-- **38 seconds is a script's time, not an owner's.** About 37 of those seconds are pauses I set: 15 to write down the PINs, 9 to read three screens, 5 to type a 25-character name, 4.8 for two menu items and 3 for three table taps. At 2 keys a second instead of 5, the same setup adds up to about 53 seconds, and a longer menu takes longer. I have not timed an owner.
+- **No real restaurant has used it yet.** Every restaurant and guest in my tests was made up, so I don't know how close the wait times are on a real night.
+- **Longer waits are often wrong.** On the two pretend nights, "your table is free" was right 99% of the time, which means those guests were called within about 5 minutes. But when guests were told a wait, only 24% were called within 5 minutes of it, and most were called sooner than the page said.
+- **A stranger with the join link can still add fake parties.** One internet connection can add 60 in 15 minutes, which makes everyone's wait look longer until the host removes them one by one. I left it because a tighter limit would also turn away a full restaurant on one Wi-Fi.
+- **38 seconds is a script's time, not an owner's.** About 37 of those seconds are pauses I set: 15 to write down the PINs, 9 to read three screens, 5 to type a 25-character name, 4.8 for two menu items and 3 for three table taps. At 2 keys a second instead of 5, the same setup adds up to about 53 seconds, and a longer menu takes longer.
 - **A guest has to keep the page open.** It changes by itself and chimes when the table is ready. The alert for a closed page is built and worked in Chromium on a Mac, but it is switched off on the live site and untested on real phones.
-- **The Spanish is machine-translated** and no Spanish speaker has checked it. Host, staff and owner screens are in English only.
+- **The Spanish is machine-translated,** and no Spanish speaker has checked it. The host, staff and owner screens are only in English.
 - **I haven't tested heavy traffic on the live site.** The 50-restaurant test ran on my own computer with data kept in memory, not on the live database.
 - **A new restaurant's tables all start as free.** If guests are already eating, the host has to add and seat them first, or the line is told a table is free when it isn't.
 
 ### What's next
 
-1. Get one real restaurant to try it for one busy evening, and time the owner setting it up.
-2. Have a Spanish speaker fix the guest pages.
-3. Switch on the alert for a closed page and test it on real iPhones and Android phones.
+The next step is one real restaurant trying it for one busy evening, with the owner's setup timed. The guest pages also need a Spanish speaker to fix the words, and the alert for a closed page still has to be switched on and tested on real iPhones and Android phones.
 
 ### How I used AI
 
