@@ -89,7 +89,7 @@ If 1, 2 or 3 fails, undo.
 - A stranger with the join link can still add fake parties: 60 per connection in 15 minutes (300 on the demo). The host removes them one by one. The tighter limit is left out because it would block a full restaurant on one Wi-Fi (`docs/SECURITY-CHECK.md`, finding 1).
 - **Reset demo** keeps everyone who joined in the last 10 minutes, so a judge who just joined keeps their spot, or their table if they were already seated. To clear your own test parties sooner, remove the ones in line and tap **Guests left?** at their tables on `/staff/demo`, then reset.
 - For about 10 minutes after this version goes live, a reset can also keep made-up guests the version before it created. Reset once more after that.
-- Not tested: real Redis, real iPhones or Android phones, heavy traffic on the live site, the Spanish by a Spanish speaker.
+- Not tested: the live Upstash database, real iPhones or Android phones, heavy traffic on the live site, the Spanish by a Spanish speaker.
 - `npm audit` listed nothing on Dec 23, 2026, after `5f2f557`.
 
 ## Right after the release, before the video goes up

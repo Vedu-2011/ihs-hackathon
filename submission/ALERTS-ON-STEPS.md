@@ -56,13 +56,13 @@ New:
 Old:
 
 ```text
-- Not tested: real Redis, real iPhones
+- Not tested: the live Upstash database, real iPhones
 ```
 
 New:
 
 ```text
-- Not tested: real Redis (beyond one alert check on the live site), real iPhones
+- Not tested: the live Upstash database (beyond one alert check on the live site), real iPhones
 ```
 
 ### Testing: `docs/TESTING.md`
@@ -100,13 +100,13 @@ New:
 Old:
 
 ```text
-- **A real Redis.** None was installed here.
+- **The live database, Upstash.** Not tried here.
 ```
 
 New:
 
 ```text
-- **A real Redis, beyond the one alert check on the live site.** None was installed here.
+- **The live database, Upstash, beyond the one alert check on the live site.** Not tried here.
 ```
 
 ### Claims: `submission/CLAIMS.md`

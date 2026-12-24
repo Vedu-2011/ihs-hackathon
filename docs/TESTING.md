@@ -59,8 +59,8 @@ kill each: nobody lost, in line twice or called twice. Two rough nights with 16 
 ## Not tested
 
 - **Real load on the live site.** Not tried on purpose.
-- **A real Redis.** None was installed here. A reviewer ran the real Redis client and its scripts against a stand-in server, and
-  `src/lib/november-data.test.ts` reads November's saved keys through the same code. Neither is a real Redis.
+- **The live database, Upstash.** Not tried here.
+  On Dec 24 I ran the app and its scripts against a real Redis 8.4.10 on my own Mac, with made-up data (`docs/STRICT-REVIEW.md`). That is close, but it isn't Upstash.
 - **A real push since the Next.js update.** The two real ones (0.6 and 1.4 seconds) ran on 16.4.3. The browser tests use a stand-in.
 - **Real phones**, and alerts on real iPhones or Android phones.
 - **Attacks from many addresses at once.** Limits count per address, so a large network of machines gets more
@@ -73,6 +73,22 @@ kill each: nobody lost, in line twice or called twice. Two rough nights with 16 
 - A guest who switches language in the same instant the host calls them can miss the alert. Their open page still says the table is ready.
 
 ## Results of the last full run
+
+Dec 24, 2026, on the app code of commit `a104b00` (Next.js 16.5.3), the strict review fixes. Type check, lint and a build passed. Unit and route tests: 559 passed.
+Browser tests: 121 passed, none failed, 3 skipped. After that commit only documents, saved results and the pretend night's counter changed.
+
+- **375 px:** 60 passed, 2 skipped.
+- **1440 px:** 61 passed, 1 skipped.
+
+The two sizes ran at the same time on separate servers, except the alert tests, which ran one size at a time.
+
+Two commits earlier, on `e22cb02`, I started the same run while my Mac was overloaded, and three tests failed: the 50-restaurant test and the Spanish guest test at 1440 px, and the
+table map at 375 px. The Spanish guest test found the host page still loading after 10 seconds, and the table map ran past its 60 seconds. I stopped that run because the code had changed. All three passed on `a104b00` with
+no change to those tests. I think the busy Mac caused it, but I didn't prove that.
+
+Saved outputs: `unit-a104b00.txt` and `browser-a104b00.txt`, in [`test-runs/`](test-runs).
+
+## Results of the run on `eaa54f6`
 
 Dec 24, 2026, on commit `eaa54f6`, the calmer version (Next.js 16.5.3). Type check, lint and a build passed. Unit and route tests: 552 passed.
 Browser tests: 95 passed, none failed, 3 skipped. After that commit only documents and pictures changed.
