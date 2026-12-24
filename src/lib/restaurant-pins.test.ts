@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { hashPin, makePins, pinMatches, roleForStoredPin, hashPins } from "./restaurant-pins";
 
 describe("restaurant PINs", () => {
-  it("makes three different 6-digit PINs", () => {
+  it("makes three different 8-digit PINs", () => {
     for (let i = 0; i < 50; i++) {
       const pins = makePins();
       const values = Object.values(pins);
       expect(new Set(values).size).toBe(3);
-      for (const pin of values) expect(pin).toMatch(/^\d{6}$/);
+      for (const pin of values) expect(pin).toMatch(/^\d{8}$/);
     }
   });
 

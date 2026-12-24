@@ -44,7 +44,7 @@ export async function runManyRestaurants(send: Send, count: number, guestsEach: 
       assert.equal(mark, everyMark[owner], `${call.path} (${everyMark[owner]}) shows ${mark}`);
     }
     for (const pattern of NEVER) assert.doesNotMatch(answer.text, pattern, `${call.path} leaks ${pattern}`);
-    if (!holdsPins) for (const pin of answer.text.match(/"\d{6}"/g) ?? []) assert.ok(!everyPin.has(pin.slice(1, -1)), `${call.path} shows a PIN`);
+    if (!holdsPins) for (const pin of answer.text.match(/"\d{6,8}"/g) ?? []) assert.ok(!everyPin.has(pin.slice(1, -1)), `${call.path} shows a PIN`);
     totals.answersSearched++;
     return answer;
   }
