@@ -106,7 +106,7 @@ function Board({
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6">
+      <div id="content" tabIndex={-1} className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 outline-none sm:px-6">
         {error && (
           <p role="alert" className="mb-4 rounded-lg bg-alert-tint px-3 py-2 text-sm text-alert">
             {error}
@@ -114,7 +114,7 @@ function Board({
         )}
         <section aria-label="Tables" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {tables === null
-            ? Array.from({ length: 6 }, (_, i) => <div key={i} className="h-36 rounded-2xl motion-safe:animate-pulse bg-sand-deep" />)
+            ? Array.from({ length: 6 }, (_, i) => <div key={i} className="h-36 rounded-2xl bg-sand-deep p-4">{i === 0 && "Loading tables…"}</div>)
             : tables.map((table) => (
                 <StaffTile
                   key={table.id}
@@ -176,7 +176,7 @@ function StaffTile({
         onClick={onGuestsLeft}
         disabled={busy}
         aria-label={`Table ${table.number}, ${table.seats} seats, occupied, ${seated}. Guests left?`}
-        className="flex min-h-36 flex-col justify-between gap-2 rounded-2xl bg-sand-deep p-3 text-left text-navy transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-60"
+        className="flex min-h-36 flex-col justify-between gap-2 rounded-2xl bg-sand-deep p-3 text-left text-navy active:opacity-80 disabled:opacity-60"
       >
         {heading}{" "}
         <span>
@@ -196,7 +196,7 @@ function StaffTile({
         onClick={onClean}
         disabled={busy}
         aria-label={`Table ${table.number}, ${table.seats} seats, needs cleaning. Mark clean`}
-        className="flex min-h-36 flex-col justify-between gap-2 rounded-2xl bg-coral p-3 text-left text-navy transition-transform duration-150 ease-out active:scale-[0.97] disabled:opacity-60"
+        className="flex min-h-36 flex-col justify-between gap-2 rounded-2xl bg-coral p-3 text-left text-navy active:opacity-80 disabled:opacity-60"
       >
         {heading}{" "}
         <span className="block font-semibold">{STATUS_LABEL.cleaning}</span>{" "}

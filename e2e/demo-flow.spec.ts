@@ -1,13 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { DEMO_PINS, enterPin, joinLine } from "./helpers";
+import { DEMO_PINS, enterPin, joinLine, startDemoOver } from "./helpers";
 
 // The old Mini Viking Hacks demo flow (ARCHITECTURE.md section 4) must keep working exactly.
 test("demo: join → staff frees a table → host notifies → guest sees table ready → insights", async ({ browser }) => {
   const host = await browser.newPage();
   await host.goto("/host/demo");
   await enterPin(host, DEMO_PINS.owner);
-  await host.getByRole("button", { name: "Reset demo" }).click();
-  await host.getByRole("button", { name: "Yes, reset" }).click();
+  await startDemoOver(host);
 
   const guest = await browser.newPage();
   const name = `Alex${test.info().project.name.slice(0, 1)}`;

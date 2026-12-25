@@ -2,17 +2,17 @@ import { mayJoin, TOO_MANY_JOINS } from "@/lib/access";
 import { json, jsonError, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { validateJoin } from "@/lib/party";
 import { getRestaurant } from "@/lib/restaurant-store";
-import { createParty, getTableStates, listParties } from "@/lib/store";
+import { getTableStates, joinLine, listParties, partyIdFor } from "@/lib/store";
 import { quoteFor, waitInfo } from "@/lib/wait";
 
-// Guest joins the line. Body: { name, size }
+// Guest joins the line. Body: { name, size, tryId }. The same tryId and name twice is one party.
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/parties">) {
   return safely(async () => {
     const { slug } = await ctx.params;
     const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
-    let body: { name?: unknown; size?: unknown };
+    let body: { name?: unknown; size?: unknown; tryId?: unknown };
     try {
       body = await request.json();
     } catch {
@@ -26,9 +26,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
 
     // Quote the same estimate the join page showed: new party goes to the back of the line.
     const [parties, states] = await Promise.all([listParties(slug), getTableStates(restaurant)]);
-    const quote = quoteFor(waitInfo(parties, restaurant.tables, states, Date.now()), size);
+    // Asking again after a lost answer: that party must not count as ahead of itself.
+    const id = partyIdFor(slug, body.tryId, body.name as string);
+    const quote = quoteFor(waitInfo(parties.filter((p) => p.id !== id), restaurant.tables, states, Date.now()), size);
 
-    const party = await createParty(slug, body.name as string, size, quote.mid);
+    const party = await joinLine(slug, id, body.name as string, size, quote);
     return json({ party }, 201);
   });
 }

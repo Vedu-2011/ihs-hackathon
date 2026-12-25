@@ -2,19 +2,20 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { usePolling } from "@/hooks/use-polling";
-import { postJson, apiRequest } from "@/lib/client-api";
+import { apiRequest, isConnectionProblem, OFFLINE_MESSAGE, postJson } from "@/lib/client-api";
 import { guestError } from "@/lib/i18n/guest-text";
 import {
   isActive,
   MAX_PARTY_SIZE,
-  NAME_MAX_LENGTH,
+  NAME_MAX_UNITS,
   validateJoin,
   type Party,
 } from "@/lib/party";
 import { clearSavedPartyId, loadSavedPartyId, savePartyId } from "@/lib/saved-party";
+import { clearJoinTry, joinTryId } from "@/lib/try-id";
 import { cn } from "@/lib/utils";
 import { quoteFor, type WaitInfo } from "@/lib/wait";
 import { useGuestLanguage } from "./guest-language";
@@ -32,19 +33,50 @@ export function JoinForm({ slug }: { slug: string }) {
   const [error, setError] = useState<string | null>(null);
   // A party this phone already joined that is still in line.
   const [savedParty, setSavedParty] = useState<Party | null>(null);
+  // The spot this phone saved, until the server has said whether it is still in line.
+  const unchecked = useRef<string | null>(null);
+  const looking = useRef<{ id: string; answer: Promise<"in line" | "free" | "unknown"> } | null>(null);
+  const tryId = useRef<string | null>(null);
   const [waitInfo, setWaitInfo] = useState<WaitInfo | null>(null);
+
+  // Is this phone already in line? "unknown" when the server can't be reached.
+  // One look at a time per spot: everyone who asks meanwhile gets the same answer, so a slow second
+  // one can't come in late and undo what the guest did since.
+  const checkSavedSpot = useCallback((): Promise<"in line" | "free" | "unknown"> => {
+    const savedId = unchecked.current;
+    if (!savedId) return Promise.resolve("free");
+    if (looking.current?.id === savedId) return looking.current.answer;
+    const look = async () => {
+      const result = await apiRequest<{ party: Party }>(`/api/r/${slug}/parties/${savedId}`);
+      if (looking.current?.id === savedId) looking.current = null;
+      if (isConnectionProblem(result)) return "unknown";
+      if (!result.ok && result.status === 404 && loadSavedPartyId(slug) === savedId) clearSavedPartyId(slug);
+      // The page moved on to another spot meanwhile: that one still has to be looked at.
+      if (unchecked.current !== savedId) return "unknown";
+      unchecked.current = null;
+      if (!result.ok || !isActive(result.data.party)) return "free";
+      setSavedParty(result.data.party);
+      setSubmitting(false);
+      return "in line";
+    };
+    const answer = look();
+    looking.current = { id: savedId, answer };
+    return answer;
+  }, [slug]);
 
   // Keep "Current wait" fresh while the guest is filling in the form.
   usePolling(
     async () => {
       const result = await apiRequest<WaitInfo>(`/api/r/${slug}/wait`);
       if (result.ok) setWaitInfo(result.data);
+      // On a bad network the first look for a saved spot can fail: keep asking.
+      await checkSavedSpot();
     },
     WAIT_POLL_MS,
     savedParty === null,
   );
 
-  // The new party would go to the back of the line.
+  // The new party would go to the back of the line. Null once we know the room = no table seats them.
   const preview = waitInfo ? quoteFor(waitInfo, size) : null;
 
   // Next.js keeps visited pages alive (hidden) instead of unmounting them, so a guest
@@ -60,13 +92,9 @@ export function JoinForm({ slug }: { slug: string }) {
   }, []);
 
   useEffect(() => {
-    const savedId = loadSavedPartyId(slug);
-    if (!savedId) return;
-    apiRequest<{ party: Party }>(`/api/r/${slug}/parties/${savedId}`).then((result) => {
-      if (result.ok && isActive(result.data.party)) setSavedParty(result.data.party);
-      else if (!result.ok && result.status === 404) clearSavedPartyId(slug);
-    });
-  }, [slug]);
+    unchecked.current = loadSavedPartyId(slug);
+    void checkSavedSpot();
+  }, [slug, checkSavedSpot]);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -78,9 +106,20 @@ export function JoinForm({ slug }: { slug: string }) {
 
     setSubmitting(true);
     setError(null);
+    // Never offer a second place to someone who may already have one.
+    // Another tab may have joined since this page opened, so look at what is saved now.
+    unchecked.current = loadSavedPartyId(slug) ?? unchecked.current;
+    const spot = await checkSavedSpot();
+    if (spot === "unknown") {
+      setError(OFFLINE_MESSAGE);
+      setSubmitting(false);
+    }
+    if (spot !== "free") return;
+    tryId.current = joinTryId(slug, tryId.current);
     const result = await postJson<{ party: Party }>(`/api/r/${slug}/parties`, {
       name: name.trim(),
       size,
+      tryId: tryId.current,
     });
     if (!result.ok) {
       setError(result.error);
@@ -88,6 +127,8 @@ export function JoinForm({ slug }: { slug: string }) {
       return;
     }
     savePartyId(slug, result.data.party.id);
+    clearJoinTry(slug);
+    tryId.current = null;
     // Leave `submitting` on so the button stays disabled until the page changes.
     router.push(`/r/${slug}/status/${result.data.party.id}`);
   }
@@ -125,10 +166,10 @@ export function JoinForm({ slug }: { slug: string }) {
         <h1 className="text-5xl leading-none font-extrabold">{t.joinLine}</h1>
         {/* What a guest decides on comes first: how long, and how many are ahead. */}
         <div className="mt-4 min-h-14" aria-live="polite">
-          {preview && waitInfo ? (
+          {waitInfo ? (
             <>
               <p className="font-display text-2xl font-bold text-coral-deep">
-                {size > waitInfo.biggestTable ? t.join.tooBig(waitInfo.biggestTable) : t.join.currentWait(preview)}
+                {preview ? t.join.currentWait(preview) : t.join.tooBig(waitInfo.biggestTable)}
               </p>
               <p>{t.join.partiesAhead(waitInfo.partiesInLine)}</p>
             </>
@@ -146,10 +187,10 @@ export function JoinForm({ slug }: { slug: string }) {
           id="party-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          maxLength={NAME_MAX_LENGTH}
+          maxLength={NAME_MAX_UNITS}
           autoComplete="given-name"
           placeholder={t.join.namePlaceholder}
-          className="h-13 rounded-lg bg-foam px-4 text-lg text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
+          className="h-13 rounded-lg bg-foam inset-shadow-[0_-2px_0_0_var(--muted-ink)] px-4 text-lg text-navy outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
         />
       </div>
 
@@ -164,7 +205,7 @@ export function JoinForm({ slug }: { slug: string }) {
               aria-pressed={size === n}
               onClick={() => setSize(n)}
               className={cn(
-                "flex h-14 items-center justify-center rounded-lg font-display text-2xl font-bold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97]",
+                "flex h-14 items-center justify-center rounded-lg font-display text-2xl font-bold transition-colors duration-150 ease-out active:opacity-80",
                 size === n
                   ? "bg-coral text-navy"
                   : "bg-foam text-navy hover:bg-sand-deep",

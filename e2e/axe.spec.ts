@@ -21,8 +21,10 @@ async function check(page: Page, screen: string) {
 
 test("guest screens have no serious axe problems", async ({ page }) => {
   await page.goto("/");
-  await page.waitForTimeout(1500); // the home page's table fades to coral a moment after it loads
+  await page.waitForTimeout(2600); // the table turns free and the phone turns green in the first 2.3 s
   await check(page, "home");
+  await page.goto("/then-and-now");
+  await check(page, "November and now");
   await page.goto("/r/nowhere/join");
   await check(page, "line not found");
   await page.goto("/r/demo/join");

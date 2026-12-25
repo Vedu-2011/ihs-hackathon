@@ -2,7 +2,7 @@
 // key fails the type check, and guest-text.test.ts fails on it too.
 // The restaurant's own text (its name, its menu) is not in here: it shows as written.
 
-import { formatRange, type WaitRange } from "@/lib/estimate";
+import { formatMinutes as minutes, formatRange, type WaitRange } from "@/lib/estimate";
 import { formatAgo, MAX_PARTY_SIZE, MIN_PARTY_SIZE, NAME_MAX_LENGTH } from "@/lib/party";
 import { MAX_ITEM_QTY, MAX_LINE_ITEMS } from "@/lib/preorder";
 import type { MenuGroup } from "@/lib/restaurants";
@@ -56,11 +56,25 @@ const en = {
     joinedAt: (position: number) => `Joined at #${position}`,
     next: "You're next!",
     frontOfLine: "Front of the line",
+    // Bigger than the biggest table: no time, a person has to work it out.
+    tooBig: (seats: number) => `Our biggest table seats ${seats}. The host will help you.`,
     keepOpen: "Keep this page open. It updates automatically.",
-    sampleTitle: "Now be the host",
-    sampleBody: (name: string) =>
-      `Open the host stand and drag ${name} onto a free table. Then come back here to see your table is ready.`,
-    sampleLink: "Open the host stand",
+    sampleTitle: "Now you be the host",
+    sampleBody: "Nobody works here, so call yourself. It skips you past the line.",
+    sampleCall: "Call me to a table",
+    sampleCalling: "Finding a table…",
+    sampleLink: "Or do it from the host stand",
+    demoTitle: "Nobody works at this one",
+    demoBody: "White Crab is made up. Open the host stand in a new tab and call yourself.",
+    demoLink: "Open the host stand",
+  },
+
+  // They have waited past the top of the range they were told.
+  late: {
+    title: "Longer than we said",
+    said: (range: Range) => (range.tableFree ? "We said a table was free." : `We said ${minutes(range)}.`),
+    cantTell: "We can't tell how much longer it will be.",
+    place: "You still have your place in line.",
   },
 
   alert: {
@@ -104,6 +118,9 @@ const en = {
     notified: (sinceIso: string | null, now: number) =>
       `Notified ${sinceIso && now ? formatAgo(sinceIso, now) : "just now"}`,
     orderInKitchen: "Your pre-order is being prepared",
+    // Sample line only: where to look next.
+    sampleHost: "See your table on the host stand",
+    sampleChanges: "See what changed since November",
   },
 
   seated: {
@@ -163,6 +180,8 @@ const en = {
     orderUnknownItem: "Sorry, one of those items isn't on the menu.",
     orderBadQty: `Each item's quantity must be between 1 and ${MAX_ITEM_QTY}.`,
     orderRepeated: "Each menu item can only be listed once.",
+    sampleVisitorsOnly: "Only the host can call this party.",
+    noSampleTable: "Every table is taken right now. Please try again in a minute.",
   },
 };
 
@@ -229,11 +248,23 @@ const es: GuestText = {
     joinedAt: (position) => `Empezaste en el #${position}`,
     next: "¡Sigues tú!",
     frontOfLine: "Frente de la fila",
+    tooBig: (seats) => `Nuestra mesa más grande es para ${seats}. En la recepción te ayudan.`,
     keepOpen: "Deja esta página abierta. Se actualiza sola.",
-    sampleTitle: "Ahora ponte en el lugar del restaurante",
-    sampleBody: (name) =>
-      `Abre la recepción (en inglés) y arrastra a ${name} a una mesa libre. Luego vuelve aquí y verás que tu mesa está lista.`,
-    sampleLink: "Abrir la recepción",
+    sampleTitle: "Ahora tú eres el anfitrión",
+    sampleBody: "Aquí no trabaja nadie, así que llámate tú. Te adelanta en la fila.",
+    sampleCall: "Llámame a una mesa",
+    sampleCalling: "Buscando una mesa…",
+    sampleLink: "O hazlo desde la recepción (en inglés)",
+    demoTitle: "Aquí no trabaja nadie",
+    demoBody: "White Crab es inventado. Abre la recepción en otra pestaña y llámate tú.",
+    demoLink: "Abrir la recepción (en inglés)",
+  },
+
+  late: {
+    title: "Más de lo que dijimos",
+    said: (range) => (range.tableFree ? "Dijimos que había una mesa libre." : `Dijimos ${range.low === range.high ? "" : `de ${range.low} a `}${range.high} min.`),
+    cantTell: "No sabemos cuánto falta.",
+    place: "Sigues teniendo tu lugar en la fila.",
   },
 
   alert: {
@@ -275,6 +306,8 @@ const es: GuestText = {
     goToHost: "Acércate a la recepción, por favor",
     notified: (sinceIso, now) => `Te avisamos ${sinceIso && now ? agoEs(sinceIso, now) : "hace un momento"}`,
     orderInKitchen: "Estamos preparando tu pedido",
+    sampleHost: "Ver tu mesa en la recepción (en inglés)",
+    sampleChanges: "Ver qué cambió desde noviembre (en inglés)",
   },
 
   seated: {
@@ -331,6 +364,8 @@ const es: GuestText = {
     orderUnknownItem: "Lo sentimos, uno de esos productos no está en el menú.",
     orderBadQty: `La cantidad de cada producto debe ser de 1 a ${MAX_ITEM_QTY}.`,
     orderRepeated: "Cada producto del menú solo puede aparecer una vez.",
+    sampleVisitorsOnly: "Solo el anfitrión puede llamar a este grupo.",
+    noSampleTable: "Todas las mesas están ocupadas. Inténtalo de nuevo en un minuto.",
   },
 };
 

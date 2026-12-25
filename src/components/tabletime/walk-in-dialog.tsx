@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { MAX_PARTY_SIZE, NAME_MAX_LENGTH, validateJoin } from "@/lib/party";
+import { MAX_PARTY_SIZE, NAME_MAX_UNITS, validateJoin } from "@/lib/party";
 import { cn } from "@/lib/utils";
 
 const SIZES = Array.from({ length: MAX_PARTY_SIZE }, (_, i) => i + 1);
@@ -30,6 +30,13 @@ export function WalkInDialog({
   const [seatNow, setSeatNow] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
+  // The box stays mounted while closed. "Seat now" is for one party, so it never carries over to the next.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setSeatNow(false);
+  }
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && !busy && onCancel();
@@ -50,7 +57,7 @@ export function WalkInDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-navy/60 p-4 animate-in fade-in duration-150 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-navy/60 p-4 motion-safe:animate-fade-in sm:items-center"
       onClick={() => !busy && onCancel()}
     >
       <form
@@ -60,7 +67,7 @@ export function WalkInDialog({
         noValidate
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-md flex-col gap-5 rounded-2xl bg-surface p-6 shadow-lift animate-in fade-in slide-in-from-bottom-4 duration-200"
+        className="flex max-h-full w-full max-w-md flex-col gap-5 overflow-y-auto rounded-2xl bg-surface p-6 shadow-lift motion-safe:animate-fade-in"
       >
         <div>
           <h2 id="walk-in-title" className="text-2xl font-bold">
@@ -77,11 +84,11 @@ export function WalkInDialog({
             id="walk-in-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            maxLength={NAME_MAX_LENGTH}
+            maxLength={NAME_MAX_UNITS}
             autoComplete="off"
             autoFocus
             placeholder="e.g. Jordan"
-            className="h-12 rounded-lg bg-foam px-4 text-base text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
+            className="h-12 rounded-lg bg-foam inset-shadow-[0_-2px_0_0_var(--muted-ink)] px-4 text-base text-navy outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
           />
         </div>
 
@@ -96,7 +103,7 @@ export function WalkInDialog({
                 aria-pressed={size === n}
                 onClick={() => setSize(n)}
                 className={cn(
-                  "flex h-13 min-w-0 items-center justify-center rounded-lg font-display text-xl font-bold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97]",
+                  "flex h-13 min-w-0 items-center justify-center rounded-lg font-display text-xl font-bold transition-colors duration-150 ease-out active:opacity-80",
                   size === n ? "bg-coral text-navy" : "bg-foam text-navy hover:bg-sea-tint",
                 )}
               >
@@ -118,13 +125,13 @@ export function WalkInDialog({
             aria-label="Seat now"
             onClick={() => setSeatNow(!seatNow)}
             className={cn(
-              "relative h-8 w-14 shrink-0 rounded-full transition-colors duration-200",
+              "relative h-8 w-14 shrink-0 rounded-full transition-colors duration-150",
               seatNow ? "bg-sea-deep" : "bg-muted-foreground/40",
             )}
           >
             <span
               className={cn(
-                "absolute top-1 left-1 size-6 rounded-full bg-surface shadow-soft transition-transform duration-200 ease-out",
+                "absolute top-1 left-1 size-6 rounded-full bg-surface shadow-soft",
                 seatNow && "translate-x-6",
               )}
             />

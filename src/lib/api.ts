@@ -3,6 +3,7 @@
 import { checkRestaurantAccess } from "./access";
 import type { Access } from "./roles";
 import { getRestaurant } from "./restaurant-store";
+import { withoutCommand } from "./safe-error";
 import { updatePartyStatus, type StatusChange, type UpdateResult } from "./store";
 
 // Live data: never let a browser or CDN cache these responses.
@@ -23,7 +24,7 @@ export async function safely(handler: () => Promise<Response>): Promise<Response
   try {
     return await handler();
   } catch (error) {
-    console.error("[LineLess] API error:", error);
+    console.error("[LineLess] API error:", withoutCommand(error));
     return jsonError(SERVER_ERROR, 500);
   }
 }

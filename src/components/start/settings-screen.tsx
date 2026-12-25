@@ -9,7 +9,7 @@ export function SettingsScreen({ slug, restaurantName }: { slug: string; restaur
   return (
     <HostGate slug={slug} restaurantName={restaurantName} area="Settings" access={ACCESS.owner}>
       {(pin, _role, signOut) => (
-        <main className="mx-auto w-full max-w-xl flex-1 px-4 py-8 sm:py-12">
+        <main id="content" tabIndex={-1} className="outline-none mx-auto w-full max-w-xl flex-1 px-4 py-8 sm:py-12">
           <SettingsForm slug={slug} pin={pin} onLock={signOut} />
         </main>
       )}

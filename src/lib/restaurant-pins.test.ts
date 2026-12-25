@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { hashPin, makePins, pinMatches, roleForStoredPin, hashPins } from "./restaurant-pins";
 
 describe("restaurant PINs", () => {
-  it("makes three different 6-digit PINs", () => {
+  it("makes three different 8-digit PINs", () => {
     for (let i = 0; i < 50; i++) {
       const pins = makePins();
       const values = Object.values(pins);
       expect(new Set(values).size).toBe(3);
-      for (const pin of values) expect(pin).toMatch(/^\d{6}$/);
+      for (const pin of values) expect(pin).toMatch(/^\d{8}$/);
     }
   });
 
@@ -22,7 +22,7 @@ describe("restaurant PINs", () => {
     expect(await pinMatches("123456", "garbage")).toBe(false);
   });
 
-  it("maps a PIN to its role, and rejects anything that isn't 6 digits", async () => {
+  it("maps a PIN to its role, and rejects anything that isn't 6 or 8 digits", async () => {
     const pins = { staff: "111111", host: "222222", owner: "333333" };
     const hashes = await hashPins(pins);
     expect(await roleForStoredPin("x", hashes, "111111")).toBe("staff");
@@ -30,6 +30,7 @@ describe("restaurant PINs", () => {
     expect(await roleForStoredPin("x", hashes, "333333")).toBe("owner");
     expect(await roleForStoredPin("x", hashes, "444444")).toBeNull();
     expect(await roleForStoredPin("x", hashes, "33333")).toBeNull();
+    expect(await roleForStoredPin("x", hashes, "3333333")).toBeNull();
     expect(await roleForStoredPin("x", hashes, "33333a")).toBeNull();
   });
 });

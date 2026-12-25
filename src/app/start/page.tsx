@@ -12,7 +12,9 @@ export default function StartPage() {
         <Link href="/" className="font-display text-xl font-extrabold tracking-tight text-navy">
           {APP_NAME}
         </Link>
-        <StartWizard />
+        <div id="content" tabIndex={-1} className="outline-none">
+          <StartWizard />
+        </div>
       </div>
     </main>
   );

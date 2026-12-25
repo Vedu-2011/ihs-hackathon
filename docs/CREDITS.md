@@ -6,12 +6,12 @@ What in LineLess came from somebody else. Versions are the ones installed on Dec
 
 | Package | Version | License | Used for |
 | --- | --- | --- | --- |
-| next, eslint-config-next | 16.4.5 | MIT | The web framework and its code checks |
+| next, eslint-config-next | 16.5.3 | MIT | The web framework and its code checks |
 | react, react-dom | 19.3.0 | MIT | The screens |
 | react-is | 19.3.1 | MIT | Needed by the charts |
 | tailwindcss, @tailwindcss/turbopack | 4.3.3 | MIT | Styling |
 | shadcn, @base-ui/react | 4.23.0, 1.9.0 | MIT | Starting point for the button and card in `src/components/ui` |
-| cn, tw-animate-css | 0.5.1, 1.4.0 | MIT | Small styling helpers |
+| cn | 0.5.1 | MIT | Small styling helper |
 | class-variance-authority | 0.7.1 | Apache-2.0 | Button styles |
 | lucide-react | 1.66.0 | ISC | Icons |
 | recharts | 3.10.1 | MIT | Charts on the owner page |

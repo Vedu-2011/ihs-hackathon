@@ -35,11 +35,12 @@ export function WaitByHourChart({ hours }: { hours: HourWait[] }) {
       <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" fontSize={14} tick={{ fill: INK }} />
       <YAxis tickLine={false} axisLine={false} fontSize={14} allowDecimals={false} unit=" min" width={64} tick={{ fill: INK }} />
       <Tooltip
+        isAnimationActive={false}
         cursor={{ fill: NAVY, fillOpacity: 0.06 }}
         formatter={(value) => [`${value} min`, "Avg wait"]}
         contentStyle={{ border: "none", borderRadius: 8, fontSize: 14, boxShadow: "0 8px 24px var(--shadow-color)" }}
       />
-      <Bar dataKey="avgWait" radius={[4, 4, 0, 0]}>
+      <Bar dataKey="avgWait" isAnimationActive={false} radius={[4, 4, 0, 0]}>
         {data.map((d) => (
           <Cell key={d.label} fill={d.avgWait === peak ? CORAL : NAVY} />
         ))}
@@ -66,7 +67,7 @@ export function BusyHeatmap({ grid }: { grid: number[][] }) {
         <div className="contents" role="row">
           <span role="cell" />
           {hours.map((hour) => (
-            <span key={hour} className="text-center text-ink" role="columnheader" aria-label={hourLabel(hour)}>
+            <span key={hour} className="text-center whitespace-nowrap text-ink" role="columnheader" aria-label={hourLabel(hour)}>
               {/* Every other label so they fit on a phone. */}
               {(hour - first) % 2 === 0 ? hourLabel(hour).replace(" ", "").replace("M", "").toLowerCase() : ""}
             </span>

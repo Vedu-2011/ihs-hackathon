@@ -92,7 +92,7 @@ test("home page leads to /start first, the demo second", async ({ page }) => {
   await page.goto("/");
   const start = page.getByRole("link", { name: "Open your restaurant's line" });
   await expect(start).toBeVisible();
-  await expect(page.getByRole("link", { name: "Try the demo" })).toHaveAttribute("href", "/r/demo/join");
+  await expect(page.getByRole("link", { name: "Join under your own name" })).toHaveAttribute("href", "/r/demo/join");
   await start.click();
   await expect(page.getByRole("heading", { name: "Open your line" })).toBeVisible();
 });

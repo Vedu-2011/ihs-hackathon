@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
@@ -75,7 +74,7 @@
   --navy-tint: #e3e9f0; /* "waiting" badge */
   --coral: #ff6b4a; /* brand accent, primary buttons (navy text on it) */
   --coral-deep: #b9401f; /* coral TEXT and white-on-coral surfaces, focus ring */
-  --coral-tint: #ffe8e1; /* highlights, pre-order glow */
+  --coral-tint: #ffe8e1; /* highlights, new pre-order */
   --sea: #2bb39a; /* success accent (decorative) */
   --sea-deep: #11705f; /* "ready": white text on it, sea text on tints */
   --sea-darker: #0e5c4f; /* READY gradient end */
@@ -165,7 +164,13 @@
   * {
     @apply border-border outline-ring/50;
   }
+  p {
+    /* No single word alone on the last line. */
+    text-wrap: pretty;
+  }
   body {
+    /* A guest's name can be 30 wide letters with no space. Break it instead of widening the page. */
+    overflow-wrap: break-word;
     @apply bg-background text-foreground;
   }
   html {
@@ -185,49 +190,34 @@
     outline-offset: 2px;
   }
 }
-/* Host dashboard: a party card pulses when a new or changed pre-order arrives
-   (4 x 1s = the 4-second highlight). A soft coral halo, big enough for a projector. */
+/* The app fades in "your table is ready", a dialog or a message. Nothing slides, pulses or loops.
+   The home page adds one moment, once: table 6 empties (turn-out), then the table and the phone go green (turn-in). */
 @theme {
-  --animate-preorder-glow: preorder-glow 1s cubic-bezier(0.22, 1, 0.36, 1) 4;
-  --animate-ready-pulse: ready-pulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-turn-in: fade-in 400ms ease-out both;
+  --animate-turn-out: turn-out 400ms ease-in both;
 
-  /* Home page, once: the tables settle into the room, then yours lights up. */
-  --animate-table-settle: table-settle 420ms cubic-bezier(0.23, 1, 0.32, 1) both;
-  --animate-table-lit: table-lit 500ms cubic-bezier(0.23, 1, 0.32, 1) both;
-
-  @keyframes table-settle {
+  @keyframes turn-out {
     from {
-      transform: translateY(-14px) scale(0.95);
+      opacity: 1;
+    }
+    to {
       opacity: 0;
     }
   }
 
-  @keyframes table-lit {
+  @keyframes fade-in {
     from {
       opacity: 0;
     }
   }
+}
 
-  @keyframes preorder-glow {
-    0%,
-    100% {
-      box-shadow: 0 8px 24px var(--shadow-color), 0 0 0 0 rgb(255 107 74 / 0);
-    }
-    50% {
-      box-shadow: 0 8px 24px var(--shadow-color), 0 0 0 10px rgb(255 107 74 / 0.35);
-    }
-  }
-
-  /* READY screen: a ring that gently breathes out from the message. */
-  @keyframes ready-pulse {
-    0% {
-      transform: scale(0.85);
-      opacity: 0.55;
-    }
-    100% {
-      transform: scale(1.35);
-      opacity: 0;
-    }
+/* Someone who asked for less motion sees how it ends. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-turn-in,
+  .animate-turn-out {
+    animation: none;
   }
 }
 

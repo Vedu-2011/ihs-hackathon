@@ -189,7 +189,9 @@ describe("Notify for a table (server)", () => {
   let b: Party;
 
   beforeEach(async () => {
-    await post(reset, "/reset", {});
+    // Everyone goes, also the parties the test before this one just added (Reset demo keeps those).
+    await store.resetRestaurant("demo");
+    await store.resetTables(restaurant);
     a = await store.createParty("demo", "Judge A", 3, 6);
     b = await store.createParty("demo", "Judge B", 7, 6);
     for (const id of ["T11", "T5"]) {

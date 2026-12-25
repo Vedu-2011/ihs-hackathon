@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
-import { apiRequest } from "@/lib/client-api";
+import { apiRequest, isConnectionProblem } from "@/lib/client-api";
 import { readHostPin, readHostRole, saveHostPin, subscribeHostPin } from "@/lib/host-session";
 import { DEMO_PINS, ROLE_LABEL, WRONG_ROLE, type Access, type Role } from "@/lib/roles";
 import { DEMO_SLUG } from "@/lib/restaurants";
@@ -110,7 +110,7 @@ export function SignedInAs({ role, onSwitch }: { role: Role; onSwitch: () => voi
 
 function Frame({ restaurantName, area, children }: { restaurantName: string; area: string; children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10">
+    <main id="content" tabIndex={-1} className="outline-none mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10">
       <p className="font-semibold text-ink">
         {area} at {restaurantName}
       </p>
@@ -135,7 +135,7 @@ function PinScreen({
   initialError: string | null;
   onUnlock: (pin: string, role: Role) => void;
 }) {
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(demoPin ?? "");
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
 
@@ -155,7 +155,8 @@ function PinScreen({
       onUnlock(pin, result.data.role);
     } else {
       setError(result.error);
-      setValue("");
+      // A wrong PIN is cleared. A dropped connection isn't their mistake: keep what they typed.
+      if (!isConnectionProblem(result)) setValue("");
     }
   }
 
@@ -165,7 +166,7 @@ function PinScreen({
       <p className="mt-3 text-ink">{WHO_CAN_OPEN[area] ?? "Staff, host or owner PIN"}</p>
       {demoPin && (
         <p className="mt-3 text-lg text-navy">
-          This is a sample restaurant. Its PIN is <strong className="tabular-nums">{demoPin}</strong>.
+          This is a sample restaurant, so its PIN is already typed in: <strong className="tabular-nums">{demoPin}</strong>.
         </p>
       )}
       <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4" noValidate>
@@ -179,10 +180,12 @@ function PinScreen({
           inputMode="numeric"
           autoComplete="off"
           autoFocus
+          // Typing another PIN replaces the one filled in.
+          onFocus={(e) => e.target.select()}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="000000"
-          className="h-16 rounded-lg bg-sand-deep px-4 text-left font-display text-3xl font-bold tracking-[0.2em] tabular-nums text-navy outline-none transition-shadow duration-150 placeholder:text-muted-foreground/50 focus-visible:ring-3 focus-visible:ring-ring"
+          className="h-16 rounded-lg bg-sand-deep inset-shadow-[0_-2px_0_0_var(--muted-ink)] px-4 text-left font-display text-3xl font-bold tracking-[0.2em] tabular-nums text-navy outline-none placeholder:text-muted-foreground/50 focus-visible:ring-3 focus-visible:ring-ring"
         />
         {error && (
           <p role="alert" className="rounded-lg bg-alert-tint px-3 py-2 text-sm text-alert">

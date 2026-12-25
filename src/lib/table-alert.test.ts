@@ -168,6 +168,51 @@ describe("turning the alert on", () => {
   });
 });
 
+// The guest switches language in the instant between the host's read and claim. The first read runs at
+// once, so changing the saved value right after the call lands exactly in between.
+describe("an address saved again while the host is calling", () => {
+  const swap = (id: string, change: object) => {
+    const { json } = (globalThis as unknown as { __tableTimeMemory: { json: Map<string, string> } }).__tableTimeMemory;
+    const key = [...json.keys()].find((k) => k.endsWith(id) && k.includes("push"))!;
+    json.set(key, JSON.stringify({ ...JSON.parse(json.get(key)!), ...change }));
+  };
+
+  it("uses the new one, once", async () => {
+    const party = await newParty();
+    await turnOn(party.id, "en");
+    const taking = store.takePushTarget(party.id);
+    swap(party.id, { language: "es" });
+    expect(await taking).toMatchObject({ endpoint: subscription.endpoint, language: "es" });
+    expect(await store.takePushTarget(party.id)).toBeNull();
+  });
+
+  // The host's call lands right after the guest's new address is saved, before the save checks again.
+  it.each([
+    ["called", { status: "notified" }, "wrong_status"],
+    ["removed", { status: "left", leftReason: "removed" }, "not_in_line"],
+  ])("leaves no address behind for a guest who was just %s, so a second tap can't alert them twice", async (_name, change, answer) => {
+    const party = await newParty();
+    await turnOn(party.id, "en");
+    const memory = (globalThis as unknown as { __tableTimeMemory: { json: Map<string, string>; parties: Map<string, object> } }).__tableTimeMemory;
+    const set = memory.json.set.bind(memory.json);
+    const spy = vi.spyOn(memory.json, "set").mockImplementation((key, value) => {
+      memory.parties.set(party.id, { ...memory.parties.get(party.id), ...change });
+      return set(key, value);
+    });
+    expect(await store.savePushTarget(SLUG, party.id, { ...subscription, language: "es" })).toBe(answer);
+    spy.mockRestore();
+    expect(await store.takePushTarget(party.id)).toBeNull();
+  });
+
+  it("leaves it alone when another request already claimed it", async () => {
+    const party = await newParty();
+    await turnOn(party.id);
+    const taking = store.takePushTarget(party.id);
+    swap(party.id, { claimedBy: "someone else" });
+    expect(await taking).toBeNull();
+  });
+});
+
 describe("when the address is deleted", () => {
   it.each([
     ["seated", { status: "seated" }],

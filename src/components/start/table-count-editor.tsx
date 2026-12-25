@@ -37,7 +37,7 @@ export function TableCountEditor({
                 onClick={() => step(seats, -1)}
                 disabled={atMin}
                 aria-label={`One fewer table for ${seats}`}
-                className="flex size-11 items-center justify-center rounded-lg bg-sand-deep text-navy transition-transform active:scale-[0.97] disabled:opacity-40"
+                className="flex size-11 items-center justify-center rounded-lg bg-sand-deep text-navy active:opacity-80 disabled:opacity-40"
               >
                 <Minus className="size-5" aria-hidden />
               </button>
@@ -49,7 +49,7 @@ export function TableCountEditor({
                 onClick={() => step(seats, 1)}
                 disabled={count >= LIMITS.tablesPerSizeMax || total >= LIMITS.tablesTotalMax}
                 aria-label={`One more table for ${seats}`}
-                className="flex size-11 items-center justify-center rounded-lg bg-navy text-surface transition-transform active:scale-[0.97] disabled:opacity-40"
+                className="flex size-11 items-center justify-center rounded-lg bg-navy text-surface active:opacity-80 disabled:opacity-40"
               >
                 <Plus className="size-5" aria-hidden />
               </button>

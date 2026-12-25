@@ -92,10 +92,13 @@ export function notBefore(range: WaitRange, minutes: number): WaitRange {
   return { low, high, mid: Math.round((low + high) / 2) };
 }
 
+// "5–6 min", or "1 min" when both ends match.
+export function formatMinutes({ low, high }: Pick<WaitRange, "low" | "high">): string {
+  return low === high ? `${low} min` : `${low}–${high} min`;
+}
+
 // "about 5–6 min", "about 1 min" when both ends match, or "a table is free now".
 export function formatRange(range: Pick<WaitRange, "low" | "high" | "tableFree">): string {
   if (range.tableFree) return "a table is free now";
-  return range.low === range.high
-    ? `about ${range.low} min`
-    : `about ${range.low}–${range.high} min`;
+  return `about ${formatMinutes(range)}`;
 }

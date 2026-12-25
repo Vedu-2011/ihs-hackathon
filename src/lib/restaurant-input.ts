@@ -45,6 +45,14 @@ export function checkName(value: unknown): Checked<string> {
   return { ok: true, value: name };
 }
 
+// The amount in the "Spend per guest" box: "$42.50", "42,50" and "1,000" are all read the way they're
+// written. Anything else (-30, abc, 5e1) is NaN, so checkSpend turns it away instead of guessing.
+export function typedSpend(text: string): number {
+  const plain = text.replace(/[$\s]/g, "");
+  if (/^\d+,\d{1,2}$/.test(plain)) return Number(plain.replace(",", "."));
+  return /^(\d+|\d{1,3}(,\d{3})+|(?=\.\d))(\.\d*)?$/.test(plain) ? Number(plain.replace(/,/g, "")) : NaN;
+}
+
 export function checkSpend(value: unknown): Checked<number> {
   const spend = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(spend) || spend < LIMITS.spendMin || spend > LIMITS.spendMax) {

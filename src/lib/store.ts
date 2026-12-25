@@ -2,12 +2,15 @@
 // where serverless functions don't share memory); otherwise an in-memory store
 // so local dev works with no setup.
 
+import { createHash } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import { cleanLine } from "./clean-text";
+import type { WaitRange } from "./estimate";
 import type { Language } from "./i18n/language";
 import { activeInOrder } from "./line";
 import { isActive, type LeftReason, type Party, type PreorderItem } from "./party";
 import { DEMO_SLUG, type Restaurant } from "./restaurants";
+import { withoutCommand } from "./safe-error";
 import { busyTableIds, changeTable, demoTableStates, freeTableStates, type TableChange, type TableStates } from "./tables";
 
 // Vercel preview deployments share production's Redis, so each preview BRANCH gets its own
@@ -31,11 +34,15 @@ const tablesKey = (slug: string) => `${NS}:tables:${slug}`;
 type Backend = {
   getParty(id: string): Promise<Party | null>;
   saveParty(party: Party): Promise<void>;
+  // Saves a party only if that id isn't taken yet. False = it was.
+  insertParty(party: Party): Promise<boolean>;
   // Saves `next` only if the stored party still equals `prev` (compare-and-set), so two
   // writers can't silently undo each other — e.g. a pre-order save reverting a Notify.
   replaceParty(prev: Party, next: Party): Promise<boolean>;
   addToQueue(slug: string, id: string, joinedAtMs: number): Promise<void>;
-  queueIds(slug: string): Promise<string[]>;
+  // Oldest first; `sinceMs` = only those who joined at or after it.
+  queueIds(slug: string, sinceMs?: number): Promise<string[]>;
+  lastQueueIds(slug: string, count: number): Promise<string[]>;
   getParties(ids: string[]): Promise<(Party | null)[]>;
   // Removes exactly these parties (records + queue entries), leaving any party that
   // joined in the meantime untouched.
@@ -59,11 +66,12 @@ type Backend = {
 
 // Runs atomically inside Redis. Parties are stored as JSON.stringify(party), and reading
 // then re-stringifying gives back the exact same text, so a string compare is enough.
+// KEEPTTL: a key that was due to expire still does.
 // An empty ARGV[1] means "only if the key doesn't exist yet" (GET returns false then).
 const REPLACE_IF_UNCHANGED = `
 local current = redis.call('GET', KEYS[1])
 if current == ARGV[1] or (current == false and ARGV[1] == '') then
-  redis.call('SET', KEYS[1], ARGV[2])
+  redis.call('SET', KEYS[1], ARGV[2], 'KEEPTTL')
   return 1
 end
 return 0`;
@@ -84,6 +92,7 @@ function redisBackend(redis: Redis): Backend {
     saveParty: async (party) => {
       await redis.set(partyKey(party.id), party);
     },
+    insertParty: async (party) => (await redis.set(partyKey(party.id), party, { nx: true })) !== null,
     replaceParty: async (prev, next) => {
       const replaced = await redis.eval<string[], number>(
         REPLACE_IF_UNCHANGED,
@@ -95,7 +104,11 @@ function redisBackend(redis: Redis): Backend {
     addToQueue: async (slug, id, joinedAtMs) => {
       await redis.zadd(queueKey(slug), { score: joinedAtMs, member: id });
     },
-    queueIds: (slug) => redis.zrange<string[]>(queueKey(slug), 0, -1),
+    queueIds: (slug, sinceMs) =>
+      sinceMs === undefined
+        ? redis.zrange<string[]>(queueKey(slug), 0, -1)
+        : redis.zrange<string[]>(queueKey(slug), sinceMs, "+inf", { byScore: true }),
+    lastQueueIds: (slug, count) => redis.zrange<string[]>(queueKey(slug), -count, -1),
     getParties: (ids) =>
       ids.length === 0 ? Promise.resolve([]) : redis.mget<(Party | null)[]>(...ids.map(partyKey)),
     deleteParties: async (slug, ids) => {
@@ -163,6 +176,11 @@ function memoryBackend(): Backend {
     saveParty: async (party) => {
       data.parties.set(party.id, party);
     },
+    insertParty: async (party) => {
+      if (data.parties.has(party.id)) return false;
+      data.parties.set(party.id, party);
+      return true;
+    },
     replaceParty: async (prev, next) => {
       const current = data.parties.get(next.id);
       if (!current || JSON.stringify(current) !== JSON.stringify(prev)) return false;
@@ -171,9 +189,12 @@ function memoryBackend(): Backend {
     },
     // Parties join in time order, so appending keeps the list sorted.
     addToQueue: async (slug, id) => {
-      data.queues.set(slug, [...(data.queues.get(slug) ?? []), id]);
+      const queue = data.queues.get(slug) ?? [];
+      if (!queue.includes(id)) data.queues.set(slug, [...queue, id]);
     },
-    queueIds: async (slug) => data.queues.get(slug) ?? [],
+    queueIds: async (slug, sinceMs) =>
+      (data.queues.get(slug) ?? []).filter((id) => sinceMs === undefined || Date.parse(data.parties.get(id)?.joinedAt ?? "") >= sinceMs),
+    lastQueueIds: async (slug, count) => (data.queues.get(slug) ?? []).slice(-count),
     getParties: async (ids) => ids.map((id) => data.parties.get(id) ?? null),
     deleteParties: async (slug, ids) => {
       const removing = new Set(ids);
@@ -242,46 +263,97 @@ function getBackend(): Backend {
 
 const ID_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 
+const idFrom = (bytes: Uint8Array) => Array.from(bytes, (b) => ID_ALPHABET[b % ID_ALPHABET.length]).join("");
+
 function newId(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(8));
-  return Array.from(bytes, (b) => ID_ALPHABET[b % ID_ALPHABET.length]).join("");
+  return idFrom(crypto.getRandomValues(new Uint8Array(8)));
+}
+
+// The id for a new party. A phone sends the same random `tryId` when it asks again after a lost
+// answer, and the same try always gives the same id, so it can only ever make one party.
+export function partyIdFor(slug: string, tryId: unknown, name: string): string {
+  if (typeof tryId !== "string" || !/^[0-9a-f]{32}$/.test(tryId)) return newId();
+  return idFrom(createHash("sha256").update(`${slug}:${tryId}:${cleanLine(name).toLowerCase()}`).digest().subarray(0, 16));
 }
 
 // quotedMinutes = the estimate shown at join time (midpoint of the range).
 // joinedAtMs is only set by the stage "Add sample guests" helper; real guests join now.
 // walkIn: added by the host for a party standing at the stand (no phone).
 // sample: made by the home page's one-tap sample line.
+// madeUp: a guest no person added.
 export async function createParty(
   slug: string,
   name: string,
   size: number,
-  quotedMinutes: number,
+  quotedMinutes: number | null,
   joinedAtMs = Date.now(),
   walkIn = false,
   sample = false,
+  madeUp = false,
 ): Promise<Party> {
-  const now = new Date(joinedAtMs);
-  const party: Party = {
-    id: newId(),
+  const party = newParty(newId(), slug, name, size, quotedMinutes, new Date(joinedAtMs), {
+    ...(walkIn ? { walkIn: true } : {}),
+    ...(sample ? { sample: true } : {}),
+    ...(madeUp ? { madeUp: true } : {}),
+  });
+  const store = getBackend();
+  await store.saveParty(party);
+  await store.addToQueue(slug, party.id, joinedAtMs);
+  return party;
+}
+
+function newParty(
+  id: string,
+  slug: string,
+  name: string,
+  size: number,
+  quotedMinutes: number | null,
+  joinedAt: Date,
+  marks: Pick<Party, "walkIn" | "sample" | "madeUp" | "quotedRange">,
+): Party {
+  return {
+    id,
     restaurantSlug: slug,
     name: cleanLine(name),
     size,
     status: "waiting",
     leftReason: null,
-    joinedAt: now.toISOString(),
+    joinedAt: joinedAt.toISOString(),
     notifiedAt: null,
     seatedAt: null,
     leftAt: null,
     quotedMinutes,
     preorder: [],
     preorderUpdatedAt: null,
-    ...(walkIn ? { walkIn: true } : {}),
-    ...(sample ? { sample: true } : {}),
+    ...marks,
   };
+}
+
+// Puts a party in line under `id` (from partyIdFor). Asked again with the same id, it gives back the
+// party already there, and first finishes a join that was only half saved. If the party size was fixed
+// before asking again, the party in line gets the new one. No quote = no table seats them, so no time is kept.
+export async function joinLine(
+  slug: string,
+  id: string,
+  name: string,
+  size: number,
+  quote: WaitRange | null,
+  walkIn = false,
+): Promise<Party> {
   const store = getBackend();
-  await store.saveParty(party);
-  await store.addToQueue(slug, party.id, now.getTime());
-  return party;
+  const now = new Date();
+  const quotedMinutes = quote?.mid ?? null;
+  const quotedRange = quote
+    ? { low: quote.low, high: quote.high, ...(quote.tableFree ? { tableFree: quote.tableFree } : {}), at: now.toISOString() }
+    : undefined;
+  const party = newParty(id, slug, name, size, quotedMinutes, now, { quotedRange, ...(walkIn ? { walkIn: true } : {}) });
+  const isNew = await store.insertParty(party);
+  const saved = isNew ? party : ((await savedParty(slug, id)) ?? party);
+  await store.addToQueue(slug, id, new Date(saved.joinedAt).getTime());
+  if (saved.name === party.name && saved.size === size) return saved;
+
+  const fixed = await updateParty(slug, id, (p) => (p.status === "waiting" ? { ...p, name: party.name, size, quotedMinutes, quotedRange } : "wrong_status"));
+  return fixed.ok ? fixed.party : saved;
 }
 
 // Nobody waits in line this long. A party still "in line" after it was left over from another day.
@@ -307,10 +379,26 @@ export async function getParty(slug: string, id: string): Promise<Party | null> 
   return party && closedIfLeftOver(party, Date.now());
 }
 
-// Every party that ever joined this restaurant's line, oldest first.
-export async function listParties(slug: string): Promise<Party[]> {
+// Everyone who joined in the last day, oldest first: all that tonight's screens need. Reading every party
+// ever made each look slower with every night. Insights asks for its own, longer window.
+export const RECENT_MS = 24 * 60 * 60_000;
+// The wait looks at the last 5 parties seated to see if the host uses the table map. Early in the evening
+// those are from an earlier day, so some older parties are read too.
+const SEATED_NEEDED = 5;
+const OLDER_PARTIES = [15, 240]; // the second only if the first holds too few who were seated
+export async function listParties(slug: string, sinceMs = Date.now() - RECENT_MS): Promise<Party[]> {
   const store = getBackend();
-  const parties = await store.getParties(await store.queueIds(slug));
+  let ids = await store.queueIds(slug, sinceMs);
+  let parties = await store.getParties(ids);
+  for (const extra of OLDER_PARTIES) {
+    if (parties.filter((p) => p?.seatedAt).length >= SEATED_NEEDED) break;
+    const last = await store.lastQueueIds(slug, ids.length + extra);
+    if (last.length <= ids.length) break; // nobody older
+    // Anyone who joined between the two reads is in both or only in `last`: keep each party once.
+    ids = [...new Set([...last, ...ids])];
+    parties = await store.getParties(ids);
+    if (last.length < extra) break; // that was everyone
+  }
   const now = Date.now();
   return parties
     .filter((p): p is Party => p !== null)
@@ -326,15 +414,22 @@ export async function positionOf(party: Party): Promise<number | null> {
   return index === -1 ? null : index + 1;
 }
 
-// Deletes every party for this restaurant (host "Reset demo"). Only the parties read
-// here are removed, so a guest who joins during the reset keeps their spot.
-export async function resetRestaurant(slug: string): Promise<number> {
+// Deletes this restaurant's parties (host "Reset demo"), except people who joined at or after
+// `keepSinceMs`. Only the parties read here are removed, so a guest who joins during the reset
+// keeps their spot.
+export async function resetRestaurant(slug: string, keepSinceMs = Infinity): Promise<number> {
   const store = getBackend();
-  const ids = await store.queueIds(slug);
+  const all = await store.queueIds(slug);
+  const recent = Number.isFinite(keepSinceMs) ? await store.getParties(await store.queueIds(slug, keepSinceMs)) : [];
+  const kept = new Set(recent.flatMap((p) => (p && !p.madeUp ? [p.id] : [])));
+  const ids = all.filter((id) => !kept.has(id));
   await store.deleteParties(slug, ids);
   await dropPushTargets(ids);
   return ids.length;
 }
+
+// Deletes exactly these parties (the demo's finished made-up guests).
+export const deleteParties = (slug: string, ids: string[]) => getBackend().deleteParties(slug, ids);
 
 export type StatusChange =
   // tableId: the table the host notified them for. fireOrder: works out when their pre-order
@@ -431,7 +526,9 @@ const PUSH_TARGET_TTL_SECONDS = 12 * 60 * 60;
 const pushKey = (partyId: string) => storeKey("push", partyId);
 
 // Only for a party that is still waiting. It is checked again AFTER saving, so an address can't be
-// left behind when the host seats or notifies them at the same moment.
+// left behind when the host seats, calls or removes them at the same moment.
+// Known gap: a new address saved in the same instant as the call can be deleted before the call reads it,
+// so no alert goes out. Keeping it would be worse: a second tap on Notify could then alert them twice.
 export async function savePushTarget(slug: string, id: string, target: PushTarget): Promise<"saved" | UpdateFailure> {
   const problem = async (): Promise<UpdateFailure | null> => {
     const party = await getParty(slug, id);
@@ -454,9 +551,23 @@ export async function savePushTarget(slug: string, id: string, target: PushTarge
 
 // Reads the address and deletes it: a party is notified once, so it's used once.
 export async function takePushTarget(id: string): Promise<PushTarget | null> {
-  const target = await getBackend().getJson<PushTarget>(pushKey(id));
-  if (target) await dropPushTargets([id]);
-  return target;
+  const store = getBackend();
+  type Claimed = PushTarget & { claimedBy?: string };
+  const claimedBy = newId();
+  let target = await store.getJson<Claimed>(pushKey(id));
+  // Two requests can read it at the same moment, so only the one that marks it as its own may use it.
+  // If the answer to that gets lost, the mark still shows it was ours. No mark at all means the guest
+  // saved a new address in between (they switched language), so that one is tried once more.
+  for (let tries = 0; tries < 2 && target && !target.claimedBy; tries++) {
+    const read = target;
+    const won = await store.replaceJson(pushKey(id), read, { ...read, claimedBy });
+    if (!won) target = await store.getJson<Claimed>(pushKey(id));
+    if (won || target?.claimedBy === claimedBy) {
+      await dropPushTargets([id]);
+      return read;
+    }
+  }
+  return null;
 }
 
 // Never throws: the party was already seated or removed, and a failed cleanup must not turn that
@@ -465,7 +576,7 @@ async function dropPushTargets(ids: string[]): Promise<void> {
   try {
     await getBackend().deleteKeys(ids.map(pushKey));
   } catch (error) {
-    console.error("[LineLess] Couldn't delete a push address:", error);
+    console.error("[LineLess] Couldn't delete a push address:", withoutCommand(error));
   }
 }
 
@@ -536,12 +647,19 @@ export async function pruneTables(restaurant: Restaurant): Promise<void> {
 }
 
 // "Reset demo": back to the realistic starting floor. false = the floor kept changing
-// under us (staff tapping during the reset) and wasn't reset.
-export async function resetTables(restaurant: Restaurant): Promise<boolean> {
+// under us (staff tapping during the reset) and wasn't reset. `staying`: parties the reset kept.
+// The table they sit at, or were told, stays theirs.
+export async function resetTables(restaurant: Restaurant, staying: Party[] = []): Promise<boolean> {
+  const ids = new Set(staying.filter((p) => p.status !== "left").map((p) => p.id));
+  const isTheirs = (t: TableStates[string] | undefined) =>
+    (t?.status === "occupied" && ids.has(t.partyId ?? "")) || (t?.status === "available" && ids.has(t.heldFor ?? ""));
   const store = getBackend();
   for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
     const current = await store.getTables(restaurant.slug);
-    if (await store.replaceTables(restaurant.slug, current, initialTableStates(restaurant, Date.now()))) return true;
+    const next = Object.fromEntries(
+      Object.entries(initialTableStates(restaurant, Date.now())).map(([id, start]) => [id, isTheirs(current?.[id]) ? current![id] : start]),
+    );
+    if (await store.replaceTables(restaurant.slug, current, next)) return true;
   }
   return false;
 }

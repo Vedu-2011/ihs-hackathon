@@ -4,7 +4,7 @@ export type ApiResult<T> =
   | { ok: true; data: T }
   | { ok: false; status: number; error: string };
 
-const OFFLINE_MESSAGE = "Couldn't reach the restaurant. Check your connection and try again.";
+export const OFFLINE_MESSAGE = "Couldn't reach the restaurant. Check your connection and try again.";
 // On bad Wi-Fi a request can hang for a minute; give up sooner so buttons never stay stuck.
 const REQUEST_TIMEOUT_MS = 10_000;
 

@@ -104,7 +104,7 @@ function InsightsDashboard({
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 lg:py-14 2xl:max-w-[1600px]">
+      <div id="content" tabIndex={-1} className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 outline-none sm:px-6 lg:py-14 2xl:max-w-[1600px]">
         {error && (
           <p role="alert" className="rounded-lg bg-alert-tint px-3 py-2 text-sm text-alert">
             {error} Retrying automatically…
@@ -114,7 +114,7 @@ function InsightsDashboard({
         {!insights ? (
           <InsightsSkeleton />
         ) : (
-          <div className={cn("flex flex-col gap-14 transition-opacity duration-200 lg:gap-20", updating && "opacity-60")} aria-busy={updating}>
+          <div className={cn("flex flex-col gap-14 transition-opacity duration-150 lg:gap-20", updating && "opacity-60")} aria-busy={updating}>
             {tooFew ? <NotEnoughYet parties={insights.parties} /> : <Headline insights={insights} />}
 
             <dl className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
@@ -137,6 +137,7 @@ function InsightsDashboard({
                 label="Estimate accuracy"
                 value={tooFew ? "–" : percent(insights.estimateAccuracy)}
                 detail="of quotes were within 5 minutes"
+                note={data?.includeSample ? "Made-up sample data" : undefined}
               />
             </dl>
 
@@ -179,13 +180,13 @@ function SampleToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
           aria-label="Include sample week"
           onClick={onToggle}
           className={cn(
-            "relative h-8 w-14 shrink-0 rounded-full transition-colors duration-200",
+            "relative h-8 w-14 shrink-0 rounded-full transition-colors duration-150",
             on ? "bg-coral" : "bg-surface/25",
           )}
         >
           <span
             className={cn(
-              "absolute top-1 left-1 size-6 rounded-full bg-surface shadow-soft transition-transform duration-200 ease-out",
+              "absolute top-1 left-1 size-6 rounded-full bg-surface shadow-soft",
               on && "translate-x-6",
             )}
           />
@@ -241,11 +242,12 @@ function Headline({ insights }: { insights: Insights }) {
   );
 }
 
-function StatCard({ label, value, detail }: { label: string; value: string; detail: string }) {
+function StatCard({ label, value, detail, note }: { label: string; value: string; detail: string; note?: string }) {
   return (
     <div>
       <dt className="text-sm font-semibold text-navy 2xl:text-base">{label}</dt>
       <dd className="font-display text-4xl font-extrabold text-navy tabular-nums sm:text-5xl 2xl:text-6xl">{value}</dd>
+      {note && <dd className="text-sm font-semibold text-coral-deep 2xl:text-base">{note}</dd>}
       <dd className="text-sm text-ink 2xl:text-base">{detail}</dd>
     </div>
   );
@@ -282,16 +284,16 @@ function ChartCard({
 
 function InsightsSkeleton() {
   return (
-    <div className="flex flex-col gap-6" role="status" aria-label="Loading insights">
-      <div className="h-64 rounded-2xl bg-sand-deep motion-safe:animate-pulse" />
+    <div className="flex flex-col gap-6" role="status">
+      <p className="h-64 rounded-2xl bg-sand-deep p-5">Loading insights…</p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-28 rounded-2xl bg-sand-deep motion-safe:animate-pulse" />
+          <div key={i} className="h-28 rounded-2xl bg-sand-deep" />
         ))}
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="h-80 rounded-2xl bg-sand-deep motion-safe:animate-pulse" />
-        <div className="h-80 rounded-2xl bg-sand-deep motion-safe:animate-pulse" />
+        <div className="h-80 rounded-2xl bg-sand-deep" />
+        <div className="h-80 rounded-2xl bg-sand-deep" />
       </div>
     </div>
   );

@@ -52,14 +52,14 @@ export function TablePicker({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-navy/60 p-4 animate-in fade-in duration-150 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-navy/60 p-4 motion-safe:animate-fade-in sm:items-center"
       onClick={() => !busy && onCancel()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="table-picker-title"
-        className="flex max-h-[85vh] w-full max-w-md flex-col rounded-2xl bg-surface p-6 shadow-lift animate-in fade-in slide-in-from-bottom-4 duration-200"
+        className="flex max-h-[85vh] w-full max-w-md flex-col rounded-2xl bg-surface p-6 shadow-lift motion-safe:animate-fade-in"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="table-picker-title" className="text-2xl font-bold">

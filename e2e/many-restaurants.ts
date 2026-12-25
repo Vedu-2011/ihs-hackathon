@@ -44,7 +44,7 @@ export async function runManyRestaurants(send: Send, count: number, guestsEach: 
       assert.equal(mark, everyMark[owner], `${call.path} (${everyMark[owner]}) shows ${mark}`);
     }
     for (const pattern of NEVER) assert.doesNotMatch(answer.text, pattern, `${call.path} leaks ${pattern}`);
-    if (!holdsPins) for (const pin of answer.text.match(/"\d{6}"/g) ?? []) assert.ok(!everyPin.has(pin.slice(1, -1)), `${call.path} shows a PIN`);
+    if (!holdsPins) for (const pin of answer.text.match(/"\d{6,8}"/g) ?? []) assert.ok(!everyPin.has(pin.slice(1, -1)), `${call.path} shows a PIN`);
     totals.answersSearched++;
     return answer;
   }
@@ -195,7 +195,8 @@ export async function runManyRestaurants(send: Send, count: number, guestsEach: 
         ask(spot.index, { method: "POST", path: `/api/r/${spot.slug}/parties/${guest.id}/${action}`, pin: spot.pins.host, ip: spot.ip, body: { tableId } });
       ok(await act(first, "notify", "T1"));
       ok(await act(second, "seat", "T2"));
-      const { tables } = ok(await ask(spot.index, { path: `/api/r/${spot.slug}/tables`, pin: spot.pins.staff, ip: spot.ip }));
+      // The host's PIN: the staff screen isn't told who sits where.
+      const { tables } = ok(await ask(spot.index, { path: `/api/r/${spot.slug}/tables`, pin: spot.pins.host, ip: spot.ip }));
       assert.equal(tables[0].reservedFor?.name, first.name);
       assert.equal(tables[1].partyId, second.id);
       assert.ok(tables.slice(2).every((t: { status: string }) => t.status === "available"));

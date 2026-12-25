@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { usePolling, useReconnecting } from "@/hooks/use-polling";
 import { apiRequest, isConnectionProblem } from "@/lib/client-api";
-import { formatRange } from "@/lib/estimate";
+import { formatMinutes, formatRange } from "@/lib/estimate";
 import type { FloorLayout, Places } from "@/lib/floor";
 import type { TonightStats } from "@/lib/line";
 import type { LineEntry } from "@/lib/wait";
@@ -15,6 +15,7 @@ import { ACCESS, type Role } from "@/lib/roles";
 import { minutesUntil } from "@/lib/food";
 import { formatPrice, preorderToastText, type PreorderSummary } from "@/lib/preorder";
 import { tableOptionsFor, tableSuggestions, withPick, type TablePicks, type TableView } from "@/lib/tables";
+import { newTryId } from "@/lib/try-id";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
 import type { SaveRoomResult } from "./floor-editor";
@@ -34,7 +35,7 @@ type Toast = { id: number; text: string; tone: "order" | "error" };
 const POLL_MS = 2000;
 // Notified parties that haven't come back after this long get a red timer.
 const NOTIFIED_WARN_MINUTES = 10;
-// How long a card glows (and its toast stays up) after a new or changed pre-order.
+// How long a card is ringed (and its toast stays up) after a new or changed pre-order.
 const PREORDER_HIGHLIGHT_MS = 4000;
 // Error toasts stay a little longer so there's time to read them.
 const ERROR_TOAST_MS = 6000;
@@ -58,6 +59,9 @@ export function HostDashboard({ slug, restaurantName, isDemo }: { slug: string; 
     </HostGate>
   );
 }
+
+// After a lost answer, a box closed longer ago than this is about somebody new. An open box stays one try.
+const SAME_WALK_IN_MS = 2 * 60_000;
 
 function Dashboard({
   slug,
@@ -95,8 +99,12 @@ function Dashboard({
   const [walkInOpen, setWalkInOpen] = useState(false);
   const [addingWalkIn, setAddingWalkIn] = useState(false);
   const [walkInError, setWalkInError] = useState<string | null>(null);
-  // Party ids whose card is glowing because of a new/changed pre-order.
-  const [glowing, setGlowing] = useState<Set<string>>(() => new Set());
+  // Same id while the host asks again after a lost answer (also after Cancel), a new one for the next party.
+  const walkInTry = useRef<{ id: string; closedAt: number | null } | null>(null);
+  // Remove asks first: the guest loses their place and it can't be undone.
+  const [removing, setRemoving] = useState<HostEntry | null>(null);
+  // Party ids whose card is ringed because of a new/changed pre-order.
+  const [ringed, setRinged] = useState<Set<string>>(() => new Set());
   const [toasts, setToasts] = useState<Toast[]>([]);
   // Party id → newest preorderUpdatedAt seen. null until the first poll, so orders that
   // already existed when the dashboard opened don't all flash at once.
@@ -106,6 +114,9 @@ function Dashboard({
   const [freshTables, setFreshTables] = useState<Set<string>>(() => new Set());
   const lastTableStatus = useRef<Map<string, string> | null>(null);
   const nextToastId = useRef(0);
+  // Each look at the line gets a number, so a slow old answer can't replace a newer one.
+  const lastLoad = useRef(0);
+  const shown = useRef<{ load: number; data: QueueData | null }>({ load: 0, data: null });
 
   function showToast(text: string, tone: Toast["tone"], durationMs: number) {
     const id = nextToastId.current++;
@@ -115,9 +126,9 @@ function Dashboard({
 
   function highlightPreorder(party: HostEntry, changed: boolean) {
     showToast(preorderToastText(party.name, party.order, changed), "order", PREORDER_HIGHLIGHT_MS);
-    setGlowing((g) => new Set(g).add(party.id));
+    setRinged((g) => new Set(g).add(party.id));
     setTimeout(() => {
-      setGlowing((g) => {
+      setRinged((g) => {
         const rest = new Set(g);
         rest.delete(party.id);
         return rest;
@@ -160,7 +171,11 @@ function Dashboard({
 
   // Returns the fresh line (or null), for callers that need it right away.
   async function refresh(): Promise<QueueData | null> {
+    const load = ++lastLoad.current;
     const result = await apiRequest<QueueData>(`/api/r/${slug}/queue`, { headers: pinHeaders(pin) });
+    // A newer answer is already on screen: this one is out of date.
+    if (result.ok && load < shown.current.load) return shown.current.data;
+    if (result.ok) shown.current = { load, data: result.data };
     setNow(Date.now());
     const connectionProblem = isConnectionProblem(result);
     report(!connectionProblem);
@@ -182,16 +197,20 @@ function Dashboard({
   async function addWalkIn({ name, size, seatNow }: WalkIn) {
     setAddingWalkIn(true);
     setWalkInError(null);
+    const last = walkInTry.current;
+    const same = last && (last.closedAt === null || Date.now() - last.closedAt < SAME_WALK_IN_MS);
+    walkInTry.current = { id: same ? last.id : newTryId(), closedAt: null };
     const result = await apiRequest<{ party: Party }>(`/api/r/${slug}/walk-ins`, {
       method: "POST",
       headers: { ...pinHeaders(pin), "Content-Type": "application/json" },
-      body: JSON.stringify({ name, size }),
+      body: JSON.stringify({ name, size, tryId: walkInTry.current.id }),
     });
     if (!result.ok) {
       setWalkInError(result.error);
       setAddingWalkIn(false);
       return;
     }
+    walkInTry.current = null;
     const fresh = await refresh();
     setAddingWalkIn(false);
     setWalkInOpen(false);
@@ -199,6 +218,11 @@ function Dashboard({
       setPickedTable(tableOptionsFor(size, result.data.party.id, fresh.tables)[0]?.id ?? "none");
       setPicker({ partyId: result.data.party.id, action: "seat" });
     }
+  }
+
+  function closeWalkIn() {
+    if (walkInTry.current) walkInTry.current.closedAt = Date.now();
+    setWalkInOpen(false);
   }
 
   usePolling(async () => {
@@ -211,7 +235,9 @@ function Dashboard({
       setConfirmReset(false);
       setConfirmSample(false);
       setPicker(null);
+      if (walkInTry.current) walkInTry.current.closedAt = Date.now();
       setWalkInOpen(false);
+      setRemoving(null);
     };
   }, []);
 
@@ -290,6 +316,10 @@ function Dashboard({
   // Plain Notify uses the party's table suggestion when there is one; otherwise (and for
   // Seated without a table) the host picks in "Which table?", best fit pre-selected.
   function requestAction(party: HostEntry, action: HostAction) {
+    if (action === "remove") {
+      setRemoving(party);
+      return;
+    }
     const hasTable = data?.tables.some((t) => t.id === party.tableId);
     if ((action !== "notify" && action !== "seat") || hasTable || !data) {
       void runAction(party.id, action);
@@ -324,6 +354,7 @@ function Dashboard({
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h1 className="text-3xl leading-tight font-extrabold text-surface 2xl:text-4xl">{restaurantName}</h1>
+              {isDemo && <p className="text-sm font-semibold text-surface 2xl:text-lg">Sample line at a made-up restaurant.</p>}
               <SignedInAs role={role} onSwitch={() => onLock(null)} />
             </div>
             <div className="flex flex-wrap gap-2">
@@ -349,7 +380,7 @@ function Dashboard({
               )}
             </div>
           </div>
-          <dl className="grid grid-cols-4 gap-3 sm:gap-6">
+          <dl className="flex flex-wrap justify-between gap-x-4 gap-y-3 sm:grid sm:grid-cols-4 sm:gap-6">
           <Stat label="Waiting" value={stats ? String(stats.waitingNow) : "–"} />
           <Stat
             label="Avg wait"
@@ -366,13 +397,13 @@ function Dashboard({
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8 2xl:max-w-[1600px]">
+      <div id="content" tabIndex={-1} className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 outline-none sm:px-6 lg:py-8 2xl:max-w-[1600px]">
         {loadError && (
           <p role="alert" className="rounded-xl bg-alert-tint px-3 py-2 text-sm text-alert">
             {loadError} Retrying automatically…
           </p>
         )}
-        {data === null && !loadError && <div className="h-[28rem] rounded-2xl motion-safe:animate-pulse bg-sand-deep" />}
+        {data === null && !loadError && <p role="status" className="h-[28rem] rounded-2xl bg-sand-deep p-5">Loading the room…</p>}
         {data && (
           <>
             <FloorMap
@@ -398,7 +429,7 @@ function Dashboard({
         )}
 
         <div className="grid gap-6 lg:grid-cols-[1fr_300px] lg:items-start 2xl:grid-cols-[1fr_340px]">
-          <section aria-label="Parties in line" className="flex flex-col gap-3">
+          <section aria-label="Parties in line" className="flex min-w-0 flex-col gap-3">
             {data === null && !loadError && <ListSkeleton />}
             {data?.parties.length === 0 && (
               <div className="py-4">
@@ -413,7 +444,7 @@ function Dashboard({
                 key={party.id}
                 party={party}
                 now={now}
-                glowing={glowing.has(party.id)}
+                ringed={ringed.has(party.id)}
                 pending={pending[party.id]}
                 onAction={(action) => requestAction(party, action)}
               />
@@ -427,7 +458,7 @@ function Dashboard({
                 {joinUrl ? (
                   <QRCodeSVG value={joinUrl} size={180} title="QR code to join the line" />
                 ) : (
-                  <div className="size-[180px] rounded-md bg-foam motion-safe:animate-pulse" />
+                  <div className="size-[180px] rounded-md bg-foam" />
                 )}
               </div>
               <p className="w-full min-w-0 text-sm text-ink">{joinUrl ? <LinkText url={joinUrl} /> : " "}</p>
@@ -460,18 +491,30 @@ function Dashboard({
       <ConfirmDialog
         open={confirmReset}
         title="Reset the demo?"
-        message="This deletes every party for this restaurant, including tonight's stats. It can't be undone."
+        message="This clears the line, the tables and tonight's stats. Anyone who joined in the last 10 minutes keeps their spot. It can't be undone."
         confirmLabel="Yes, reset"
         busy={resetting}
         onConfirm={resetDemo}
         onCancel={() => setConfirmReset(false)}
+      />
+      <ConfirmDialog
+        open={removing !== null}
+        title={`Remove ${removing?.name ?? "this party"}?`}
+        message="They lose their place in line. It can't be undone."
+        confirmLabel="Yes, remove"
+        cancelLabel="Keep in line"
+        onConfirm={() => {
+          if (removing) void runAction(removing.id, "remove");
+          setRemoving(null);
+        }}
+        onCancel={() => setRemoving(null)}
       />
       <WalkInDialog
         open={walkInOpen}
         busy={addingWalkIn}
         error={walkInError}
         onAdd={addWalkIn}
-        onCancel={() => setWalkInOpen(false)}
+        onCancel={closeWalkIn}
       />
       <TablePicker
         open={picker !== null && pickerParty !== undefined}
@@ -505,7 +548,7 @@ function Dashboard({
           <p
             key={toast.id}
             className={cn(
-              "rounded-2xl px-7 py-4 text-center font-display text-lg font-bold shadow-lift animate-in fade-in slide-in-from-top-4 duration-200 sm:text-2xl 2xl:text-3xl",
+              "rounded-2xl px-7 py-4 text-center font-display text-lg font-bold shadow-lift motion-safe:animate-fade-in sm:text-2xl 2xl:text-3xl",
               toast.tone === "order" ? "bg-coral text-navy" : "bg-alert text-surface",
             )}
           >
@@ -532,7 +575,7 @@ function Stat({
   return (
     <div className="min-w-0">
       <dt className="text-xs text-sky sm:text-sm 2xl:text-base">{label}</dt>
-      <dd className={cn("font-display text-xl font-extrabold text-surface tabular-nums sm:text-3xl 2xl:text-4xl", alert && "text-coral")}>
+      <dd className={cn("font-display text-xl font-extrabold whitespace-nowrap text-surface tabular-nums sm:text-3xl 2xl:text-4xl", alert && "text-coral")}>
         {value}
       </dd>
       {detail && <dd className="text-xs font-semibold text-coral-tint sm:text-sm 2xl:text-base">{detail}</dd>}
@@ -543,13 +586,13 @@ function Stat({
 function PartyRow({
   party,
   now,
-  glowing,
+  ringed,
   pending,
   onAction,
 }: {
   party: HostEntry;
   now: number;
-  glowing: boolean;
+  ringed: boolean;
   pending: HostAction | undefined;
   onAction: (action: HostAction) => void;
 }) {
@@ -564,10 +607,10 @@ function PartyRow({
   return (
     <article
       className={cn(
-        "flex flex-col gap-3 rounded-2xl bg-surface p-4 transition-[background-color,box-shadow] duration-200 sm:flex-row sm:items-center 2xl:p-6",
+        "flex flex-col gap-3 rounded-2xl bg-surface p-4 transition-colors duration-150 sm:flex-row sm:items-center 2xl:p-6",
         overdue && "bg-alert-tint",
-        // New/changed pre-order: coral tint plus a pulsing coral halo (no outline line).
-        glowing && "bg-coral-tint shadow-lift motion-safe:animate-preorder-glow",
+        // New/changed pre-order: coral tint and a still coral band for a few seconds.
+        ringed && "bg-coral-tint ring-4 ring-coral",
       )}
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -587,6 +630,11 @@ function PartyRow({
                 Notified {party.notifiedAt && now ? formatAgo(party.notifiedAt, now) : "just now"}
               </span>
             ) : null}
+            {party.overBy != null && (
+              <span className="rounded-md bg-alert-tint px-2 py-0.5 text-xs font-semibold text-alert tabular-nums 2xl:text-sm">
+                {party.overBy} min over
+              </span>
+            )}
             {party.walkIn && (
               <span className="rounded-md bg-sand-deep px-2 py-0.5 text-xs font-semibold text-navy 2xl:text-sm">
                 Walk-in
@@ -600,10 +648,14 @@ function PartyRow({
           </div>
           <p className="text-sm text-muted-foreground 2xl:text-lg">
             Party of {party.size}, waited {now ? formatWaited(party.joinedAt, now) : "…"}
-            {!notified && <>, {formatRange(party.estimate)}{!party.estimate.tableFree && " to go"}</>}
+            {party.overBy != null && party.quotedRange
+              ? `, told ${party.quotedRange.tableFree ? "a table was free" : formatMinutes(party.quotedRange)}`
+              : !notified && (party.estimate
+                  ? <>, {formatRange(party.estimate)}{!party.estimate.tableFree && " to go"}</>
+                  : `, no table seats ${party.size}`)}
           </p>
           {party.order.lines.length > 0 && (
-            <p className={cn("mt-1.5 text-sm 2xl:text-lg", glowing && "font-medium")}>
+            <p className={cn("mt-1.5 text-sm 2xl:text-lg", ringed && "font-medium")}>
               <span className="mr-1.5 rounded-md bg-coral px-2 py-0.5 text-xs font-bold text-navy tabular-nums 2xl:text-sm">
                 Pre-order {formatPrice(party.order.total)}
               </span>
@@ -654,7 +706,7 @@ function ListSkeleton() {
   return (
     <>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-24 rounded-2xl bg-sand-deep motion-safe:animate-pulse" />
+        <div key={i} className="h-24 rounded-2xl bg-sand-deep" />
       ))}
     </>
   );

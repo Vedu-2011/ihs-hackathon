@@ -8,4 +8,4 @@
 | Wed 3 AM (hard stop) | Everything built and live on Vercel | Full demo flow works on a real phone via the Vercel link |
 | Wed after school | Phase 5 polish → FEATURE FREEZE 6 PM | No known bugs; looks great on phone + laptop |
 | Wed 6–9 PM | Pitch deck, demo video backup, rehearse 3x, submit | Submitted before 9 PM (deadline 11:59 PM) |
-| Thu 11/5 | Pitch in Norse Hall | Win |
+| Thu 11/5 | Pitch in Norse Hall | Result: it did not place |

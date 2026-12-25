@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { startPositionOf, tonightStats } from "./line";
+import { activeInOrder, startPositionOf, tonightStats } from "./line";
 import type { Party } from "./party";
 import type { MenuItem } from "./restaurants";
 
@@ -33,6 +33,18 @@ describe("startPositionOf", () => {
     const c = party("c", { joinedAt: minutesAgo(20) }); // a was already seated by then
     expect(startPositionOf(c, [a, b, c])).toBe(2);
     expect(startPositionOf(b, [a, b, c])).toBe(2);
+  });
+
+  it("gives parties that joined in the same instant their own spots, in line order", () => {
+    const [a, b, c, d] = ["a", "b", "c", "d"].map((id) => party(id, { joinedAt: minutesAgo(id === "a" ? 30 : 20) }));
+    const line = [a, b, c, d];
+    // The status page reads its party on its own, so it is a copy, not the one in the list.
+    expect(line.map((p) => startPositionOf({ ...p }, line))).toEqual([1, 2, 3, 4]);
+    expect(activeInOrder(line).map((p) => startPositionOf(p, line))).toEqual([1, 2, 3, 4]);
+    // One that is gone by then still isn't ahead, and a party missing from the list still gets an answer.
+    const gone = { ...b, status: "left" as const, leftReason: "self" as const, leftAt: b.joinedAt };
+    expect(startPositionOf(c, [a, gone, c, d])).toBe(2);
+    expect(startPositionOf(party("new", { joinedAt: minutesAgo(20) }), [a])).toBe(2);
   });
 });
 

@@ -1,0 +1,168 @@
+commit 5c7f4db2db9c43c2ab549c11daf704c152ff49bf
+committed Thu Dec 24 13:01:49 2026 -0800
+
+== full run, 375 and 1440 px, load average 90 to 155 on 8 cores ==
+
+Running 132 tests using 1 worker
+
+[WebServer] ⚠ metadataBase property in metadata export is not set for resolving social open graph or twitter images, using "http://localhost:3148". See https://nextjs.org/docs/app/api-reference/functions/generate-metadata#metadatabase
+[WebServer] [LineLess] No Redis credentials found (KV_REST_API_* or UPSTASH_REDIS_REST_*). Using an in-memory store: data resets on restart and is NOT shared between serverless instances.
+[WebServer] [LineLess] No Redis credentials found (KV_REST_API_* or UPSTASH_REDIS_REST_*). Using an in-memory store: data resets on restart and is NOT shared between serverless instances.
+  ✓    1 [phone-375] › e2e/axe.spec.ts:22:1 › guest screens have no serious axe problems (18.6s)
+  ✓    2 [phone-375] › e2e/axe.spec.ts:42:1 › restaurant screens have no serious axe problems (17.4s)
+  ✓    3 [phone-375] › e2e/break-it.spec.ts:28:1 › script tags in every name show as plain text and never run (3.8s)
+  ✓    4 [phone-375] › e2e/break-it.spec.ts:50:1 › a double tap joins once, and a closed tab finds its spot again (2.6s)
+  ✓    5 [phone-375] › e2e/break-it.spec.ts:74:1 › two hosts, one party, a double tap each: seated once, no crash (1.3s)
+  ✓    6 [phone-375] › e2e/break-it.spec.ts:94:1 › loops are stopped with a friendly message (3.1s)
+  ✓    7 [phone-375] › e2e/break-it.spec.ts:121:1 › odd links show a friendly page, not a crash (4.8s)
+  ✓    8 [phone-375] › e2e/break-it.spec.ts:141:1 › a party whose table was removed: the host gets to pick another one (1.0s)
+  ✓    9 [phone-375] › e2e/demo-flow.spec.ts:5:1 › demo: join → staff frees a table → host notifies → guest sees table ready → insights (7.0s)
+  -   10 [phone-375] › e2e/human-pace.spec.ts:15:1 › open a restaurant at a person's pace
+  -   11 [phone-375] › e2e/many-restaurants.spec.ts:7:1 › 50 restaurants and 400 guests at once: nothing crosses over
+  ✓   12 [phone-375] › e2e/new-restaurant.spec.ts:6:1 › new restaurant: /start to first guest seated (9.0s)
+  ✓   13 [phone-375] › e2e/new-restaurant.spec.ts:49:1 › second and third restaurants run side by side with no mixing (7.4s)
+  ✓   14 [phone-375] › e2e/new-restaurant.spec.ts:91:1 › home page leads to /start first, the demo second (257ms)
+page load to place in line: 1.3 s
+  ✓   15 [phone-375] › e2e/one-tap.spec.ts:5:1 › home page: one tap shows your place in a sample line within 10 seconds (1.6s)
+  ✓   16 [phone-375] › e2e/one-tap.spec.ts:25:1 › sample line: call yourself to a table, then see November beside now (2.4s)
+  ✓   17 [phone-375] › e2e/one-tap.spec.ts:45:1 › someone who typed their own name can't call themselves (1.2s)
+  ✓   18 [phone-375] › e2e/one-tap.spec.ts:54:1 › sample line: open the host stand, clear a table, call yourself, and the guest page says it's ready (3.8s)
+  ✓   19 [phone-375] › e2e/one-tap.spec.ts:85:1 › the demo's host stand says it is a sample (1.1s)
+  ✓   20 [phone-375] › e2e/one-tap.spec.ts:91:1 › the menu opens with its dishes in view, and the total comes once something is picked (1.2s)
+  ✓   21 [phone-375] › e2e/one-tap.spec.ts:103:1 › quick taps on a dish low on the screen all count, and don't send the order (3.1s)
+  ✓   22 [phone-375] › e2e/one-tap.spec.ts:130:1 › a wrong address says so and leads home (824ms)
+  ✓   23 [phone-375] › e2e/spanish-guest.spec.ts:15:1 › a guest joins, orders, is called and is seated in Spanish; another leaves (9.1s)
+  ✓   24 [phone-375] › e2e/spanish-guest.spec.ts:88:1 › the switch changes the page, its lang and its title, and stays for the visit (1.1s)
+  ✓   25 [phone-375] › e2e/spanish-guest.spec.ts:109:1 › pages that are English only stay marked English after a guest picks Spanish (1.7s)
+  ✓   26 [phone-375] › e2e/start-form.spec.ts:6:3 › /start has no errors in America/New_York and picks that zone (436ms)
+  ✓   27 [phone-375] › e2e/start-form.spec.ts:6:3 › /start has no errors in America/Los_Angeles and picks that zone (376ms)
+  ✓   28 [phone-375] › e2e/start-form.spec.ts:6:3 › /start has no errors in UTC and picks that zone (468ms)
+  ✓   29 [phone-375] › e2e/start-form.spec.ts:26:3 › /start turns away a very long name and a silly spend (en-US) (1.8s)
+  ✓   30 [phone-375] › e2e/start-form.spec.ts:26:3 › /start turns away a very long name and a silly spend (es-MX) (2.0s)
+  ✓   31 [phone-375] › e2e/start-form.spec.ts:54:1 › /start ties each problem to its box and puts the cursor there (757ms)
+  ✓   32 [phone-375] › e2e/start-form.spec.ts:74:1 › owner settings tie each problem to its box, and save nothing until it's fixed (2.1s)
+  ✓   33 [phone-375] › e2e/start-form.spec.ts:107:3 › Tab on / reaches a way past the top of the page (369ms)
+  ✓   34 [phone-375] › e2e/start-form.spec.ts:107:3 › Tab on /r/demo/join reaches a way past the top of the page (522ms)
+  ✓   35 [phone-375] › e2e/start-form.spec.ts:107:3 › Tab on /sign/demo reaches a way past the top of the page (248ms)
+  ✓   36 [phone-375] › e2e/start-form.spec.ts:107:3 › Shift+Tab Shift+Tab on /start reaches a way past the top of the page (325ms)
+  ✓   37 [phone-375] › e2e/start-form.spec.ts:107:3 › Shift+Tab on /host/demo reaches a way past the top of the page (428ms)
+  ✓   38 [phone-375] › e2e/start-form.spec.ts:107:3 › Shift+Tab on /staff/demo reaches a way past the top of the page (324ms)
+  ✓   39 [phone-375] › e2e/start-form.spec.ts:107:3 › Shift+Tab on /insights/demo reaches a way past the top of the page (338ms)
+  ✓   40 [phone-375] › e2e/start-form.spec.ts:107:3 › Shift+Tab on /settings/demo reaches a way past the top of the page (309ms)
+  ✓   41 [phone-375] › e2e/strict-review.spec.ts:41:1 › a guest whose join answer is lost taps again and has one place (1.1s)
+  ✓   42 [phone-375] › e2e/strict-review.spec.ts:54:1 › the same after the guest reloads the page and fixes the party size (1.3s)
+  ✓   43 [phone-375] › e2e/strict-review.spec.ts:69:1 › a walk-in whose answer is lost is added once, and the next walk-in is a new party (2.1s)
+  ✓   44 [phone-375] › e2e/strict-review.spec.ts:88:1 › a walk-in whose answer is lost, then another party in the same box: both are in line (1.6s)
+  ✓   45 [phone-375] › e2e/strict-review.spec.ts:104:1 › a walk-in whose answer is lost, then Cancel and the same party again: added once (1.6s)
+  ✓   46 [phone-375] › e2e/strict-review.spec.ts:120:1 › a walk-in whose answer is lost, box left open, tried again 5 minutes later: added once (2.0s)
+  ✓   47 [phone-375] › e2e/strict-review.spec.ts:134:1 › the join page open in two tabs gives one phone one place (1.7s)
+  ✓   48 [phone-375] › e2e/strict-review.spec.ts:146:1 › a slow second look at the old spot never undoes 'Join as a different party' (10.5s)
+  ✓   49 [phone-375] › e2e/strict-review.spec.ts:164:1 › a guest already in line is not offered a second place when their spot can't be loaded (8.3s)
+  ✓   50 [phone-375] › e2e/strict-review.spec.ts:178:1 › a slow old answer never puts the old line back on the host's screen (6.6s)
+  ✓   51 [phone-375] › e2e/strict-review.spec.ts:209:1 › a dropped connection keeps the typed PIN, a wrong PIN is cleared (1.2s)
+  ✓   52 [phone-375] › e2e/strict-review.spec.ts:221:1 › Remove asks first, so one slip can't lose a guest (3.0s)
+  ✓   53 [phone-375] › e2e/strict-review.spec.ts:269:1 › every screen fits a phone 320 wide (12.7s)
+  ✓   54 [phone-375] › e2e/strict-review.spec.ts:335:3 › a busy night's pre-order total stays in one piece, 320 wide (1.7s)
+  ✓   55 [phone-375] › e2e/strict-review.spec.ts:335:3 › a busy night's pre-order total stays in one piece, 375 wide (1.6s)
+  ✓   56 [phone-375] › e2e/table-alert.spec.ts:29:1 › the guest turns the alert on with one tap, and it stays on after a reload (4.9s)
+  ✓   57 [phone-375] › e2e/table-alert.spec.ts:46:1 › switching language while it's turning on still saves the new language (4.0s)
+  ✓   58 [phone-375] › e2e/table-alert.spec.ts:59:1 › a blocked alert says the page still chimes (1.7s)
+  ✓   59 [phone-375] › e2e/table-alert.spec.ts:67:1 › closing the browser's question leaves the button there (2.0s)
+  ✓   60 [phone-375] › e2e/table-alert.spec.ts:74:1 › a browser without push says the page still chimes (2.8s)
+  ✓   61 [phone-375] › e2e/table-alert.spec.ts:80:1 › iPhone in Safari gets the Home Screen steps, in both languages (4.7s)
+  ✓   62 [phone-375] › e2e/table-map.spec.ts:34:1 › a host seats guests by drag, by tap and by keyboard, and shapes the room (23.3s)
+  ✓   63 [phone-375] › e2e/table-map.spec.ts:165:1 › demo: a finger drag from the list to the table that was just cleaned (9.0s)
+  ✓   64 [phone-375] › e2e/wrong-wait.spec.ts:72:1 › a late guest is told so, keeps their place, and the host sees who is over (5.6s)
+  ✓   65 [phone-375] › e2e/wrong-wait.spec.ts:109:1 › answers from the version before this one never mark anyone late (1.6s)
+  ✓   66 [phone-375] › e2e/service-worker.spec.ts:7:1 › a push shows the table and carries the guest's page; an unreadable one still says the table is ready (1.6s)
+  ✓   67 [desktop-1440] › e2e/axe.spec.ts:22:1 › guest screens have no serious axe problems (12.0s)
+  ✓   68 [desktop-1440] › e2e/axe.spec.ts:42:1 › restaurant screens have no serious axe problems (20.6s)
+  ✓   69 [desktop-1440] › e2e/break-it.spec.ts:28:1 › script tags in every name show as plain text and never run (4.3s)
+  ✓   70 [desktop-1440] › e2e/break-it.spec.ts:50:1 › a double tap joins once, and a closed tab finds its spot again (3.2s)
+  ✓   71 [desktop-1440] › e2e/break-it.spec.ts:74:1 › two hosts, one party, a double tap each: seated once, no crash (2.0s)
+  ✓   72 [desktop-1440] › e2e/break-it.spec.ts:94:1 › loops are stopped with a friendly message (4.6s)
+  ✓   73 [desktop-1440] › e2e/break-it.spec.ts:121:1 › odd links show a friendly page, not a crash (3.9s)
+  ✓   74 [desktop-1440] › e2e/break-it.spec.ts:141:1 › a party whose table was removed: the host gets to pick another one (1.5s)
+  ✓   75 [desktop-1440] › e2e/demo-flow.spec.ts:5:1 › demo: join → staff frees a table → host notifies → guest sees table ready → insights (11.6s)
+  -   76 [desktop-1440] › e2e/human-pace.spec.ts:15:1 › open a restaurant at a person's pace
+  ✘   77 [desktop-1440] › e2e/many-restaurants.spec.ts:7:1 › 50 restaurants and 400 guests at once: nothing crosses over (3.0m)
+  ✓   78 [desktop-1440] › e2e/new-restaurant.spec.ts:6:1 › new restaurant: /start to first guest seated (9.9s)
+  ✓   79 [desktop-1440] › e2e/new-restaurant.spec.ts:49:1 › second and third restaurants run side by side with no mixing (17.9s)
+  ✓   80 [desktop-1440] › e2e/new-restaurant.spec.ts:91:1 › home page leads to /start first, the demo second (2.0s)
+page load to place in line: 3.2 s
+  ✓   81 [desktop-1440] › e2e/one-tap.spec.ts:5:1 › home page: one tap shows your place in a sample line within 10 seconds (5.4s)
+  ✓   82 [desktop-1440] › e2e/one-tap.spec.ts:25:1 › sample line: call yourself to a table, then see November beside now (4.2s)
+  ✓   83 [desktop-1440] › e2e/one-tap.spec.ts:45:1 › someone who typed their own name can't call themselves (3.9s)
+  ✓   84 [desktop-1440] › e2e/one-tap.spec.ts:54:1 › sample line: open the host stand, clear a table, call yourself, and the guest page says it's ready (7.3s)
+  ✓   85 [desktop-1440] › e2e/one-tap.spec.ts:85:1 › the demo's host stand says it is a sample (2.0s)
+  ✓   86 [desktop-1440] › e2e/one-tap.spec.ts:91:1 › the menu opens with its dishes in view, and the total comes once something is picked (3.3s)
+  ✓   87 [desktop-1440] › e2e/one-tap.spec.ts:103:1 › quick taps on a dish low on the screen all count, and don't send the order (3.7s)
+  ✓   88 [desktop-1440] › e2e/one-tap.spec.ts:130:1 › a wrong address says so and leads home (923ms)
+  ✓   89 [desktop-1440] › e2e/spanish-guest.spec.ts:15:1 › a guest joins, orders, is called and is seated in Spanish; another leaves (15.2s)
+  ✓   90 [desktop-1440] › e2e/spanish-guest.spec.ts:88:1 › the switch changes the page, its lang and its title, and stays for the visit (6.2s)
+  ✓   91 [desktop-1440] › e2e/spanish-guest.spec.ts:109:1 › pages that are English only stay marked English after a guest picks Spanish (6.0s)
+  ✓   92 [desktop-1440] › e2e/start-form.spec.ts:6:3 › /start has no errors in America/New_York and picks that zone (2.2s)
+  ✓   93 [desktop-1440] › e2e/start-form.spec.ts:6:3 › /start has no errors in America/Los_Angeles and picks that zone (2.6s)
+  ✓   94 [desktop-1440] › e2e/start-form.spec.ts:6:3 › /start has no errors in UTC and picks that zone (2.2s)
+  ✓   95 [desktop-1440] › e2e/start-form.spec.ts:26:3 › /start turns away a very long name and a silly spend (en-US) (3.9s)
+  ✓   96 [desktop-1440] › e2e/start-form.spec.ts:26:3 › /start turns away a very long name and a silly spend (es-MX) (3.7s)
+  ✓   97 [desktop-1440] › e2e/start-form.spec.ts:54:1 › /start ties each problem to its box and puts the cursor there (2.6s)
+  ✓   98 [desktop-1440] › e2e/start-form.spec.ts:74:1 › owner settings tie each problem to its box, and save nothing until it's fixed (4.4s)
+  ✓   99 [desktop-1440] › e2e/start-form.spec.ts:107:3 › Tab on / reaches a way past the top of the page (1.5s)
+  ✓  100 [desktop-1440] › e2e/start-form.spec.ts:107:3 › Tab on /r/demo/join reaches a way past the top of the page (1.2s)
+  ✓  101 [desktop-1440] › e2e/start-form.spec.ts:107:3 › Tab on /sign/demo reaches a way past the top of the page (1.1s)
+  ✓  102 [desktop-1440] › e2e/start-form.spec.ts:107:3 › Shift+Tab Shift+Tab on /start reaches a way past the top of the page (1.2s)
+  ✓  103 [desktop-1440] › e2e/start-form.spec.ts:107:3 › Shift+Tab on /host/demo reaches a way past the top of the page (1.0s)
+  ✓  104 [desktop-1440] › e2e/start-form.spec.ts:107:3 › Shift+Tab on /staff/demo reaches a way past the top of the page (1.3s)
+  ✓  105 [desktop-1440] › e2e/start-form.spec.ts:107:3 › Shift+Tab on /insights/demo reaches a way past the top of the page (2.7s)
+  ✓  106 [desktop-1440] › e2e/start-form.spec.ts:107:3 › Shift+Tab on /settings/demo reaches a way past the top of the page (1.6s)
+  ✓  107 [desktop-1440] › e2e/strict-review.spec.ts:41:1 › a guest whose join answer is lost taps again and has one place (4.5s)
+  ✓  108 [desktop-1440] › e2e/strict-review.spec.ts:54:1 › the same after the guest reloads the page and fixes the party size (3.2s)
+  ✓  109 [desktop-1440] › e2e/strict-review.spec.ts:69:1 › a walk-in whose answer is lost is added once, and the next walk-in is a new party (2.8s)
+  ✓  110 [desktop-1440] › e2e/strict-review.spec.ts:88:1 › a walk-in whose answer is lost, then another party in the same box: both are in line (3.6s)
+  ✓  111 [desktop-1440] › e2e/strict-review.spec.ts:104:1 › a walk-in whose answer is lost, then Cancel and the same party again: added once (4.2s)
+  ✓  112 [desktop-1440] › e2e/strict-review.spec.ts:120:1 › a walk-in whose answer is lost, box left open, tried again 5 minutes later: added once (3.1s)
+  ✓  113 [desktop-1440] › e2e/strict-review.spec.ts:134:1 › the join page open in two tabs gives one phone one place (4.1s)
+  ✓  114 [desktop-1440] › e2e/strict-review.spec.ts:146:1 › a slow second look at the old spot never undoes 'Join as a different party' (10.8s)
+  ✓  115 [desktop-1440] › e2e/strict-review.spec.ts:164:1 › a guest already in line is not offered a second place when their spot can't be loaded (10.2s)
+  ✓  116 [desktop-1440] › e2e/strict-review.spec.ts:178:1 › a slow old answer never puts the old line back on the host's screen (7.0s)
+  ✓  117 [desktop-1440] › e2e/strict-review.spec.ts:209:1 › a dropped connection keeps the typed PIN, a wrong PIN is cleared (3.3s)
+  ✓  118 [desktop-1440] › e2e/strict-review.spec.ts:221:1 › Remove asks first, so one slip can't lose a guest (5.7s)
+  ✓  119 [desktop-1440] › e2e/strict-review.spec.ts:269:1 › every screen fits a phone 320 wide (12.5s)
+  ✓  120 [desktop-1440] › e2e/strict-review.spec.ts:335:3 › a busy night's pre-order total stays in one piece, 320 wide (1.5s)
+  ✓  121 [desktop-1440] › e2e/strict-review.spec.ts:335:3 › a busy night's pre-order total stays in one piece, 375 wide (2.0s)
+  ✓  122 [desktop-1440] › e2e/table-alert.spec.ts:29:1 › the guest turns the alert on with one tap, and it stays on after a reload (5.1s)
+  ✓  123 [desktop-1440] › e2e/table-alert.spec.ts:46:1 › switching language while it's turning on still saves the new language (3.8s)
+  ✓  124 [desktop-1440] › e2e/table-alert.spec.ts:59:1 › a blocked alert says the page still chimes (2.5s)
+  ✓  125 [desktop-1440] › e2e/table-alert.spec.ts:67:1 › closing the browser's question leaves the button there (2.6s)
+  ✓  126 [desktop-1440] › e2e/table-alert.spec.ts:74:1 › a browser without push says the page still chimes (4.4s)
+  ✓  127 [desktop-1440] › e2e/table-alert.spec.ts:80:1 › iPhone in Safari gets the Home Screen steps, in both languages (7.8s)
+  ✓  128 [desktop-1440] › e2e/table-map.spec.ts:34:1 › a host seats guests by drag, by tap and by keyboard, and shapes the room (23.9s)
+  ✓  129 [desktop-1440] › e2e/table-map.spec.ts:165:1 › demo: a finger drag from the list to the table that was just cleaned (8.7s)
+  ✓  130 [desktop-1440] › e2e/wrong-wait.spec.ts:72:1 › a late guest is told so, keeps their place, and the host sees who is over (14.9s)
+  ✓  131 [desktop-1440] › e2e/wrong-wait.spec.ts:109:1 › answers from the version before this one never mark anyone late (5.2s)
+  ✓  132 [desktop-1440] › e2e/service-worker.spec.ts:7:1 › a push shows the table and carries the guest's page; an unreadable one still says the table is ready (2.4s)
+
+
+  1) [desktop-1440] › e2e/many-restaurants.spec.ts:7:1 › 50 restaurants and 400 guests at once: nothing crosses over 
+
+    Test timeout of 180000ms exceeded.
+
+    Error Context: test-results/many-restaurants-50-restau-53424-t-once-nothing-crosses-over-desktop-1440/error-context.md
+
+  1 failed
+    [desktop-1440] › e2e/many-restaurants.spec.ts:7:1 › 50 restaurants and 400 guests at once: nothing crosses over 
+  3 skipped
+  128 passed (14.0m)
+
+== the one that ran out of time, run again by itself ==
+
+Running 1 test using 1 worker
+
+[WebServer] [LineLess] No Redis credentials found (KV_REST_API_* or UPSTASH_REDIS_REST_*). Using an in-memory store: data resets on restart and is NOT shared between serverless instances.
+[WebServer] ⚠ metadataBase property in metadata export is not set for resolving social open graph or twitter images, using "http://localhost:3148". See https://nextjs.org/docs/app/api-reference/functions/generate-metadata#metadatabase
+[WebServer] [LineLess] No Redis credentials found (KV_REST_API_* or UPSTASH_REDIS_REST_*). Using an in-memory store: data resets on restart and is NOT shared between serverless instances.
+simulated load: {"restaurants":50,"guests":400,"requests":22950,"answersSearched":22950,"wrongPinTries":600,"crossGuestTries":19600,"crossActionTries":450,"pages":70,"mostAtOnce":400,"seconds":111.802}
+  ✓  1 [desktop-1440] › e2e/many-restaurants.spec.ts:7:1 › 50 restaurants and 400 guests at once: nothing crosses over (1.9m)
+
+  1 passed (2.0m)

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, Minus, Plus } from "lucide-react";
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { postJson } from "@/lib/client-api";
 import type { Party, PreorderItem } from "@/lib/party";
@@ -56,8 +56,27 @@ export function PreorderPanel({
     };
   }, []);
 
+  // The menu opens below the fold on a phone, so bring its top into view.
+  const menuTop = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (open) menuTop.current?.scrollIntoView({ block: "start" });
+  }, [open]);
+
   const items = itemsFromCart(cart, menu);
   const total = describePreorder(items, menu).total;
+
+  // The total bar can appear right under a finger that is tapping "+" again and again.
+  // Until the tapping pauses, taps go through it to the dish, so none of them can send the order.
+  const showBar = items.length > 0 || hasOrder;
+  const [barReady, setBarReady] = useState(false);
+  useEffect(() => {
+    return () => setBarReady(false);
+  }, [open, showBar]);
+  useEffect(() => {
+    if (!open || !showBar || barReady) return;
+    const timer = setTimeout(() => setBarReady(true), 700);
+    return () => clearTimeout(timer);
+  }, [open, showBar, barReady, cart]); // each tap changes the cart, which starts the wait again
 
   function changeQty(itemId: string, delta: number) {
     setCart((c) => ({ ...c, [itemId]: Math.min(MAX_ITEM_QTY, Math.max(0, (c[itemId] ?? 0) + delta)) }));
@@ -158,7 +177,7 @@ export function PreorderPanel({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-4 rounded-2xl bg-surface p-5 text-left transition-transform duration-150 ease-out active:scale-[0.98]"
+        className="flex w-full items-center gap-4 rounded-2xl bg-surface p-5 text-left active:opacity-80"
       >
         <span className="flex-1">
           <span className="block font-display text-xl font-bold text-navy">{t.order.title}</span>
@@ -178,7 +197,7 @@ export function PreorderPanel({
       : t.order.send;
 
   return (
-    <section className="flex w-full flex-col gap-5 text-left" aria-label={t.order.title}>
+    <section ref={menuTop} className="flex w-full scroll-mt-4 flex-col gap-5 text-left" aria-label={t.order.title}>
       <button
         type="button"
         onClick={() => setOpen(false)}
@@ -204,32 +223,39 @@ export function PreorderPanel({
         </div>
       ))}
 
-      {/* Stays on screen while the guest scrolls the menu. */}
-      <div className="sticky bottom-3 flex flex-col gap-2 rounded-2xl bg-navy p-4 text-surface shadow-lift">
-        {error && (
-          <p role="alert" className="rounded-lg bg-surface px-3 py-2 text-base text-alert">
-            {guestError(error, language)}
-          </p>
-        )}
-        <div className="flex items-center justify-between">
-          <span className="font-semibold">{t.order.total}</span>
-          <span className="font-display text-2xl font-extrabold tabular-nums" aria-live="polite">
-            {formatPrice(total)}
-          </span>
-        </div>
-        <Button
-          className="h-12 text-base"
-          disabled={sending || (items.length === 0 && !hasOrder)}
-          onClick={send}
+      {/* Stays on screen while the guest scrolls the menu. Not before they pick something: it would cover the dishes. */}
+      {showBar && (
+        <div
+          className={cn(
+            "sticky bottom-3 flex flex-col gap-2 rounded-2xl bg-navy p-4 text-surface shadow-lift",
+            !barReady && "pointer-events-none",
+          )}
         >
-          {sendLabel}
-        </Button>
-        {hasOrder && (
-          <Button variant="ghost" className="h-10 text-surface hover:bg-surface/15 hover:text-surface" disabled={sending} onClick={() => setOpen(false)}>
-            {t.order.keepCurrent}
+          {error && (
+            <p role="alert" className="rounded-lg bg-surface px-3 py-2 text-base text-alert">
+              {guestError(error, language)}
+            </p>
+          )}
+          <div className="flex items-center justify-between">
+            <span className="font-semibold">{t.order.total}</span>
+            <span className="font-display text-2xl font-extrabold tabular-nums" aria-live="polite">
+              {formatPrice(total)}
+            </span>
+          </div>
+          <Button
+            className="h-12 text-base"
+            disabled={sending}
+            onClick={send}
+          >
+            {sendLabel}
           </Button>
-        )}
-      </div>
+          {hasOrder && (
+            <Button variant="ghost" className="h-10 text-surface hover:bg-surface/15 hover:text-surface" disabled={sending} onClick={() => setOpen(false)}>
+              {t.order.keepCurrent}
+            </Button>
+          )}
+        </div>
+      )}
     </section>
   );
 }
@@ -283,7 +309,7 @@ function StepButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex size-11 items-center justify-center rounded-lg bg-foam text-navy transition-[background-color,transform] duration-150 ease-out hover:bg-sand-deep active:scale-[0.94] disabled:opacity-40"
+      className="flex size-11 items-center justify-center rounded-lg bg-foam text-navy transition-colors duration-150 ease-out hover:bg-sand-deep active:opacity-80 disabled:opacity-40"
     >
       {children}
     </button>
