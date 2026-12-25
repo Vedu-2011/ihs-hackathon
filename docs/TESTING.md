@@ -72,6 +72,16 @@ kill each: nobody lost, in line twice or called twice. Two rough nights with 16 
 
 ## Results of the last full run
 
+Dec 24, 2026, on the `secure` branch (commit `afa62b9`, Next.js 16.5.3), the security pass. Type check, lint and a build passed. Unit and route tests: 589 passed. A new `e2e/privacy.spec.ts` checks the privacy page in English and Spanish and the footer link that reaches it.
+Browser tests, both sizes in one run: 139 passed, none failed, 3 skipped (9.2 minutes).
+
+- **375 px:** 69 passed, 2 skipped.
+- **1440 px:** 70 passed, 1 skipped.
+
+Break-in tests: two testers who did not write the fixes tried 73 things on a local copy on Dec 24, 2026 and found no way in. An earlier round had found one way in, now fixed and covered by a test. What was tried and fixed is in [`SECURITY-CHECK.md`](SECURITY-CHECK.md).
+
+## Earlier full runs
+
 Dec 24, 2026, on commit `3ac7ea2` (Next.js 16.5.3), the fixes from the cold readers. A build passed on this commit. Type check, lint and the unit and route tests (571 passed) ran on `c995820`, just before one sentence on the home page and the link picture changed.
 Browser tests: 134 passed, 1 failed, 3 skipped. The late guest test at 375 px saw a different wait than it expected while both sizes were running at the same time. I ran that file again by itself, three times, and all 6 tests passed. I think the two runs got in each other's way, but I didn't prove that. The 50-restaurant test had 0 mix-ups. After that commit only documents changed.
 

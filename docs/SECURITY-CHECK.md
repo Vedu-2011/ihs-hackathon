@@ -11,9 +11,9 @@ Each fix has a test that fails when the fix is taken out. I took them out one at
 | What | Now |
 |---|---|
 | Made-up parties in the line | The host picks several and removes them in one go. The latest ones are listed first |
-| Many addresses joining at once | A short limit for the whole restaurant: 150 joins in five minutes. It ends by itself, or as soon as the host removes the made-up parties. 40 real guests on one Wi-Fi still all get in |
+| Many addresses joining at once | A short limit for the whole restaurant: 150 joins in five minutes. When it is half full, connections that already sent several joins wait first, so a guest on their own phone still gets in. It ends by itself, or as soon as the host removes the made-up parties. 40 real guests on one Wi-Fi still all get in |
 | Guessing a PIN | New PINs have 8 digits (`09d1466`). Wrong tries count per address and also add up for the whole restaurant |
-| A PIN that got out | The owner makes a new one in the settings. The old one stops at once, on every device |
+| A PIN that got out | The owner makes a new one in the settings. The old one stops at once, on every device, even for somebody signing in at that very moment |
 | A guest on the Wi-Fi types wrong PINs to lock the host out | A tablet that signed in once stays known for 30 days and keeps working |
 | Guests' names kept for good | A party's record deletes itself 30 days after joining, on the demo after one day |
 | Every look at the line read every party ever | Screens read the last 24 hours plus a few older parties (`8d1b3a7`) |
@@ -30,6 +30,21 @@ Each fix has a test that fails when the fix is taken out. I took them out one at
 Tried, and it held from the start: another restaurant's PIN, a forged cookie, and another restaurant's guest link opened nothing.
 
 **Not tested:** the live site and the live Upstash database.
+
+## Break-in tests
+
+On Dec 24, 2026 testers who did not write the fixes tried to break into a local copy with made-up data — never the
+live site, which they were told to leave alone. They got the code, a local address and a list of things to try, not
+my opinion of what was safe.
+
+- Round 1 found one way in: a sign-in sent at the exact moment the owner changed that PIN could keep the old PIN
+  working. I tied the signed-in device to the exact PINs it was checked against, and added a test that fails without
+  the fix.
+- Round 2, with two new testers, tried 73 things — forged and swapped cookies, another restaurant's PIN, script in
+  every field, cross-restaurant reads and writes, floods, a made-up alert address, and odd and oversized input — and
+  found no way in.
+
+This is what two rounds of testing found, not a promise that nothing is left.
 
 ## The pretend Friday night
 
