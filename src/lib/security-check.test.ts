@@ -99,13 +99,26 @@ describe("made-up parties", () => {
     expect((await r.call("POST remove-parties", "demo", { pin: "359148", body: { ids: [judge.id] } })).status).toBe(403);
   });
 
+  it("a few busy addresses can't keep out a guest on their own phone, however often they try", async () => {
+    const spot = await r.open();
+    const answers = [];
+    for (let address = 0; address < 5; address++) {
+      const ip = r.freshIp();
+      for (let i = 0; i < 60; i++) answers.push(await joinStatus(spot.slug, ip, `Fake ${address} ${i}`));
+    }
+    const got = answers.filter((s) => s === 201).length;
+    measured("made-up parties from 5 addresses, 300 tries", got);
+    expect(got).toBeLessThan(100);
+    for (let i = 0; i < 20; i++) expect(await joinStatus(spot.slug, r.freshIp(), `Real ${i}`)).toBe(201);
+  });
+
   it("many addresses together are stopped after 150 joins in five minutes, until the host clears them or time passes", async () => {
     const spot = await r.open();
     const flood = async () => {
       const answers = [];
-      for (let address = 0; address < 5; address++) {
+      for (let address = 0; address < 50; address++) {
         const ip = r.freshIp();
-        for (let i = 0; i < 40; i++) answers.push(await joinStatus(spot.slug, ip, `Fake ${address} ${i}`));
+        for (let i = 0; i < 4; i++) answers.push(await joinStatus(spot.slug, ip, `Fake ${address} ${i}`));
       }
       return answers;
     };
@@ -333,6 +346,12 @@ describe("guest links", () => {
     expect((await r.call("GET wait", spot.slug)).status).toBe(200);
     later(1.1);
     expect((await r.call("GET wait", spot.slug, { ip })).status).toBe(200);
+    // Counts that are over are forgotten, so an address isn't kept longer than /privacy says.
+    const other = r.freshIp();
+    later(1.1);
+    await r.call("GET wait", spot.slug, { ip: other });
+    expect(limits.countsKept().filter((key) => key.endsWith(`:${ip}`))).toEqual([]);
+    expect(limits.countsKept().filter((key) => key.endsWith(`:${other}`))).toHaveLength(1);
   });
 
   it("a body far bigger than any form is refused", async () => {

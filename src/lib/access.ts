@@ -99,23 +99,28 @@ function trustedDevice(
 }
 
 // Set-Cookie value for a device that just used a right PIN (not for the demo, which never locks).
+// `hashes` are the ones that PIN was checked against, never read again here: if the owner changes the PIN
+// between the check and this line, the cookie must be as dead as the PIN.
 // `pin` is only passed when the owner has just been given a new one.
-export async function trustedDeviceCookie(
+export function trustedDeviceCookie(
   request: Request,
   slug: string,
   role: Role,
+  hashes: Record<Role, string> | null,
   pin = request.headers.get(PIN_HEADER)?.trim() ?? "",
-): Promise<string | null> {
-  if (slug === DEMO_SLUG) return null;
-  const stored = await getStoredRestaurant(slug);
-  if (!stored) return null;
+): string | null {
+  if (!hashes) return null;
   const expires = Date.now() + DEVICE_COOKIE_HOURS * 3600 * 1000;
-  const value = [expires, role, deviceMac(slug, stored.pins, expires, role), pinMac(slug, stored.pins, expires, role, pin)].join(".");
+  const value = [expires, role, deviceMac(slug, hashes, expires, role), pinMac(slug, hashes, expires, role, pin)].join(".");
   const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
   return `${deviceCookieName(slug)}=${value}; Path=/api/r/${slug}; Max-Age=${DEVICE_COOKIE_HOURS * 3600}; HttpOnly; SameSite=Strict${secure}`;
 }
 
-export type RestaurantAccess = AccessCheck | { ok: false; status: 429; error: string };
+// `hashes`: the PIN hashes the PIN was checked against (null for the demo). Never sent to a browser.
+export type RestaurantAccess =
+  | { ok: true; role: Role; hashes: Record<Role, string> | null }
+  | Exclude<AccessCheck, { ok: true }>
+  | { ok: false; status: 429; error: string };
 
 // 401 wrong PIN · 403 right restaurant, wrong role · 429 too many wrong tries.
 export async function checkRestaurantAccess(
@@ -128,14 +133,14 @@ export async function checkRestaurantAccess(
 
   // The demo's PINs are handed out openly (pitch, Devpost), so guessing them gains nothing, and a room
   // of judges behind one Wi-Fi IP must never lock the live demo. Only real restaurants count.
-  if (slug === DEMO_SLUG) return roleCheck(roleForPin(pin), allowed);
+  if (slug === DEMO_SLUG) return roleCheck(roleForPin(pin), allowed, null);
 
   const stored = await getStoredRestaurant(slug);
   if (!stored) return { ok: false, status: 401, error: WRONG_PIN };
 
   const device = trustedDevice(request, slug, stored.pins, pin);
   const cookieKey = device && storeKey("pinfail-cookie", slug, device.mac);
-  if (device?.samePin && cookieKey && (await readCount(cookieKey)) < MAX_WRONG_PINS) return roleCheck(device.role, allowed);
+  if (device?.samePin && cookieKey && (await readCount(cookieKey)) < MAX_WRONG_PINS) return roleCheck(device.role, allowed, stored.pins);
   const ip = clientIp(request);
   const key = device ? storeKey("pinfail-dev", slug, device.role, ip) : failKey(slug, ip);
   // Count the try BEFORE the slow PIN check, so many guesses sent at once can't all slip in under
@@ -151,13 +156,13 @@ export async function checkRestaurantAccess(
   }
   const role = await roleForStoredPin(slug, stored.pins, pin);
   if (role) await Promise.all([key, total, ...(cookieKey ? [cookieKey] : [])].map(decrement));
-  return roleCheck(role, allowed);
+  return roleCheck(role, allowed, stored.pins);
 }
 
-function roleCheck(role: Role | null, allowed: readonly Role[]): AccessCheck {
+function roleCheck(role: Role | null, allowed: readonly Role[], hashes: Record<Role, string> | null): RestaurantAccess {
   if (!role) return { ok: false, status: 401, error: WRONG_PIN };
   if (!allowed.includes(role)) return { ok: false, status: 403, error: WRONG_ROLE };
-  return { ok: true, role };
+  return { ok: true, role, hashes };
 }
 
 // ---- Joining the line ----
@@ -171,9 +176,11 @@ export const TOO_MANY_JOINS = "A lot of parties just joined from this Wi-Fi. Ple
 
 // A short burst limit for the whole restaurant, for somebody using many addresses. No real door sees this
 // many parties in five minutes, and one address alone can't reach it. It ends by itself, or as soon as the
-// host removes the made-up parties.
+// host removes the made-up parties. From half of it on, an address that already sent several parties has
+// to wait, so a few busy addresses can't use up the room of a guest on their own phone.
 export const MAX_JOIN_BURST = 150;
 export const MAX_DEMO_JOIN_BURST = 600;
+export const FEW_JOINS = 5;
 export const JOIN_BURST_SECONDS = 5 * 60;
 export const LINE_BUSY = "A lot of parties are joining at once. Please try again in a few minutes, or ask the host to add you.";
 const burstKey = (slug: string) => storeKey("joinburst", slug);
@@ -181,8 +188,12 @@ const burstKey = (slug: string) => storeKey("joinburst", slug);
 // Counts this try. The message for a guest who can't join right now, or null.
 export async function joinProblem(request: Request, slug: string): Promise<string | null> {
   const [perAddress, burst] = slug === DEMO_SLUG ? [MAX_DEMO_JOINS, MAX_DEMO_JOIN_BURST] : [MAX_JOINS, MAX_JOIN_BURST];
-  if ((await increment(storeKey("joins", slug, clientIp(request)), JOIN_WINDOW_SECONDS)) > perAddress) return TOO_MANY_JOINS;
-  return (await increment(burstKey(slug), JOIN_BURST_SECONDS)) > burst ? LINE_BUSY : null;
+  const mine = await increment(storeKey("joins", slug, clientIp(request)), JOIN_WINDOW_SECONDS);
+  if (mine > perAddress) return TOO_MANY_JOINS;
+  const everyone = await increment(burstKey(slug), JOIN_BURST_SECONDS);
+  if (everyone <= (mine > FEW_JOINS ? burst / 2 : burst)) return null;
+  await decrement(burstKey(slug)); // a refused try takes nobody's place
+  return LINE_BUSY;
 }
 
 export const endJoinBurst = (slug: string) => clearCount(burstKey(slug));

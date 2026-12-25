@@ -17,22 +17,27 @@ export const MAX_CHANGES_PER_PARTY = 60;
 type Count = { n: number; endsAt: number };
 const counts = new Map<string, Count>();
 const MAX_KEYS = 20_000;
+let cleanedAt = 0;
 
 function overLimit(key: string, max: number, windowMs: number): boolean {
   const now = Date.now();
+  // Counts that are over are forgotten once a minute: their names hold IP addresses (see /privacy).
+  if (Math.abs(now - cleanedAt) >= MINUTE_MS) {
+    for (const [old, { endsAt }] of counts) if (endsAt <= now) counts.delete(old);
+    cleanedAt = now;
+  }
   const count = counts.get(key);
   if (count && count.endsAt > now) return ++count.n > max;
-  if (counts.size >= MAX_KEYS) {
-    for (const [old, { endsAt }] of counts) if (endsAt <= now) counts.delete(old);
-    // Still full of live ones: forget the oldest rather than grow without end.
-    for (const old of counts.keys()) {
-      if (counts.size < MAX_KEYS) break;
-      counts.delete(old);
-    }
+  // Full: forget the oldest rather than grow without end.
+  for (const old of counts.keys()) {
+    if (counts.size < MAX_KEYS) break;
+    counts.delete(old);
   }
   counts.set(key, { n: 1, endsAt: now + windowMs });
   return false;
 }
+
+export const countsKept = () => [...counts.keys()];
 
 export const guestTooFast = (request: Request, slug: string) =>
   overLimit(`guest:${slug}:${clientIp(request)}`, MAX_GUEST_REQUESTS_PER_MINUTE, MINUTE_MS);

@@ -1,8 +1,9 @@
-import { trustedDeviceCookie } from "@/lib/access";
-import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { checkRestaurantAccess, trustedDeviceCookie } from "@/lib/access";
+import { json, jsonError, RESTAURANT_NOT_FOUND, safely, TOO_FAST } from "@/lib/api";
 import { readBody } from "@/lib/read-body";
+import { staffTooFast } from "@/lib/request-limits";
 import { hashPin, makePins, pinMatches } from "@/lib/restaurant-pins";
-import { getRestaurant, getStoredRestaurant, updateRestaurant } from "@/lib/restaurant-store";
+import { getRestaurant, updateRestaurant } from "@/lib/restaurant-store";
 import { DEMO_SLUG } from "@/lib/restaurants";
 import { ACCESS, type Role } from "@/lib/roles";
 import { increment, storeKey } from "@/lib/store";
@@ -17,9 +18,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pi
   return safely(async () => {
     const { slug } = await ctx.params;
     if (!(await getRestaurant(slug))) return jsonError(RESTAURANT_NOT_FOUND, 404);
-    const denied = await requireRole(request, slug, ACCESS.owner);
-    if (denied) return denied;
-    if (slug === DEMO_SLUG) return jsonError("The demo restaurant's PINs can't be changed. Open your own line at /start.", 403);
+    const check = await checkRestaurantAccess(request, slug, ACCESS.owner);
+    if (!check.ok) return jsonError(check.error, check.status);
+    if (staffTooFast(request, slug)) return jsonError(TOO_FAST, 429);
+    const checked = check.hashes;
+    if (slug === DEMO_SLUG || !checked) return jsonError("The demo restaurant's PINs can't be changed. Open your own line at /start.", 403);
 
     const body = (await readBody(request).catch(() => null)) as { role?: unknown } | null;
     const role = ROLES.find((r) => r === body?.role);
@@ -28,20 +31,22 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pi
       return jsonError("That's a lot of new PINs. Please try again in an hour.", 429);
     }
 
-    const stored = await getStoredRestaurant(slug);
-    if (!stored) return jsonError(RESTAURANT_NOT_FOUND, 404);
     // Never one of the PINs in use now: two roles with one PIN would give the lower one the higher one's screens.
-    const inUse = async (pin: string) => (await Promise.all(ROLES.map((r) => pinMatches(pin, stored.pins[r])))).some(Boolean);
+    const inUse = async (pin: string) => (await Promise.all(ROLES.map((r) => pinMatches(pin, checked[r])))).some(Boolean);
     let pin = makePins()[role];
     while (await inUse(pin)) pin = makePins()[role];
     const hash = await hashPin(pin);
 
-    const result = await updateRestaurant(slug, (current) => ({ ...current, pins: { ...current.pins, [role]: hash } }));
+    // Only if no PIN changed since this request's own PIN was checked. Otherwise the PIN shown here could
+    // already be replaced, or an owner PIN that just stopped working could still hand out new ones.
+    const result = await updateRestaurant<"pins_changed">(slug, (current) =>
+      ROLES.some((r) => current.pins[r] !== checked[r]) ? "pins_changed" : { ...current, pins: { ...current.pins, [role]: hash } },
+    );
     if (!result.ok) return jsonError("Someone else just saved changes. Please try again.", 409);
 
     // New PINs sign every device out of its remembered sign-in. This one belongs to the owner: remember it again.
     const response = json({ role, pin });
-    const cookie = await trustedDeviceCookie(request, slug, "owner", role === "owner" ? pin : undefined);
+    const cookie = trustedDeviceCookie(request, slug, "owner", result.restaurant.pins, role === "owner" ? pin : undefined);
     if (cookie) response.headers.append("Set-Cookie", cookie);
     return response;
   });
