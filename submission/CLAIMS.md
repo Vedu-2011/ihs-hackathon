@@ -37,6 +37,7 @@ For the two write-ups ([DEVPOST.md](DEVPOST.md) says which one to paste), the ga
 | Owner PIN hole found and fixed | commits b126f70 and 966f79e, `src/lib/break-it.test.ts` |
 | Signing in again gives no new PIN guesses; 10 tries, then 15 minutes | `src/lib/restaurant-access.test.ts`, `src/lib/access.ts`. The public demo has no lock on purpose |
 | Wait: a free table if one fits, else recent seatings, shown as a range | `src/lib/wait.ts` gives free tables out in line order. `src/lib/estimate.ts`: average gap between the last 5 seatings, minus and plus 15%, never faster than 30-minute meals at every table, and never sooner than 30 minutes after a fitting table was taken. With fewer than 2 seatings it uses `FALLBACK_TURN_MINUTES`, 6 minutes |
+| After 30 quiet days, a restaurant that never uses the table map gives a wait, not "a table is free" | `mapIsUsed` in `src/lib/wait.ts`; `src/lib/after-expiry.test.ts` and `e2e/after-expiry.spec.ts`, on a clock moved 31 days. Don't claim it for a place that uses the map for only some parties. Not seen at a real restaurant |
 | Call yourself in the sample line | `src/components/tabletime/status-view.tsx`, `e2e/one-tap.spec.ts` |
 | November data still loads | `src/lib/november-data.test.ts` |
 | A promised table can't be given away by a late tap | `src/lib/break-it.test.ts` |

@@ -247,6 +247,7 @@ Dec 24. What was checked and how: [SECURITY-CHECK.md](SECURITY-CHECK.md). [`732d
 - **Made-up parties.** Before: the host removed them one by one. After: "Remove several" lists the newest first and takes them out in one go.
 - **A PIN that got out.** Before: it couldn't be changed. After: the owner makes a new one in the settings, and the old one stops at once.
 - **Privacy page.** Before: none. After: `/privacy` says what is kept, where and for how long, in English and Spanish. Every page links to it.
+- **A quiet month.** Before: a restaurant that never uses the table map looked brand new after 30 days without guests, so the next one was told a table is free. After: that guest gets a normal wait. Not fixed: a place that uses the map for only some parties can still say a table is free after a quiet month. [`8fc341d`](https://github.com/Vedu-2011/ihs-hackathon/commit/8fc341d)
 
 ## Still missing
 
@@ -255,3 +256,4 @@ Dec 24. What was checked and how: [SECURITY-CHECK.md](SECURITY-CHECK.md). [`732d
 - It doesn't send text messages, because they cost money for every guest.
 - The closed-page alert is switched off on the live site, so a guest has to keep the page open.
 - Alerts on real phones, and heavy traffic on the live site, are untested.
+- If the database fails halfway through seating a party, and again while undoing it, that table can show as taken after the guest's record is gone. Staff free it on the table screen: "Guests left?", "Yes, guests left", then "Mark clean".
