@@ -59,7 +59,7 @@ export function GuestLanguageProvider({
     };
   }, [language]);
 
-  // The server sets the first title; this keeps up when the guest switches.
+  // The server sets the first title (always the English one on /privacy); this sets the right one, also when the guest switches.
   useLayoutEffect(() => {
     document.title = `${GUEST_TEXT[language].pageTitle[page]} · ${APP_NAME}`;
   }, [language, page]);

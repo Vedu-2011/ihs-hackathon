@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
+import type { ResolvingMetadata } from "next";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import { SampleLineButton } from "@/components/tabletime/sample-line-button";
 import { APP_NAME } from "@/lib/brand";
+import { publicPage } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import hostNovember from "./pictures/host-november.webp";
 import hostNow from "./pictures/host-now.webp";
@@ -12,10 +13,13 @@ import linkNow from "./pictures/link-now.webp";
 import spanishNovember from "./pictures/spanish-november.webp";
 import spanishNow from "./pictures/spanish-now.webp";
 
-export const metadata: Metadata = {
+const PAGE = {
+  path: "/then-and-now",
   title: "November and now",
   description: "The same three screens of LineLess, on November 4 and today.",
-};
+} as const;
+
+export const generateMetadata = (_: unknown, parent: ResolvingMetadata) => publicPage(PAGE, parent);
 
 const REPO = "https://github.com/Vedu-2011/ihs-hackathon";
 // Words on the left, the two phones on the right; one above the other on a phone.

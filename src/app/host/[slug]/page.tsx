@@ -5,8 +5,9 @@ import { FriendlyMessage, GuestScreen, LoadingBlocks } from "@/components/tablet
 import { HostDashboard } from "@/components/tabletime/host-dashboard";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { DEMO_SLUG } from "@/lib/restaurants";
+import { NOINDEX } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Host stand" };
+export const metadata: Metadata = { title: "Host stand", robots: NOINDEX };
 
 // params are only known at request time, so read them inside Suspense (Cache Components).
 export default function HostPage({ params }: PageProps<"/host/[slug]">) {

@@ -9,6 +9,7 @@ import { guestLanguage } from "@/lib/i18n/server-language";
 import { pushPublicKey } from "@/lib/push";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { DEMO_SLUG } from "@/lib/restaurants";
+import { NOINDEX } from "@/lib/site";
 import { manifestUrl } from "@/lib/status-links";
 
 type StatusPageProps = PageProps<"/r/[slug]/status/[partyId]">;
@@ -18,6 +19,7 @@ export async function generateMetadata({ params, searchParams }: StatusPageProps
   const language = await guestLanguage(lang);
   return {
     title: GUEST_TEXT[language].pageTitle.status,
+    robots: NOINDEX,
     // Lets an iPhone guest add THIS page to the Home Screen, which iPhone alerts need.
     ...(pushPublicKey() ? { manifest: manifestUrl(slug, partyId, language) } : {}),
   };

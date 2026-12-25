@@ -254,6 +254,8 @@ function WaitingState({
   return (
     <div className="flex flex-col gap-7">
       <div>
+        {/* For screen readers: the big number below is this page's headline to everyone else. */}
+        <h1 className="sr-only">{t.pageTitle.status}</h1>
         <p className="text-lg text-navy">
           {party.name}, {t.partyOfInline(party.size)}
         </p>

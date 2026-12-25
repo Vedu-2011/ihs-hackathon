@@ -8,9 +8,10 @@ import { GUEST_TEXT } from "@/lib/i18n/guest-text";
 import { guestLanguage } from "@/lib/i18n/server-language";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { DEMO_SLUG } from "@/lib/restaurants";
+import { NOINDEX } from "@/lib/site";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: GUEST_TEXT[await guestLanguage()].pageTitle.join };
+  return { title: GUEST_TEXT[await guestLanguage()].pageTitle.join, robots: NOINDEX };
 }
 
 // params and the language are only known at request time, so read them inside Suspense (Cache

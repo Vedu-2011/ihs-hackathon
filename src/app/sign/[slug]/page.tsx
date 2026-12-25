@@ -7,8 +7,9 @@ import { JoinQrCode } from "@/components/tabletime/join-qr-code";
 import { LinkText } from "@/components/tabletime/link-text";
 import { requestOrigin } from "@/lib/request-origin";
 import { getRestaurant } from "@/lib/restaurant-store";
+import { NOINDEX } from "@/lib/site";
 
-export const metadata: Metadata = { title: "QR sign" };
+export const metadata: Metadata = { title: "QR sign", robots: NOINDEX };
 
 // A one-page sign for the front door: the restaurant's name and a big QR code to its line.
 export default function SignPage({ params }: PageProps<"/sign/[slug]">) {

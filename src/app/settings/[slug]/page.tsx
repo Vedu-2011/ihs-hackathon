@@ -4,8 +4,9 @@ import { SiteFooter } from "@/components/site-footer";
 import { SettingsScreen } from "@/components/start/settings-screen";
 import { FriendlyMessage, GuestScreen, LoadingBlocks } from "@/components/tabletime/guest-screen";
 import { getRestaurant } from "@/lib/restaurant-store";
+import { NOINDEX } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Settings" };
+export const metadata: Metadata = { title: "Settings", robots: NOINDEX };
 
 // params are only known at request time, so read them inside Suspense (Cache Components).
 export default function SettingsPage({ params }: PageProps<"/settings/[slug]">) {

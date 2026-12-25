@@ -67,9 +67,10 @@ export function BusyHeatmap({ grid }: { grid: number[][] }) {
         <div className="contents" role="row">
           <span role="cell" />
           {hours.map((hour) => (
-            <span key={hour} className="text-center whitespace-nowrap text-ink" role="columnheader" aria-label={hourLabel(hour)}>
+            <span key={hour} className="relative text-center whitespace-nowrap text-ink" role="columnheader">
+              <span className="sr-only">{hourLabel(hour)}</span>
               {/* Every other label so they fit on a phone. */}
-              {(hour - first) % 2 === 0 ? hourLabel(hour).replace(" ", "").replace("M", "").toLowerCase() : ""}
+              <span aria-hidden>{(hour - first) % 2 === 0 ? hourLabel(hour).replace(" ", "").replace("M", "").toLowerCase() : ""}</span>
             </span>
           ))}
         </div>

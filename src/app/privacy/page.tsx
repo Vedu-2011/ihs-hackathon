@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { ResolvingMetadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { GuestLanguageProvider, LanguageSwitch } from "@/components/tabletime/guest-language";
@@ -10,6 +10,7 @@ import { GUEST_TEXT } from "@/lib/i18n/guest-text";
 import type { Language } from "@/lib/i18n/language";
 import { PRIVACY_TEXT, type PrivacyNumbers } from "@/lib/i18n/privacy-text";
 import { guestLanguage } from "@/lib/i18n/server-language";
+import { publicPage } from "@/lib/site";
 import { KEEP_DEMO_PARTY_DAYS, KEEP_PARTY_DAYS, OLD_PARTY_GRACE_DAYS, PUSH_TARGET_TTL_SECONDS } from "@/lib/store";
 
 const ISSUES = "https://github.com/Vedu-2011/ihs-hackathon/issues";
@@ -27,9 +28,14 @@ const NUMBERS: PrivacyNumbers = {
 
 type PrivacyPageProps = PageProps<"/privacy">;
 
-export async function generateMetadata({ searchParams }: PrivacyPageProps): Promise<Metadata> {
-  return { title: GUEST_TEXT[await guestLanguage((await searchParams).lang)].pageTitle.privacy };
-}
+// The same for every visitor, so the tags are in the page's head from the start. In Spanish, GuestLanguageProvider changes the title.
+const PAGE = {
+  path: "/privacy",
+  title: GUEST_TEXT.en.pageTitle.privacy,
+  description: "What LineLess saves about guests and restaurants, how long it is kept, and how to get it removed.",
+} as const;
+
+export const generateMetadata = (_: unknown, parent: ResolvingMetadata) => publicPage(PAGE, parent);
 
 // The language is only known at request time, so read it inside Suspense (Cache Components).
 export default function PrivacyPage({ searchParams }: PrivacyPageProps) {

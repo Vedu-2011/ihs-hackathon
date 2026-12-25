@@ -4,8 +4,9 @@ import { SiteFooter } from "@/components/site-footer";
 import { FriendlyMessage, GuestScreen, LoadingBlocks } from "@/components/tabletime/guest-screen";
 import { StaffBoard } from "@/components/tabletime/staff-board";
 import { getRestaurant } from "@/lib/restaurant-store";
+import { NOINDEX } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Staff" };
+export const metadata: Metadata = { title: "Staff", robots: NOINDEX };
 
 // params are only known at request time, so read them inside Suspense (Cache Components).
 export default function StaffPage({ params }: PageProps<"/staff/[slug]">) {
