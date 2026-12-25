@@ -1,0 +1,58 @@
+seed-11, seed-12, seed-13, seed-14, seed-15: 1044 simulated parties joined, 471 were told a range, on 15 restaurant-nights
+  real wait known: 409 | left before being called: 62
+    of those who left, already more than 5 min past the guess, the app: 44
+    of those who left, already more than 5 min past the guess, 6 minutes x place in line: 30
+    of those who left, already more than 5 min past the guess, middle wait of the last 5 called: 55
+
+Everyone whose real wait is known
+  the app: middle miss 12.0 min (9.0 to 15.0) | within 5 min 25% (20% to 32%) | waited over 5 min longer than it said 75, shorter 232
+  6 minutes x place in line: middle miss 23.0 min (17.0 to 29.3) | within 5 min 7% (4% to 14%) | waited over 5 min longer than it said 35, shorter 344
+      the app minus this: middle miss -16.0 to -6.0 min, share within 5 min 10 to 23 points
+  middle wait of the last 5 called: middle miss 9.0 min (6.0 to 12.5) | within 5 min 36% (26% to 47%) | waited over 5 min longer than it said 193, shorter 67
+      the app minus this: middle miss 0.8 to 5.5 min, share within 5 min -18 to -3 points
+  check, the app's middle a moment before joining: middle miss 12.5 min (9.0 to 15.0) | within 5 min 24% (19% to 31%) | waited over 5 min longer than it said 75, shorter 237
+
+The 240 guests the plain LLM was asked about (claude-sonnet-5-6, medium effort)
+  no number in the reply: 0 | $1.7347 | 56861 tokens in, 162099 out
+  reply time: 240 | middle 5215 ms | 95th 6819 ms | slowest 7618 ms
+  the app: middle miss 12.7 min (9.5 to 15.5) | within 5 min 24% (18% to 33%) | waited over 5 min longer than it said 44, shorter 138
+  6 minutes x place in line: middle miss 23.0 min (16.5 to 28.5) | within 5 min 6% (2% to 12%) | waited over 5 min longer than it said 23, shorter 203
+      the app minus this: middle miss -14.7 to -5.5 min, share within 5 min 10 to 27 points
+  middle wait of the last 5 called: middle miss 9.0 min (6.0 to 13.5) | within 5 min 35% (24% to 47%) | waited over 5 min longer than it said 117, shorter 38
+      the app minus this: middle miss 0.5 to 6.5 min, share within 5 min -21 to 0 points
+  plain LLM: middle miss 13.0 min (8.5 to 16.5) | within 5 min 22% (15% to 31%) | waited over 5 min longer than it said 27, shorter 160
+      the app minus this: middle miss -2.5 to 3.0 min, share within 5 min -4 to 8 points
+
+Why the app was more than 5 min off: 307 of 409
+  too few seatings to go on: 1 | seed-14#45, Medium, party of 5, number 2 in line, told 25 to 34 min (middle 30), waited 6.5
+  big party: 55 | seed-13#91, Medium, party of 8, number 4 in line, told 19 to 26 min (middle 23), waited 3.0
+  parties ahead gave up: 11 | seed-15#107, Medium, party of 3, number 14 in line, told 36 to 48 min (middle 42), waited 32.0
+  tables came free faster than the last 5 seatings: 68 | seed-13#55, Medium, party of 2, number 4 in line, told 18 to 25 min (middle 22), waited 6.5
+  tables came free slower than the last 5 seatings: 21 | seed-15#78, Medium, party of 3, number 9 in line, told 23 to 31 min (middle 27), waited 36.0
+  called out of turn: 89 | seed-13#52, Medium, party of 2, number 4 in line, told 16 to 21 min (middle 19), waited 3.0
+  other: 62 | seed-11#103, Medium, party of 2, number 13 in line, told 40 to 54 min (middle 47), waited 24.0
+
+Request times
+  all: 40852 | middle 23 ms | 95th 130 ms | slowest 1632 ms
+  reads: 34051 | middle 20 ms | 95th 114 ms | slowest 449 ms
+  writes: 6801 | middle 41 ms | 95th 193 ms | slowest 1632 ms
+  POST /api/restaurants: 15 | middle 497 ms | 95th 820 ms | slowest 820 ms
+  GET /api/r/[slug]/queue: 22051 | middle 22 ms | 95th 118 ms | slowest 449 ms
+  GET /api/r/[slug]/wait: 1101 | middle 19 ms | 95th 99 ms | slowest 281 ms
+  POST /api/r/[slug]/parties: 858 | middle 23 ms | 95th 133 ms | slowest 668 ms
+  GET /api/r/[slug]/parties/[id]: 10634 | middle 17 ms | 95th 104 ms | slowest 418 ms
+  POST /api/r/[slug]/parties/[id]/notify: 1786 | middle 45 ms | 95th 205 ms | slowest 684 ms
+  POST /api/r/[slug]/walk-ins: 186 | middle 30 ms | 95th 164 ms | slowest 294 ms
+  POST /api/r/[slug]/parties/[id]/seat: 1814 | middle 55 ms | 95th 214 ms | slowest 766 ms
+  POST /api/r/[slug]/tables/[id]: 1680 | middle 42 ms | 95th 189 ms | slowest 1632 ms
+  POST /api/r/[slug]/parties/[id]/no-show: 150 | middle 37 ms | 95th 131 ms | slowest 228 ms
+  POST /api/r/[slug]/parties/[id]/leave: 55 | middle 29 ms | 95th 187 ms | slowest 242 ms
+  GET /api/r/[slug]/settings: 250 | middle 54 ms | 95th 267 ms | slowest 434 ms
+  POST /api/r/[slug]/settings: 250 | middle 28 ms | 95th 119 ms | slowest 231 ms
+  POST /api/r/[slug]/parties/[id]/remove: 7 | middle 25 ms | 95th 65 ms | slowest 65 ms
+  GET /api/r/[slug]/insights: 15 | middle 116 ms | 95th 341 ms | slowest 341 ms
+  seed-11: Apple M1, 8 cores, load 36.0 to 67.5, 9276 requests, 0 problems
+  seed-12: Apple M1, 8 cores, load 69.7 to 63.4, 7421 requests, 0 problems
+  seed-13: Apple M1, 8 cores, load 63.3 to 53.7, 7819 requests, 0 problems
+  seed-14: Apple M1, 8 cores, load 51.5 to 37.0, 8097 requests, 0 problems
+  seed-15: Apple M1, 8 cores, load 37.0 to 24.9, 8288 requests, 0 problems
