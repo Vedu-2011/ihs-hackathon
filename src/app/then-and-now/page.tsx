@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
+import { SiteFooter } from "@/components/site-footer";
 import { SampleLineButton } from "@/components/tabletime/sample-line-button";
 import { APP_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
@@ -23,78 +24,81 @@ const textLink = "font-semibold underline underline-offset-4";
 
 export default function ThenAndNow() {
   return (
-    <main id="content" tabIndex={-1} className="flex flex-1 flex-col overflow-x-clip outline-none">
-      <div className="mx-auto w-full max-w-[90rem] px-5 pt-4 sm:px-10 lg:pt-6">
-        <Link href="/" className="block w-fit rounded-lg bg-navy px-4 py-2 font-display text-lg font-extrabold tracking-tight text-surface">
-          {APP_NAME}
-        </Link>
-      </div>
-
-      <section className={cn(row, "pt-8 pb-14 lg:pt-6 lg:pb-24")}>
-        <div className="flex flex-col items-start gap-5">
-          <h1 className="text-[12.5vw] leading-[0.95] font-extrabold tracking-[-0.045em] sm:text-[clamp(3.5rem,6.4vw,6.5rem)]">
-            <span className="block">In November,</span>
-            <span className="block">one restaurant.</span>
-            <span className="block text-coral-deep">Now, any.</span>
-          </h1>
-          <p className="max-w-xl text-lg leading-relaxed">
-            This is the same link, twice. In November only my made-up restaurant had a line. Now an owner types a name and their
-            tables, and the link works.
-          </p>
-          <Link href="/start" className={cn(textLink, "py-2 text-lg text-navy")}>
-            Open a line and see
+    <>
+      <main id="content" tabIndex={-1} className="flex flex-1 flex-col overflow-x-clip outline-none">
+        <div className="mx-auto w-full max-w-[90rem] px-5 pt-4 sm:px-10 lg:pt-6">
+          <Link href="/" className="block w-fit rounded-lg bg-navy px-4 py-2 font-display text-lg font-extrabold tracking-tight text-surface">
+            {APP_NAME}
           </Link>
         </div>
-        <Pair
-          kind="phone"
-          before={{ src: linkNovember, alt: "November 4: Sunny Corner Cafe's link says Restaurant not found" }}
-          after={{ src: linkNow, alt: "Now: Sunny Corner Cafe's link opens its own Join the line page" }}
-        />
-      </section>
 
-      <Change
-        title="A strip of tables, now the whole room"
-        body="The same four guests are waiting in both. In November the host read down a list. Now the host drags a party onto a free table."
-        link={{ href: "/host/demo", label: "Open the demo host stand" }}
-        wide
-      >
-        <Pair
-          kind="laptop"
-          before={{ src: hostNovember, alt: "November 4: the host stand, with tables in a strip and guests in a list" }}
-          after={{ src: hostNow, alt: "Now: the host stand, with a map of the room and guests to drag onto it" }}
-        />
-      </Change>
+        <section className={cn(row, "pt-8 pb-14 lg:pt-6 lg:pb-24")}>
+          <div className="flex flex-col items-start gap-5">
+            <h1 className="text-[12.5vw] leading-[0.95] font-extrabold tracking-[-0.045em] sm:text-[clamp(3.5rem,6.4vw,6.5rem)]">
+              <span className="block">In November,</span>
+              <span className="block">one restaurant.</span>
+              <span className="block text-coral-deep">Now, any.</span>
+            </h1>
+            <p className="max-w-xl text-lg leading-relaxed">
+              This is the same link, twice. In November only my made-up restaurant had a line. Now an owner types a name and their
+              tables, and the link works.
+            </p>
+            <Link href="/start" className={cn(textLink, "py-2 text-lg text-navy")}>
+              Open a line and see
+            </Link>
+          </div>
+          <Pair
+            kind="phone"
+            before={{ src: linkNovember, alt: "November 4: Sunny Corner Cafe's link says Restaurant not found" }}
+            after={{ src: linkNow, alt: "Now: Sunny Corner Cafe's link opens its own Join the line page" }}
+          />
+        </section>
 
-      <Change
-        title="The same phone, set to Spanish"
-        body="In November it got English. Now the page follows the phone. The Spanish is machine-translated, and no Spanish speaker has checked it yet."
-        link={{ href: "/r/demo/join", label: "Join and tap Español" }}
-      >
-        <Pair
-          kind="phone"
-          before={{ src: spanishNovember, alt: "November 4: the join page in English on a phone set to Spanish" }}
-          after={{ src: spanishNow, alt: "Now: the same join page in Spanish" }}
-        />
-      </Change>
+        <Change
+          title="A strip of tables, now the whole room"
+          body="The same four guests are waiting in both. In November the host read down a list. Now the host drags a party onto a free table."
+          link={{ href: "/host/demo", label: "Open the demo host stand" }}
+          wide
+        >
+          <Pair
+            kind="laptop"
+            before={{ src: hostNovember, alt: "November 4: the host stand, with tables in a strip and guests in a list" }}
+            after={{ src: hostNow, alt: "Now: the host stand, with a map of the room and guests to drag onto it" }}
+          />
+        </Change>
 
-      <section className="bg-navy text-sky">
-        <div className="mx-auto flex w-full max-w-[90rem] flex-col items-start gap-6 px-5 py-16 sm:px-10 lg:py-28">
-          <h2 className="text-4xl leading-[1.02] font-extrabold text-surface lg:text-6xl">Now try it yourself.</h2>
-          <SampleLineButton />
-          <p className="max-w-2xl text-lg leading-relaxed">
-            Every change, with its commit, is in the{" "}
-            <a href={`${REPO}/blob/main/docs/PATCH-NOTES.md`} className={cn(textLink, "text-surface")}>
-              patch notes
-            </a>
-            . November is{" "}
-            <a href={`${REPO}/commit/6d1dd4b`} className={cn(textLink, "text-surface")}>
-              this commit
-            </a>
-            . Its phone pictures are from the live site. Its host stand, and everything under Now, ran on my own computer.
-          </p>
-        </div>
-      </section>
-    </main>
+        <Change
+          title="The same phone, set to Spanish"
+          body="In November it got English. Now the page follows the phone. The Spanish is machine-translated, and no Spanish speaker has checked it yet."
+          link={{ href: "/r/demo/join", label: "Join and tap Español" }}
+        >
+          <Pair
+            kind="phone"
+            before={{ src: spanishNovember, alt: "November 4: the join page in English on a phone set to Spanish" }}
+            after={{ src: spanishNow, alt: "Now: the same join page in Spanish" }}
+          />
+        </Change>
+
+        <section className="bg-navy text-sky">
+          <div className="mx-auto flex w-full max-w-[90rem] flex-col items-start gap-6 px-5 py-16 sm:px-10 lg:py-28">
+            <h2 className="text-4xl leading-[1.02] font-extrabold text-surface lg:text-6xl">Now try it yourself.</h2>
+            <SampleLineButton />
+            <p className="max-w-2xl text-lg leading-relaxed">
+              Every change, with its commit, is in the{" "}
+              <a href={`${REPO}/blob/main/docs/PATCH-NOTES.md`} className={cn(textLink, "text-surface")}>
+                patch notes
+              </a>
+              . November is{" "}
+              <a href={`${REPO}/commit/6d1dd4b`} className={cn(textLink, "text-surface")}>
+                this commit
+              </a>
+              . Its phone pictures are from the live site. Its host stand, and everything under Now, ran on my own computer.
+            </p>
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </>
   );
 }
 

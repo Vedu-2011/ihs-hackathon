@@ -481,13 +481,13 @@ export async function resetRestaurant(slug: string, keepSinceMs = Infinity): Pro
 // Guests saved before records had an end date (Dec 2026) get one too: 30 days after they joined, but never
 // sooner than a week from the first run. Runs once per namespace; if it is cut off, the next server
 // instance starts over, which changes nothing for records already done.
-const OLD_PARTY_GRACE_MS = 7 * DAY_MS;
+export const OLD_PARTY_GRACE_DAYS = 7;
 let oldPartiesDone: Promise<void> | null = null;
 export function endOldParties(): Promise<void> {
   oldPartiesDone ??= (async () => {
     const doneKey = storeKey("old-parties-done");
     if (await getBackend().getJson(doneKey)) return;
-    await getBackend().giveOldPartiesAnEnd(OLD_PARTY_GRACE_MS);
+    await getBackend().giveOldPartiesAnEnd(OLD_PARTY_GRACE_DAYS * DAY_MS);
     await getBackend().replaceJson(doneKey, null, { at: new Date().toISOString() });
   })().catch((error) => {
     oldPartiesDone = null;
@@ -590,7 +590,7 @@ export type PushTarget = {
 };
 
 // Longer than any wait, so an address nobody cleaned up still goes away by itself.
-const PUSH_TARGET_TTL_SECONDS = 12 * 60 * 60;
+export const PUSH_TARGET_TTL_SECONDS = 12 * 60 * 60;
 const pushKey = (partyId: string) => storeKey("push", partyId);
 
 // Only for a party that is still waiting. It is checked again AFTER saving, so an address can't be

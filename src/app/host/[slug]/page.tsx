@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { SiteFooter } from "@/components/site-footer";
 import { FriendlyMessage, GuestScreen, LoadingBlocks } from "@/components/tabletime/guest-screen";
 import { HostDashboard } from "@/components/tabletime/host-dashboard";
 import { getRestaurant } from "@/lib/restaurant-store";
@@ -25,5 +26,10 @@ async function HostContent({ slug }: { slug: string }) {
       </GuestScreen>
     );
   }
-  return <HostDashboard slug={slug} restaurantName={restaurant.name} isDemo={slug === DEMO_SLUG} />;
+  return (
+    <>
+      <HostDashboard slug={slug} restaurantName={restaurant.name} isDemo={slug === DEMO_SLUG} />
+      <SiteFooter />
+    </>
+  );
 }

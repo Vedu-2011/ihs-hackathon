@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { SiteFooter } from "@/components/site-footer";
 import { SettingsScreen } from "@/components/start/settings-screen";
 import { FriendlyMessage, GuestScreen, LoadingBlocks } from "@/components/tabletime/guest-screen";
 import { getRestaurant } from "@/lib/restaurant-store";
@@ -24,5 +25,10 @@ async function SettingsContent({ slug }: { slug: string }) {
       </GuestScreen>
     );
   }
-  return <SettingsScreen slug={slug} restaurantName={restaurant.name} />;
+  return (
+    <>
+      <SettingsScreen slug={slug} restaurantName={restaurant.name} />
+      <SiteFooter />
+    </>
+  );
 }

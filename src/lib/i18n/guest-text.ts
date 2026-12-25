@@ -11,7 +11,7 @@ import type { Language } from "./language";
 type Range = Pick<WaitRange, "low" | "high" | "tableFree">;
 
 const en = {
-  pageTitle: { join: "Join the line", status: "Your spot in line" },
+  pageTitle: { join: "Join the line", status: "Your spot in line", privacy: "Privacy" },
   joinLine: "Join the line",
   tryAgain: "Try again",
   sampleNote: "Sample line at a made-up restaurant.",
@@ -207,7 +207,7 @@ function agoEs(sinceIso: string, now: number): string {
 
 // Machine-translated (see docs/PATCH-NOTES.md). Speaks to the guest as "tú".
 const es: GuestText = {
-  pageTitle: { join: "Únete a la fila", status: "Tu lugar en la fila" },
+  pageTitle: { join: "Únete a la fila", status: "Tu lugar en la fila", privacy: "Privacidad" },
   joinLine: "Unirme a la fila",
   tryAgain: "Intentar de nuevo",
   sampleNote: "Fila de muestra en un restaurante inventado.",

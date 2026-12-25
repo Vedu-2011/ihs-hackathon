@@ -239,6 +239,9 @@ export default function Home() {
             <Link href={`/host/${DEMO_SLUG}`} className="py-2 font-semibold text-surface underline-offset-4 hover:underline focus-visible:outline-surface">
               Demo host stand
             </Link>
+            <Link href="/privacy" className="py-2 font-semibold text-surface underline-offset-4 hover:underline focus-visible:outline-surface">
+              Privacy
+            </Link>
             <a
               href="https://github.com/Vedu-2011/ihs-hackathon/blob/main/docs/PATCH-NOTES.md"
               className="py-2 font-semibold text-surface underline-offset-4 hover:underline focus-visible:outline-surface"

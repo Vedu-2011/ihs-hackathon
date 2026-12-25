@@ -13,7 +13,7 @@ import { increment, decrement, storeKey } from "./store";
 export const MAX_NEW_PER_IP = 10;
 // From everyone together, so many addresses can't fill the database.
 export const MAX_NEW_A_DAY = 1000;
-const NEW_WINDOW_SECONDS = 24 * 60 * 60;
+export const NEW_WINDOW_SECONDS = 24 * 60 * 60;
 const SLUG_TRIES = 6;
 const RESERVED = new Set([DEMO_SLUG, "start"]);
 
