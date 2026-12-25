@@ -7,7 +7,7 @@ import { startStandIn, type StandIn } from "../../test-support/redis-stand-in";
 import { loadRoutes, type Spot } from "../../test-support/routes";
 import type { Party } from "./party";
 import type { TableView } from "./tables";
-import type { LineEntry } from "./wait";
+import { quoteFor, type LineEntry, type WaitInfo } from "./wait";
 
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
@@ -89,6 +89,82 @@ async function fortyOnOneWifi(slug: string) {
   expect(answers.map((a) => a.status)).toEqual(Array(40).fill(201));
 }
 
+// What every screen and route tells the next party of two: does each of them say a table is free?
+// Checks they all agree, takes the two test parties out of line again, and returns the answer.
+async function tableIsPromised(spot: Spot): Promise<boolean> {
+  const info = await ok<WaitInfo>(r.call("GET wait", spot.slug));
+  const joinPage = quoteFor(info, 2)!;
+  const told = (p: Party) => ({ low: p.quotedRange!.low, high: p.quotedRange!.high, tableFree: p.quotedRange!.tableFree });
+  const { low, high, tableFree } = joinPage;
+  const said = { low, high, tableFree };
+
+  const byPhone = await r.join(spot.slug, "By Phone", 2);
+  expect(told(byPhone)).toEqual(said);
+  const status = await ok<{ estimate: typeof said }>(r.call("GET party", spot.slug, { id: byPhone.id }));
+  expect(status.estimate).toMatchObject(tableFree ? said : { low, high });
+  expect(status.estimate.tableFree).toBe(tableFree);
+  expect((await hostStand(spot)).parties.find((p) => p.id === byPhone.id)!.estimate).toEqual(status.estimate);
+  await ok(r.call("POST leave", spot.slug, { id: byPhone.id }));
+
+  const { party: walkIn } = await ok<{ party: Party }>(r.call("POST walk-ins", spot.slug, { pin: spot.pins.host, body: { name: "At The Stand", size: 2 } }));
+  expect(told(walkIn)).toEqual(said);
+  await ok(r.call("POST leave", spot.slug, { id: walkIn.id }));
+  return tableFree === true;
+}
+
+describe("a restaurant that never uses the table map", () => {
+  const seat = async (spot: Spot, name: string, tableId?: string) => {
+    const guest = await r.join(spot.slug, name, 2);
+    await ok(r.call("POST seat", spot.slug, { pin: spot.pins.host, id: guest.id, body: tableId ? { tableId } : {} }));
+    return guest;
+  };
+
+  it("isn't taken for a new one after 30 quiet days: no table is promised until a party is seated at one", async () => {
+    const spot = await r.open();
+    expect(await tableIsPromised(spot)).toBe(true); // new: every table really is free
+    const seated = [];
+    for (let i = 0; i < 6; i++) seated.push(await seat(spot, `No Table ${i}`));
+    expect(await tableIsPromised(spot)).toBe(false);
+    jump(29 * DAY + 23 * HOUR);
+    expect(recordOf(seated[0].id)).toBeDefined();
+    expect(await tableIsPromised(spot)).toBe(false);
+    jump(30 * DAY + 2 * HOUR); // the test parties above are gone by then too
+    expectGone(seated);
+    expect(await tableIsPromised(spot)).toBe(false);
+    jump(300 * DAY);
+    expect(await tableIsPromised(spot)).toBe(false);
+
+    await seat(spot, "At A Table", "T1");
+    expect(await tableIsPromised(spot)).toBe(true);
+    await seat(spot, "At The Bar");
+    expect(await tableIsPromised(spot)).toBe(false);
+  });
+
+  it("the same when the owner changes the menu or adds a table after the quiet month", async () => {
+    const spot = await r.open();
+    await seat(spot, "No Table");
+    jump(31 * DAY);
+    const { slug, minimums, ...settings } = await ok<Record<string, unknown> & { tables: { seats: number; count: number }[] }>(r.call("GET settings", spot.slug, { pin: spot.pins.owner }));
+    void slug;
+    void minimums;
+    const tables = [...settings.tables, { seats: 6, count: 1 }];
+    await ok(r.call("POST settings", spot.slug, { pin: spot.pins.owner, body: { ...settings, tables } }));
+    expect((await hostStand(spot)).tables).toHaveLength(11);
+    expect(await tableIsPromised(spot)).toBe(false);
+  });
+});
+
+it("a restaurant that uses the map still promises its free tables after its guests' records are gone", async () => {
+  const spot = await r.open();
+  const { seated } = await busyRoom(spot);
+  jump(20 * DAY);
+  await staffTap(spot, "T1", "guests-left");
+  await staffTap(spot, "T1", "clean");
+  jump(11 * DAY);
+  expectGone(seated);
+  expect(await tableIsPromised(spot)).toBe(true);
+});
+
 describe("the demo, 25 hours later", () => {
   const visit = (ip: string, partyId?: string) => ok<{ party: Party }>(r.call("POST sample-join", "demo", { ip, body: { partyId } }));
   const callMe = (id: string) => ok<{ party: Party }>(r.call("POST sample-call", "demo", { id }));
@@ -108,6 +184,27 @@ describe("the demo, 25 hours later", () => {
     const { tables } = await hostStand(DEMO);
     for (const g of seated) expect(tables.find((t) => t.partyId === g.id)?.status).toBe("occupied"); // still named after them
     await everyTableComesFree(DEMO, [...seated, ...held]);
+  });
+
+  it("the join page says the same as on the first day, at 25 hours and at 31 days", async () => {
+    const waitNow = async () => {
+      const info = await ok<WaitInfo>(r.call("GET wait", "demo"));
+      return { inLine: info.partiesInLine, open: info.spots.filter((s) => s.open).length, two: quoteFor(info, 2), eight: quoteFor(info, 8) };
+    };
+    const { keepLineEmpty } = await import("./sample-line");
+    const first = await waitNow();
+    expect(first.inLine).toBe(3);
+    for (const ahead of [25 * HOUR, 31 * DAY]) {
+      await busyRoom(DEMO);
+      jump(ahead);
+      expect(await waitNow()).toEqual(first);
+    }
+    // Reset was just pressed, so the floor doesn't start over: a table cleaned yesterday is still free.
+    await staffTap(DEMO, "T11", "guests-left");
+    await staffTap(DEMO, "T11", "clean");
+    jump(25 * HOUR);
+    await keepLineEmpty("demo");
+    expect((await waitNow()).eight?.tableFree).toBe(true);
   });
 
   it("one tap joins and one tap calls, before anybody opened another screen", async () => {

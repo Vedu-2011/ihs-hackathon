@@ -165,3 +165,29 @@ test("a normal restaurant, 31 days later: tables come free, a new guest is calle
   await expect(page.getByText(/^1 party in the last 7 days so far/)).toBeVisible();
   expect(seen).toEqual([]);
 });
+
+test("a restaurant that never uses its table map, 31 days later: the join page gives a wait, not a free table", async ({ page }) => {
+  const seen = troubles(page);
+  const { slug, pins } = await send<{ slug: string; pins: Pins }>("restaurants", { name: "Bar Seats", avgCheckPerPerson: 30, timeZone: "America/Los_Angeles", tables: [{ seats: 4, count: 4 }], menu: [] });
+  const free = page.getByText("A table is free now");
+  const wait = page.getByText(/^Current wait: about \d+/);
+  const seat = async (name: string, body: object) => {
+    const { party } = await send<{ party: { id: string } }>(`r/${slug}/parties`, { name, size: 2 });
+    await send(`r/${slug}/parties/${party.id}/seat`, body, pins.host);
+    return party.id;
+  };
+  await page.goto(`${BASE}/r/${slug}/join`);
+  await expect(free).toBeVisible(); // new: nobody has sat down yet
+
+  const guest = await seat("At The Bar", {});
+  later(31 * 24 * HOUR);
+  expect(recordsOf([guest])).toEqual([]);
+  await page.reload();
+  await expect(wait).toBeVisible();
+  await expect(free).toHaveCount(0);
+
+  await seat("At A Table", { tableId: (await tablesOf(slug, pins))[0].id });
+  await page.reload();
+  await expect(free).toBeVisible();
+  expect(seen).toEqual([]);
+});
