@@ -41,10 +41,10 @@ so a test can never touch live data.
   Shown once on the /start done screen. A PIN is checked only against its own restaurant's hashes, so a PIN
   from restaurant 1 never opens restaurant 2 (tested on every PIN route).
 - Wrong tries: 10 wrong PINs per restaurant per IP in 15 minutes, then 429 "Too many wrong PINs" until the
-  window ends. Each try is counted before the PIN check (a right PIN gives it back), so a burst of guesses
+  window ends. Since Dec 24 they also add up for the whole restaurant. Each try is counted before the PIN check (a right PIN gives it back), so a burst of guesses
   can't slip past. The demo is NOT locked: its PINs are public, and judges share one Wi-Fi.
   A device that already used a right PIN gets a signed cookie (HMAC keyed by the restaurant's PIN hashes,
-  16 h) and counts wrong tries on its own counter instead of the IP one, so a guest on the restaurant's
+  30 days) and counts wrong tries on its own counter instead of the IP one, so a guest on the restaurant's
   Wi-Fi can't lock out its signed-in tablets, and a staff tablet still can't guess the owner PIN forever.
   New restaurants: 10 per IP per 24 hours, counted the same way.
 - Sample tools ("Add sample guests", "Reset demo") and the sample week in insights: demo only. Other

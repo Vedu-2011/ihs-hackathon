@@ -87,8 +87,8 @@ If 1, 2 or 3 fails, undo.
 - A new restaurant's tables all start as free. If it opens its line with guests already eating, the host has to add and seat
   them first (the sign-up page says so), or the line is told a table is free when it isn't.
 - If a database reply is lost after a save, the retry can report "someone else changed this". The save is kept. If it was a Notify, the guest is still alerted when the host taps it again.
-- A screen reads the last 24 hours of parties plus a few older ones. Old party records, with guests' names, are still kept in the database.
-- A stranger with the join link can still add fake parties: 60 per connection in 15 minutes (300 on the demo). The host removes them one by one. The tighter limit is left out because it would block a full restaurant on one Wi-Fi (`docs/SECURITY-CHECK.md`, finding 1).
+- A screen reads the last 24 hours of parties plus a few older ones. Since Dec 24 a party's record, with the guest's name, deletes itself 30 days after joining (one day on the demo). Records from before that get an end date by themselves the first time the new version runs, a week away at the earliest.
+- Joins are limited to 60 per connection in 15 minutes and 150 per restaurant in five (300 and 600 on the demo), so a full restaurant on one Wi-Fi still fits. The host can remove several parties at once (`docs/SECURITY-CHECK.md`).
 - **Reset demo** keeps everyone who joined in the last 10 minutes, so a judge who just joined keeps their spot, or their table if they were already seated. To clear your own test parties sooner, remove the ones in line and tap **Guests left?** at their tables on `/staff/demo`, then reset.
 - For about 10 minutes after this version goes live, a reset can also keep made-up guests the version before it created. Reset once more after that.
 - Not tested: the live Upstash database, real iPhones or Android phones, heavy traffic on the live site, the Spanish by a Spanish speaker.
