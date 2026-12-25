@@ -7,9 +7,13 @@ It is not the live site, and no restaurant has used it.
 
 **No. A simple rule beat the app.** "You'll wait about as long as the last 5 parties did" had a middle miss of 9.0 minutes. The app's was 12.0.
 The app beat "6 minutes x your place in line" (23.0). Against a plain LLM it was about even.
+That is for the guests who were called. If I also guess a wait for the ones who gave up first, the last 5 waits still has the smaller middle miss,
+but it could be chance.
 
 Scored once, on Dec 25, 2026, after the plan below was committed and pushed (commit `49c9f41`). Seeds 11 to 15, once each, nothing run again.
-1,044 simulated parties joined and 471 were told a range. 409 of those have a known real wait. The other 62 left first and are counted apart below.
+1,101 simulated parties came and 528 saw a range. 57 of those turned away because the app's wait was too long for them, so they have no wait to score
+(the middle of the range they saw was 59 minutes, against 22 for the guests scored). 471 joined after a range. 409 of those have a known real wait.
+The other 62 left before being called and are counted apart below.
 
 **All 409 guests**
 
@@ -34,6 +38,8 @@ Scored once, on Dec 25, 2026, after the plan below was committed and pushed (com
 | Middle wait of the last 5 called | 9.0 (6.0 to 13.5) | 35% (24 to 47) |
 | Plain LLM (`claude-sonnet-5-6`) | 13.0 (8.5 to 16.5) | 22% (15 to 31) |
 
+- The LLM knew less than the app. It didn't get the sizes or join times of the parties ahead, the size of each table, the app's 30-minute shortest meal,
+  or the last 5 waits.
 - The app and the LLM can't be told apart. The gap runs from 2.5 minutes better for the app to 3.0 minutes better for the LLM.
 - On these 240 the last 5 waits still beats the app on the middle miss (by 0.5 to 6.5 minutes). On the share within 5 minutes it could be chance.
 - All 240 replies had a number. They took 5.2 seconds in the middle, 6.8 at the 95th percentile and 7.6 at the slowest, and cost $1.73. The practice calls cost $0.06 more.
@@ -41,11 +47,27 @@ Scored once, on Dec 25, 2026, after the plan below was committed and pushed (com
 **The 62 who left before being called.** Nobody knows how long they would have waited. When they left, this many were already more than 5 minutes past the
 guess: the app 44, 6 minutes a place 30, the last 5 waits 55. So the tables above flatter every guess that says too short, the last 5 waits most of all.
 
-**Why the app missed.** It was more than 5 minutes off for 307 of the 409.
+**Extra looks, not in the plan.** A review asked for these after the result was known (`e2e/long-night/baselines-extra.mjs`).
+
+| Guests | The app: middle miss, within 5 min | Last 5 waits: middle miss, within 5 min | The app minus last 5, minutes (95% range) |
+|---|---|---|---|
+| All 471, as if the 62 were called the moment they left | 13.0, 23% | 11.0, 32% | -1.0 to 4.0 |
+| All 471, as if the 62 were called when it suits the app best | 12.0, 25% | 11.5, 32% | -2.0 to 3.0 |
+| Small restaurants (48) | 15.3, 21% | 16.5, 23% | -4.5 to 9.5 |
+| Medium restaurants (212) | 14.5, 21% | 10.8, 32% | 0.0 to 7.3 |
+| Large restaurants (149) | 9.0, 32% | 6.5, 47% | -1.5 to 4.0 |
+
+- The last 5 waits had the smaller middle miss on 9 of the 15 restaurant-nights, the app on 6. At the small restaurants the app's was smaller.
+- 6 of the 409 saw a range, but a table was free by the time they pressed Join, so the server saved 1 minute. Without them the app's middle miss is 12.5, and
+  the last 5 waits still 9.0.
+
+**Why the app missed.** It was more than 5 minutes off for 307 of the 409. "Called out of turn" means that more or fewer parties got a table first than
+the guest's place in line said. 84 of those 89 were called sooner than the app said. It doesn't have to be a host's mistake: a small party can fit a table that the big party
+ahead can't use, and the place also counts parties already called but not sat down yet.
 
 | What would explain it | Guests | One real example from the saved nights |
 |---|---|---|
-| Called out of turn | 89 | Party of 2, number 4 in line, told 16 to 21 minutes, called after 3 |
+| Called out of turn | 89 | Party of 2, number 4 in line, told 16 to 21 minutes, sat down after 3 |
 | Tables came free faster than the last 5 seatings | 68 | Party of 2, number 4, told 18 to 25, called after 6.5 |
 | Big party | 55 | Party of 8, number 4, told 19 to 26, called after 3 |
 | Tables came free slower than the last 5 seatings | 21 | Party of 3, number 9, told 23 to 31, called after 36 |
@@ -54,7 +76,8 @@ guess: the app 44, 6 minutes a place 30, the last 5 waits 55. So the tables abov
 | Other | 62 | Party of 2, number 13, told 40 to 54, called after 24 |
 
 **Request times.** 40,852 answered requests on an Apple M1 with 8 cores, while other jobs kept it busy (`uptime` load between 25 and 70).
-This is the test on my Mac with a stand-in database, not the live site.
+This is the test on my Mac with a stand-in database, not the live site. 1,199 of them were refusals, such as a second host calling the same party.
+Not timed: signing in, loading pages, waiting for the server to start, and 49 requests that got no answer (the test kills the server once a night on purpose).
 
 | Requests | Middle | 95th percentile | Slowest |
 |---|---|---|---|
