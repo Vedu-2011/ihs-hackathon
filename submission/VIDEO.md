@@ -40,10 +40,11 @@ In the voice video, everything from line 09 on comes about 2 seconds later (line
 | 21 | 2:22.2 to 2:27.6 | What's next, second half | Then a Spanish speaker to check the words, and alerts on real iPhones and Android phones. |
 | 22 | 2:28.4 to 2:35.4 | LineLess, the link, credits | Open your own line at getlineless.vercel.app. AI wrote the code. I chose what to build. |
 
-**Changed after filming (Dec 24):** shot 03 shows the home page with the tilted room, without the guest's phone and without the sentence under the headline. The room is now a drawing from above, where table 6 comes free once. The words of line 03 are still true.
-In `lineless-v2-voice-alerts-off.mp4` the old home page is on screen from 0:13.0 to 0:17.6 and nowhere else.
+**Changed after filming (Dec 24):** in the version with alerts and in the captions-only files, shot 03 shows the home page with the tilted room, without the guest's phone and without the sentence under the headline. The room is now a drawing from above, where table 6 comes free once. The words of line 03 are still true.
+In `lineless-v2-voice-alerts-off.mp4` that shot (0:13.0 to 0:17.5) was filmed again on Dec 24, 2026 and shows the new home page. Only those 135 pictures changed: the voice, the music,
+the captions, the length and every other picture are the same data as before. The film with the old home page is kept in `out/old-dec24/`.
 
-Two lines to know about. Line 19 says 431 tests: that was right when I made the video, and more were added later (the final count is in the write-up). Line 17 doesn't say
+Two lines to know about. Line 19 says 431 tests: that was right when I recorded it, and more were added later (the final count is in the write-up). Line 17 doesn't say
 that 19,600 of its 22,950 answers were one check, looking up a guest through the wrong restaurant. The write-up does.
 
 ## The version without alerts
@@ -93,6 +94,13 @@ STAGE=stage-voice-off.html node $V/scripts/cut.mjs video $V/out/picture-voice-of
 bash $V/scripts/mix.sh $V/out/picture-voice-off.mp4 $V/voice/track-timeline-voice-off.wav $V/out/lineless-v2-voice-alerts-off.mp4
 ```
 
+The home page shot in the version without alerts was swapped later, on Dec 24. Drawing that film again with the lines above brings the old shot back, so run these after them, with the old film as the first file:
+
+```
+node $V/scripts/record-home-v4.mjs $V/home-v4/clips    # films the release-v4 preview, view only
+node $V/scripts/swap-home-v4.mjs $V/out/old-dec24/lineless-v2-voice-alerts-off.mp4 $V/out/lineless-v2-voice-alerts-off.mp4 $V/home-v4/work
+```
+
 ## What is real, and what is not
 
 
@@ -100,8 +108,9 @@ bash $V/scripts/mix.sh $V/out/picture-voice-off.mp4 $V/voice/track-timeline-voic
 | --- | --- |
 | November 4 pages (01, 08) | Filmed on the live site on Dec 23, 2026, while it still ran commit `6d1dd4b`. View only |
 | November 4 host screen (11) | A picture of commit `6d1dd4b` running on my own computer, with its demo guests |
-| All "Now" screens | Filmed from v2 (`500a165` for 02, 09 and 10, `49d5e09` for the rest) running on my own computer, with data in memory. The clicks and typing on screen are done by a script. Off screen, the same script filled the other tables, added Marlin and marked Table 2's guests as gone by calling the server directly |
+| All other "Now" screens | Filmed from v2 (`500a165` for 02, 09 and 10, `49d5e09` for the rest) running on my own computer, with data in memory. The clicks and typing on screen are done by a script. Off screen, the same script filled the other tables, added Marlin and marked Table 2's guests as gone by calling the server directly |
 | The web address | The local address is replaced by the live one in the "Guests join here" box, on the sign and in its QR code. The address beside the phones in 01 and 02 is drawn. In 02 the video says the new version was filmed on my own Mac |
+| The home page in the voice version without alerts (03) | Filmed on Dec 24, 2026 on a preview of the `release-v4` branch, not the live site. Nothing is tapped: the page plays its own drawing, where table 6 comes free and the phone turns green |
 | 38 seconds | Middle of six timed runs of a script typing at a person's pace. The clip on screen is a shorter, faster run, and says so |
 | The alert (15) | Really sent and really received through Google's push service, with every LineLess page closed. Title and text are copied from what arrived. The phone and card around them are drawn, and the video says so |
 | 1.4 seconds | From the script's click on the real host button to the time stamped on the alert. One run, Dec 23, 2026. An earlier run the same day took 0.6 seconds |

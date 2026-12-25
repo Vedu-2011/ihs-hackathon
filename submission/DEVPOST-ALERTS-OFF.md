@@ -68,7 +68,7 @@ It didn't place, and then my next hackathon started and I left it there.
 | **Seating guests** | Take the suggested table, or pick from a list | Drag the party onto a map of the room, or tap, or use the keyboard |
 | **Guest's language** | English | English or Spanish, picked from the phone's settings |
 | **Trying it out** | Type a name first | One tap on the home page, and a new look on every screen |
-| **Automated tests** | 200 | 571 (431 when I made the video), plus browser tests at phone and laptop size |
+| **Automated tests** | 200 | 571 (431 when I recorded the video), plus browser tests at phone and laptop size |
 
 Every change is in the [patch notes](https://github.com/Vedu-2011/ihs-hackathon/blob/main/docs/PATCH-NOTES.md). Most of them have a before and an after, and most link their commit. I also built an alert that reaches a closed page and tested it on a Mac, but it is switched off on the live site, so the patch notes list it as built, not live.
 
