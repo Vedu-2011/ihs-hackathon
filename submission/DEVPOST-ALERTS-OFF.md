@@ -4,7 +4,7 @@ Use this one if the live site has no "Alert me" button. If not, use [DEVPOST-ALE
 Four slots in double brackets wait for Vedhanth. Fill them before pasting, or delete the first two if there is no true answer.
 - WHY I CAME BACK: why did you go back to LineLess this week? Two or three sentences.
 - WHAT SURPRISED ME: which problem surprised you most this week, and why? One or two sentences.
-- The video link and the Lineage link.
+- The Lineage link.
 
 Proof for every claim: [CLAIMS.md](CLAIMS.md).
 
@@ -30,7 +30,7 @@ next.js, react, typescript, tailwindcss, shadcn-ui, upstash, redis, node.js, vit
 - https://github.com/Vedu-2011/ihs-hackathon
 - Starting commit: https://github.com/Vedu-2011/ihs-hackathon/commit/6d1dd4ba4e1bc9ed45da0d53ef553db95a53d09b
 - Lineage report: [[LINEAGE REPORT LINK]]
-- Demo video: [[VIDEO LINK]]
+- Demo video: https://youtu.be/7E2QTjg3dAM
 
 ### About the project
 
