@@ -30,6 +30,10 @@ export async function loadRoutes() {
     leave: import("@/app/api/r/[slug]/parties/[id]/leave/route"),
     preorder: import("@/app/api/r/[slug]/parties/[id]/preorder/route"),
     alert: import("@/app/api/r/[slug]/parties/[id]/alert/route"),
+    insights: import("@/app/api/r/[slug]/insights/route"),
+    layout: import("@/app/api/r/[slug]/layout/route"),
+    "sample-join": import("@/app/api/r/[slug]/sample-join/route"),
+    "sample-call": import("@/app/api/r/[slug]/parties/[id]/sample-call/route"),
   };
   const handlers: Record<string, Handler> = {};
   for (const [name, module] of Object.entries(modules)) {
