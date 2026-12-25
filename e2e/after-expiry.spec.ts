@@ -121,6 +121,7 @@ test("the demo, 25 hours later: host stand, one-tap line, owner page", async ({ 
   expect(page.url()).not.toBe(yesterday);
 
   await host.goto(`${BASE}/insights/demo`);
+  await host.getByRole("button", { name: "Switch PIN" }).click(); // a host PIN can't open the owner page
   await enterPin(host, DEMO_PINS.owner);
   await expect(host.getByText("$2,240").first()).toBeVisible({ timeout: 10_000 });
   expect([...seen, ...seenByHost]).toEqual([]);
@@ -156,9 +157,11 @@ test("a normal restaurant, 31 days later: tables come free, a new guest is calle
   await staff.goto(`${BASE}/r/${slug}/status/${party.id}`);
   await expect(staff.getByText(/table is ready/i).first()).toBeVisible({ timeout: 10_000 });
 
-  // A real restaurant never had a sample week: its owner page just has no parties yet.
+  // A real restaurant never had a sample week: its owner page counts only the newcomer.
   await page.goto(`${BASE}/insights/${slug}`);
+  await page.getByRole("button", { name: "Switch PIN" }).click(); // a host PIN can't open the owner page
   await enterPin(page, pins.owner);
-  await expect(page.getByText(/no parties yet|no seated parties yet/i).first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText("Not enough data yet")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(/^1 party in the last 7 days so far/)).toBeVisible();
   expect(seen).toEqual([]);
 });
