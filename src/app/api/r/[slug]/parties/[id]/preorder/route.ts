@@ -1,5 +1,6 @@
-import { json, jsonError, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
+import { json, jsonError, limitGuest, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
 import { describePreorder, validatePreorder } from "@/lib/preorder";
+import { readBody } from "@/lib/read-body";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { setPreorder } from "@/lib/store";
 
@@ -8,12 +9,14 @@ import { setPreorder } from "@/lib/store";
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]/preorder">) {
   return safely(async () => {
     const { slug, id } = await ctx.params;
+    const slowDown = limitGuest(request, slug, id);
+    if (slowDown) return slowDown;
     const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
 
     let body: { items?: unknown };
     try {
-      body = await request.json();
+      body = await readBody(request);
     } catch {
       return jsonError("Please send your order as a list of items.", 400);
     }

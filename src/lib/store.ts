@@ -31,6 +31,19 @@ const partyKey = (id: string) => `${NS}:party:${id}`;
 const queueKey = (slug: string) => `${NS}:queue:${slug}`;
 const tablesKey = (slug: string) => `${NS}:tables:${slug}`;
 
+// ---- How long guests are kept ----
+// A guest's record (name, party size, times, order) deletes itself this many days after they joined.
+// Insights looks back 7 days. The demo's PINs are public, so anyone can read its line: one day there.
+// /privacy tells guests these numbers.
+export const KEEP_PARTY_DAYS = 30;
+export const KEEP_DEMO_PARTY_DAYS = 1;
+const DAY_MS = 24 * 60 * 60_000;
+const KEEP_MS = KEEP_PARTY_DAYS * DAY_MS;
+
+const deleteAtMs = (party: Party) =>
+  Date.parse(party.joinedAt) + (party.restaurantSlug === DEMO_SLUG ? KEEP_DEMO_PARTY_DAYS : KEEP_PARTY_DAYS) * DAY_MS;
+const secondsToKeep = (party: Party) => Math.max(1, Math.ceil((deleteAtMs(party) - Date.now()) / 1000));
+
 type Backend = {
   getParty(id: string): Promise<Party | null>;
   saveParty(party: Party): Promise<void>;
@@ -62,6 +75,8 @@ type Backend = {
   // Plain JSON value that expires by itself.
   setJson(key: string, value: unknown, ttlSeconds: number): Promise<void>;
   deleteKeys(keys: string[]): Promise<void>;
+  // Gives guests saved before records had an end date one as well, `graceMs` from now at the earliest.
+  giveOldPartiesAnEnd(graceMs: number): Promise<void>;
 };
 
 // Runs atomically inside Redis. Parties are stored as JSON.stringify(party), and reading
@@ -90,9 +105,10 @@ function redisBackend(redis: Redis): Backend {
   return {
     getParty: (id) => redis.get<Party>(partyKey(id)),
     saveParty: async (party) => {
-      await redis.set(partyKey(party.id), party);
+      await redis.set(partyKey(party.id), party, { ex: secondsToKeep(party) });
     },
-    insertParty: async (party) => (await redis.set(partyKey(party.id), party, { nx: true })) !== null,
+    insertParty: async (party) =>
+      (await redis.set(partyKey(party.id), party, { nx: true, ex: secondsToKeep(party) })) !== null,
     replaceParty: async (prev, next) => {
       const replaced = await redis.eval<string[], number>(
         REPLACE_IF_UNCHANGED,
@@ -102,7 +118,13 @@ function redisBackend(redis: Redis): Backend {
       return replaced === 1;
     },
     addToQueue: async (slug, id, joinedAtMs) => {
-      await redis.zadd(queueKey(slug), { score: joinedAtMs, member: id });
+      // Ids of guests whose records are gone by now leave the list with every new join.
+      await redis
+        .pipeline()
+        .zadd(queueKey(slug), { score: joinedAtMs, member: id })
+        .zremrangebyscore(queueKey(slug), 0, Date.now() - KEEP_MS)
+        .expire(queueKey(slug), KEEP_MS / 1000)
+        .exec();
     },
     queueIds: (slug, sinceMs) =>
       sinceMs === undefined
@@ -145,6 +167,23 @@ function redisBackend(redis: Redis): Backend {
     deleteKeys: async (keys) => {
       if (keys.length > 0) await redis.del(...keys);
     },
+    giveOldPartiesAnEnd: async (graceMs) => {
+      const earliest = Date.now() + graceMs;
+      let cursor = "0";
+      do {
+        const [next, keys] = await redis.scan(cursor, { match: partyKey("*"), count: 200 });
+        cursor = String(next);
+        if (keys.length === 0) continue;
+        const parties = await redis.mget<(Party | null)[]>(...keys);
+        const batch = redis.pipeline();
+        keys.forEach((key, i) => {
+          const end = parties[i] ? deleteAtMs(parties[i]) : NaN;
+          // NX: a record that already has an end keeps it.
+          batch.expireat(key, Math.ceil(Math.max(earliest, end || 0) / 1000), "NX");
+        });
+        await batch.exec();
+      } while (cursor !== "0");
+    },
   };
 }
 
@@ -170,32 +209,37 @@ function memoryBackend(): Backend {
     const counter = data.counters.get(key);
     return counter && counter.expiresAt > Date.now() ? counter : null;
   };
+  const liveParty = (id: string) => {
+    const party = data.parties.get(id);
+    if (party && deleteAtMs(party) <= Date.now()) data.parties.delete(id);
+    return data.parties.get(id) ?? null;
+  };
 
   return {
-    getParty: async (id) => data.parties.get(id) ?? null,
+    getParty: async (id) => liveParty(id),
     saveParty: async (party) => {
       data.parties.set(party.id, party);
     },
     insertParty: async (party) => {
-      if (data.parties.has(party.id)) return false;
+      if (liveParty(party.id)) return false;
       data.parties.set(party.id, party);
       return true;
     },
     replaceParty: async (prev, next) => {
-      const current = data.parties.get(next.id);
+      const current = liveParty(next.id);
       if (!current || JSON.stringify(current) !== JSON.stringify(prev)) return false;
       data.parties.set(next.id, next);
       return true;
     },
     // Parties join in time order, so appending keeps the list sorted.
     addToQueue: async (slug, id) => {
-      const queue = data.queues.get(slug) ?? [];
+      const queue = (data.queues.get(slug) ?? []).filter(liveParty);
       if (!queue.includes(id)) data.queues.set(slug, [...queue, id]);
     },
     queueIds: async (slug, sinceMs) =>
-      (data.queues.get(slug) ?? []).filter((id) => sinceMs === undefined || Date.parse(data.parties.get(id)?.joinedAt ?? "") >= sinceMs),
+      (data.queues.get(slug) ?? []).filter((id) => sinceMs === undefined || Date.parse(liveParty(id)?.joinedAt ?? "") >= sinceMs),
     lastQueueIds: async (slug, count) => (data.queues.get(slug) ?? []).slice(-count),
-    getParties: async (ids) => ids.map((id) => data.parties.get(id) ?? null),
+    getParties: async (ids) => ids.map(liveParty),
     deleteParties: async (slug, ids) => {
       const removing = new Set(ids);
       data.queues.set(slug, (data.queues.get(slug) ?? []).filter((id) => !removing.has(id)));
@@ -235,8 +279,13 @@ function memoryBackend(): Backend {
       data.json.set(key, JSON.stringify(value));
     },
     deleteKeys: async (keys) => {
-      keys.forEach((key) => data.json.delete(key));
+      for (const key of keys) {
+        data.json.delete(key);
+        data.counters.delete(key);
+      }
     },
+    // Every read above already checks the date.
+    giveOldPartiesAnEnd: async () => {},
   };
 }
 
@@ -265,8 +314,9 @@ const ID_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 
 const idFrom = (bytes: Uint8Array) => Array.from(bytes, (b) => ID_ALPHABET[b % ID_ALPHABET.length]).join("");
 
+// The id in a guest's status link is all it takes to open that page, so it has to be impossible to guess.
 function newId(): string {
-  return idFrom(crypto.getRandomValues(new Uint8Array(8)));
+  return idFrom(crypto.getRandomValues(new Uint8Array(16)));
 }
 
 // The id for a new party. A phone sends the same random `tryId` when it asks again after a lost
@@ -428,6 +478,24 @@ export async function resetRestaurant(slug: string, keepSinceMs = Infinity): Pro
   return ids.length;
 }
 
+// Guests saved before records had an end date (Dec 2026) get one too: 30 days after they joined, but never
+// sooner than a week from the first run. Runs once per namespace; if it is cut off, the next server
+// instance starts over, which changes nothing for records already done.
+export const OLD_PARTY_GRACE_DAYS = 7;
+let oldPartiesDone: Promise<void> | null = null;
+export function endOldParties(): Promise<void> {
+  oldPartiesDone ??= (async () => {
+    const doneKey = storeKey("old-parties-done");
+    if (await getBackend().getJson(doneKey)) return;
+    await getBackend().giveOldPartiesAnEnd(OLD_PARTY_GRACE_DAYS * DAY_MS);
+    await getBackend().replaceJson(doneKey, null, { at: new Date().toISOString() });
+  })().catch((error) => {
+    oldPartiesDone = null;
+    console.error("[LineLess] Couldn't give older guest records an end date:", withoutCommand(error));
+  });
+  return oldPartiesDone;
+}
+
 // Deletes exactly these parties (the demo's finished made-up guests).
 export const deleteParties = (slug: string, ids: string[]) => getBackend().deleteParties(slug, ids);
 
@@ -522,7 +590,7 @@ export type PushTarget = {
 };
 
 // Longer than any wait, so an address nobody cleaned up still goes away by itself.
-const PUSH_TARGET_TTL_SECONDS = 12 * 60 * 60;
+export const PUSH_TARGET_TTL_SECONDS = 12 * 60 * 60;
 const pushKey = (partyId: string) => storeKey("push", partyId);
 
 // Only for a party that is still waiting. It is checked again AFTER saving, so an address can't be
@@ -587,6 +655,7 @@ export const replaceJson = (key: string, prev: unknown, next: unknown) => getBac
 export const increment = (key: string, ttlSeconds: number) => getBackend().increment(key, ttlSeconds);
 export const readCount = (key: string) => getBackend().count(key);
 export const decrement = (key: string) => getBackend().decrement(key);
+export const clearCount = (key: string) => getBackend().deleteKeys([key]);
 
 // ---- Tables ----
 

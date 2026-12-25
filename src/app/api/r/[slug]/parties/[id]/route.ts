@@ -1,4 +1,4 @@
-import { json, jsonError, PARTY_NOT_FOUND, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { json, jsonError, limitGuest, PARTY_NOT_FOUND, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { foodEtaMinutes } from "@/lib/food";
 import { startPositionOf } from "@/lib/line";
 import { describePreorder } from "@/lib/preorder";
@@ -10,9 +10,11 @@ import { biggestTable, lineWithEstimates } from "@/lib/wait";
 // Guest status page polls this: the party, its place in line, where it started
 // (for the progress bar), its current wait estimate, its pre-order with prices, the table
 // it was called to (if any) and its food timing. `biggestTable` is set only when no table seats the party.
-export async function GET(_request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]">) {
+export async function GET(request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]">) {
   return safely(async () => {
     const { slug, id } = await ctx.params;
+    const slowDown = limitGuest(request, slug);
+    if (slowDown) return slowDown;
     const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
 

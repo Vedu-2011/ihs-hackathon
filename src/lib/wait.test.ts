@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Party } from "./party";
 import type { TableDef } from "./restaurants";
+import { IN_LINE_MAX_MS, KEEP_PARTY_DAYS } from "./store";
 import { demoTableStates, freeTableStates, type TableStates } from "./tables";
 import { lineWithEstimates, quoteFor, waitInfo } from "./wait";
 
@@ -47,6 +48,52 @@ describe("a free table", () => {
   it("is not promised when the host seats people without the map", () => {
     const seated = party("a", { status: "seated", seatedAt: minutesAgo(2) });
     expect(waitInfo([seated], room, free, NOW).spots.some((s) => s.open)).toBe(false);
+  });
+});
+
+// Guests' records are deleted 30 days after they joined, so "nobody was ever seated" and "nobody was seated
+// lately" look the same. Only a table that changed lately shows the host uses the map.
+describe("nobody seated on record", () => {
+  const DAY = 24 * 60;
+  const room = tables(2, 4);
+  const floor = (minutesOld: number) => freeTableStates(room, NOW - minutesOld * 60_000);
+  const promised = (states: TableStates, parties: Party[] = []) => quoteFor(waitInfo(parties, room, states, NOW), 2)!.tableFree === true;
+
+  it("a new restaurant's free tables are still promised", () => {
+    expect(promised(floor(0))).toBe(true);
+    expect(promised(floor(7 * DAY))).toBe(true);
+  });
+
+  it("an old restaurant whose tables never changed gets a normal wait, on the join page and in line", () => {
+    const old = floor(31 * DAY);
+    expect(promised(old)).toBe(false);
+    expect(quoteFor(waitInfo([], room, old, NOW), 2)!.low).toBeGreaterThan(1);
+    expect(lineWithEstimates([party("a")], room, old, NOW)[0].estimate!.tableFree).toBeUndefined();
+  });
+
+  it("one table that changed lately is enough, whatever happened to it", () => {
+    const old = floor(90 * DAY);
+    expect(promised({ ...old, T2: { ...old.T2, since: minutesAgo(20 * DAY) } })).toBe(true);
+    expect(promised({ ...old, T2: { ...old.T2, status: "cleaning", since: minutesAgo(20 * DAY) } })).toBe(true);
+  });
+
+  it("tables stop counting before the record of a guest who was in line when they changed is deleted", () => {
+    // The last guest joins, a table is cleaned while they wait (12 hours at most), and they sit at the bar.
+    const keep = KEEP_PARTY_DAYS * DAY;
+    expect(promised(floor(keep))).toBe(false);
+    expect(promised(floor(keep - IN_LINE_MAX_MS / 60_000))).toBe(false);
+  });
+
+  it("no table is promised when the saved floor is empty or its dates can't be read", () => {
+    expect(promised({})).toBe(false);
+    expect(promised({ T1: { ...floor(0).T1, since: "" }, T2: { ...floor(0).T2, since: "soon" } })).toBe(false);
+  });
+
+  it("an old restaurant's free tables are promised again once a party is seated at one", () => {
+    const states = { ...floor(31 * DAY), T1: { ...floor(0).T1, status: "occupied" as const, partyId: "s", since: minutesAgo(3) } };
+    const seated = party("s", { status: "seated", tableId: "T1", seatedAt: minutesAgo(3) });
+    expect(promised(states, [seated])).toBe(true); // T2
+    expect(promised(states, [{ ...seated, tableId: null }])).toBe(false);
   });
 });
 

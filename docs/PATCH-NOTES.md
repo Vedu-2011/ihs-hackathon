@@ -14,7 +14,7 @@ in between.
 | "Table ready" | A chime, only while the page is open | Built, but switched off on the live site: an alert that arrives with the page closed (tested on a Mac, not on a phone yet) |
 | Trying it out | Type a name first | One tap to join, one more to be called |
 | Staff PINs | One set, for the demo | Three per restaurant, stored scrambled, with a limit on wrong tries |
-| Automated tests | 200 | 571 (431 when the video was made), plus browser tests at phone and laptop size |
+| Automated tests | 200 | 589 (431 when the video was made), plus browser tests at phone and laptop size |
 
 The old demo still works, with the same PINs. Six pictures of old beside new are on the site at [/then-and-now](https://getlineless.vercel.app/then-and-now).
 
@@ -239,11 +239,21 @@ Dec 24. Three AI readers who had never seen the app went through it. These are t
 - **The demo owner's 91%.** Before: "Estimate accuracy 91%" had no note. After: "Made-up sample data" is right under it.
 - **Words about alerts.** The home page, the sign and the link picture no longer say a guest can walk away and be called back, because alerts are switched off on the live site. [`b37da87`](https://github.com/Vedu-2011/ihs-hackathon/commit/b37da87) [`1692b9c`](https://github.com/Vedu-2011/ihs-hackathon/commit/1692b9c) [`3ac7ea2`](https://github.com/Vedu-2011/ihs-hackathon/commit/3ac7ea2)
 
+## 17. Names that delete themselves, PINs you can change
+
+Dec 24. What was checked and how: [SECURITY-CHECK.md](SECURITY-CHECK.md). [`732ddee`](https://github.com/Vedu-2011/ihs-hackathon/commit/732ddee)
+
+- **Guests' names.** Before: kept for good. After: a party's record deletes itself 30 days after joining, on the demo after one day.
+- **Made-up parties.** Before: the host removed them one by one. After: "Remove several" lists the newest first and takes them out in one go.
+- **A PIN that got out.** Before: it couldn't be changed. After: the owner makes a new one in the settings, and the old one stops at once.
+- **Privacy page.** Before: none. After: `/privacy` says what is kept, where and for how long, in English and Spanish. Every page links to it.
+- **A quiet month.** Before: a restaurant that never uses the table map looked brand new after 30 days without guests, so the next one was told a table is free. After: that guest gets a normal wait. Not fixed: a place that uses the map for only some parties can still say a table is free after a quiet month. [`8fc341d`](https://github.com/Vedu-2011/ihs-hackathon/commit/8fc341d)
+
 ## Still missing
 
-- A stranger with the join link can still add fake parties, and the host removes them one by one.
 - No real restaurant has used it.
 - Longer waits are often wrong. On ten pretend nights, only 9% of guests told a range were called inside it, and most were called sooner. The page now says so when a guest is late, but the ranges are as narrow as before.
 - It doesn't send text messages, because they cost money for every guest.
 - The closed-page alert is switched off on the live site, so a guest has to keep the page open.
 - Alerts on real phones, and heavy traffic on the live site, are untested.
+- If the database fails halfway through seating a party, and again while undoing it, that table can show as taken after the guest's record is gone. Staff free it on the table screen: "Guests left?", "Yes, guests left", then "Mark clean".

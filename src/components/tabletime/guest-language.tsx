@@ -1,10 +1,11 @@
 "use client";
 
-import { createContext, useContext, useLayoutEffect, useSyncExternalStore } from "react";
+import { useContext, useLayoutEffect, useSyncExternalStore } from "react";
 import { APP_NAME } from "@/lib/brand";
 import { GUEST_TEXT, type GuestText } from "@/lib/i18n/guest-text";
 import { isLanguage, LANGUAGE_COOKIE, type Language } from "@/lib/i18n/language";
 import { cn } from "@/lib/utils";
+import { GuestLanguageContext } from "./guest-language-context";
 import { FriendlyMessage } from "./guest-screen";
 
 // The guest's own choice lives in a cookie, so the server renders the next page in it too.
@@ -33,10 +34,8 @@ function chooseLanguage(language: Language) {
   listeners.forEach((listener) => listener());
 }
 
-const GuestLanguageContext = createContext<Language>("en");
-
 export function useGuestLanguage(): { language: Language; t: GuestText } {
-  const language = useContext(GuestLanguageContext);
+  const language = useContext(GuestLanguageContext) ?? "en";
   return { language, t: GUEST_TEXT[language] };
 }
 
@@ -60,7 +59,7 @@ export function GuestLanguageProvider({
     };
   }, [language]);
 
-  // The server sets the first title; this keeps up when the guest switches.
+  // The server sets the first title (always the English one on /privacy); this sets the right one, also when the guest switches.
   useLayoutEffect(() => {
     document.title = `${GUEST_TEXT[language].pageTitle[page]} · ${APP_NAME}`;
   }, [language, page]);

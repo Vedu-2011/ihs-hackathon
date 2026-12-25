@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { GuestFooter } from "./guest-footer";
 
 // Phone-first wrapper for the guest pages (join + status): a navy band with the
 // restaurant's name, then the page on sand.
@@ -36,6 +37,10 @@ export function GuestScreen({
         </div>
       )}
       <div id="content" tabIndex={-1} className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-8 pb-10 outline-none">{children}</div>
+      {/* The "table ready" screen covers this too. */}
+      <div className="group-has-data-table-ready/screen:invisible">
+        <GuestFooter />
+      </div>
     </main>
   );
 }

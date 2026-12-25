@@ -15,17 +15,26 @@ export type StandIn = {
   stats: { requests: number; commands: number; bytesOut: number };
   // Looked at for every request, before anything is done.
   onRequest: (commands: Command[]) => Fault;
-  raw: { values: Map<string, Entry>; sets: Map<string, Map<string, number>> };
+  raw: { values: Map<string, Entry>; sets: Map<string, Map<string, number>>; setEnds: Map<string, number> };
   close: () => Promise<void>;
 };
 
 export async function startStandIn(now: () => number = Date.now, port = 0): Promise<StandIn> {
   const values = new Map<string, Entry>();
   const sets = new Map<string, Map<string, number>>();
+  const setEnds = new Map<string, number>();
   const live = (key: string) => {
     const entry = values.get(key);
     if (entry?.expiresAt && entry.expiresAt <= now()) values.delete(key);
     return values.get(key);
+  };
+  // A list whose time is up is gone, like any other key.
+  const liveSet = (key: string) => {
+    if ((setEnds.get(key) ?? Infinity) <= now()) {
+      sets.delete(key);
+      setEnds.delete(key);
+    }
+    return sets.get(key);
   };
   const put = (key: string, value: string, seconds?: number) => {
     values.set(key, { value, expiresAt: seconds ? now() + seconds * 1000 : null });
@@ -71,14 +80,39 @@ export async function startStandIn(now: () => number = Date.now, port = 0): Prom
       case "DEL":
         return args.filter((key) => values.delete(key)).length;
       case "ZADD": {
-        const set = sets.get(args[0]) ?? new Map<string, number>();
+        const set = liveSet(args[0]) ?? new Map<string, number>();
         sets.set(args[0], set.set(args[2], Number(args[1])));
         return 1;
       }
       case "ZRANGE":
-        return [...(sets.get(args[0]) ?? [])].filter(([, score]) => args[3]?.toUpperCase() !== "BYSCORE" || score >= Number(args[1])).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([member]) => member).slice(args[3] === undefined && Number(args[1]) < 0 ? Number(args[1]) : 0);
+        return [...(liveSet(args[0]) ?? [])].filter(([, score]) => args[3]?.toUpperCase() !== "BYSCORE" || score >= Number(args[1])).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([member]) => member).slice(args[3] === undefined && Number(args[1]) < 0 ? Number(args[1]) : 0);
+      case "ZREMRANGEBYSCORE": {
+        const set = liveSet(args[0]);
+        const old = [...(set ?? [])].filter(([, score]) => score >= Number(args[1]) && score <= Number(args[2]));
+        old.forEach(([member]) => set!.delete(member));
+        return old.length;
+      }
+      // Only for the lists (sorted sets): the time is kept in setEnds.
+      case "EXPIRE":
+        if (!liveSet(args[0])) return 0;
+        setEnds.set(args[0], now() + Number(args[1]) * 1000);
+        return 1;
+      case "EXPIREAT": {
+        const entry = live(args[0]);
+        if (!entry || (args[2]?.toUpperCase() === "NX" && entry.expiresAt)) return 0;
+        entry.expiresAt = Number(args[1]) * 1000;
+        return 1;
+      }
+      // Hands out a few keys at a time, like the real one.
+      case "SCAN": {
+        const wanted = args[args.findIndex((a) => a.toUpperCase() === "MATCH") + 1].replace(/\*$/, "");
+        const keys = [...values.keys()].filter((key) => live(key));
+        const from = Number(args[0]);
+        const to = from + 7;
+        return [to >= keys.length ? "0" : String(to), keys.slice(from, to).filter((key) => key.startsWith(wanted))];
+      }
       case "ZREM":
-        return args.slice(1).filter((member) => sets.get(args[0])?.delete(member)).length;
+        return args.slice(1).filter((member) => liveSet(args[0])?.delete(member)).length;
       case "EVAL":
         return script(args[0], args[2], args.slice(2 + Number(args[1])));
       default:
@@ -89,7 +123,7 @@ export async function startStandIn(now: () => number = Date.now, port = 0): Prom
   const encode = (value: unknown): unknown =>
     Array.isArray(value) ? value.map(encode) : typeof value === "string" && value !== "OK" ? Buffer.from(value).toString("base64") : value;
 
-  const standIn = { stats: { requests: 0, commands: 0, bytesOut: 0 }, onRequest: () => "ok", raw: { values, sets } } as unknown as StandIn;
+  const standIn = { stats: { requests: 0, commands: 0, bytesOut: 0 }, onRequest: () => "ok", raw: { values, sets, setEnds } } as unknown as StandIn;
 
   const server: Server = createServer((request, response) => {
     const chunks: Buffer[] = [];

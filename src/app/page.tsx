@@ -1,3 +1,4 @@
+import type { ResolvingMetadata } from "next";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -9,9 +10,10 @@ import { SampleLineButton } from "@/components/tabletime/sample-line-button";
 import { PhonePicture, SignPicture, TablePicture } from "@/components/tabletime/step-pictures";
 import { TapDemo } from "@/components/tabletime/tap-demo";
 import { buttonVariants } from "@/components/ui/button";
-import { APP_NAME } from "@/lib/brand";
+import { APP_NAME, APP_PITCH } from "@/lib/brand";
 import { requestOrigin } from "@/lib/request-origin";
 import { DEMO_SLUG } from "@/lib/restaurants";
+import { publicPage } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import spanishNovember from "./then-and-now/pictures/spanish-november.webp";
 import spanishNow from "./then-and-now/pictures/spanish-now.webp";
@@ -30,6 +32,8 @@ const STEPS = [
   { Picture: PhonePicture, text: "The phone shows the wait, and Alex keeps the page open." },
   { Picture: TablePicture, text: "A table is clean. LineLess tells the host who fits it." },
 ];
+
+export const generateMetadata = (_: unknown, parent: ResolvingMetadata) => publicPage({ path: "/", description: APP_PITCH }, parent);
 
 export default function Home() {
   return (
@@ -238,6 +242,9 @@ export default function Home() {
           <div className="flex flex-wrap gap-x-8">
             <Link href={`/host/${DEMO_SLUG}`} className="py-2 font-semibold text-surface underline-offset-4 hover:underline focus-visible:outline-surface">
               Demo host stand
+            </Link>
+            <Link href="/privacy" className="py-2 font-semibold text-surface underline-offset-4 hover:underline focus-visible:outline-surface">
+              Privacy
             </Link>
             <a
               href="https://github.com/Vedu-2011/ihs-hackathon/blob/main/docs/PATCH-NOTES.md"

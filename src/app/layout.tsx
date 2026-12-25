@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
-import { APP_NAME, APP_PITCH } from "@/lib/brand";
+import { APP_NAME, APP_PITCH, SITE_TITLE } from "@/lib/brand";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const hanken = Hanken_Grotesk({
@@ -15,10 +16,9 @@ const bricolage = Bricolage_Grotesque({
   axes: ["opsz"],
 });
 
-const SITE_TITLE = `${APP_NAME} · live restaurant waitlist`;
-
 // Pages set a short `title` ("Host stand"); the template adds the product name.
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: SITE_TITLE, template: `%s · ${APP_NAME}` },
   description: APP_PITCH,
   applicationName: APP_NAME,

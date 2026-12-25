@@ -11,13 +11,15 @@ import type { Role } from "./roles";
 import { increment, decrement, storeKey } from "./store";
 
 export const MAX_NEW_PER_IP = 10;
-const NEW_WINDOW_SECONDS = 24 * 60 * 60;
+// From everyone together, so many addresses can't fill the database.
+export const MAX_NEW_A_DAY = 1000;
+export const NEW_WINDOW_SECONDS = 24 * 60 * 60;
 const SLUG_TRIES = 6;
 const RESERVED = new Set([DEMO_SLUG, "start"]);
 
 export type CreateResult =
   | { ok: true; slug: string; name: string; pins: Record<Role, string> }
-  | { ok: false; reason: "too_many" | "no_slug" };
+  | { ok: false; reason: "too_many" | "too_many_today" | "no_slug" };
 
 const suffix = () => randomBytes(3).toString("hex").slice(0, 4);
 
@@ -31,6 +33,8 @@ export async function openRestaurant(request: Request, input: RestaurantInput): 
   const limitKey = storeKey("created", clientIp(request));
   // Counted first so many requests sent at once can't all pass; given back if nothing was saved.
   if ((await increment(limitKey, NEW_WINDOW_SECONDS)) > MAX_NEW_PER_IP) return { ok: false, reason: "too_many" };
+  const totalKey = storeKey("created-all");
+  if ((await increment(totalKey, NEW_WINDOW_SECONDS)) > MAX_NEW_A_DAY) return { ok: false, reason: "too_many_today" };
 
   try {
     const pins = makePins();
@@ -52,9 +56,9 @@ export async function openRestaurant(request: Request, input: RestaurantInput): 
       }
     }
   } catch (error) {
-    await decrement(limitKey); // nothing was opened: give the count back
+    await Promise.all([limitKey, totalKey].map(decrement)); // nothing was opened: give the counts back
     throw error;
   }
-  await decrement(limitKey);
+  await Promise.all([limitKey, totalKey].map(decrement));
   return { ok: false, reason: "no_slug" };
 }

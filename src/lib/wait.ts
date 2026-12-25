@@ -24,9 +24,14 @@ const TABLE_FREE: WaitRange = { low: 1, high: 1, mid: 1, tableFree: true };
 // The map can only be trusted if the host uses it. When one of the last few parties was seated
 // without a table, "free" on the map may not be free in the room, so no table is promised.
 const MAP_SAMPLE = 5;
-function mapIsUsed(parties: Party[]): boolean {
-  return parties
-    .filter((p) => p.seatedAt !== null)
+// With nobody seated on record, a restaurant is either new or its guests' records are gone (30 days after
+// they joined). Then the map counts only if a saved table changed, or was first saved, in this time.
+// A day less than 30, so a table that changed while the last guest waited can't outlast their record.
+const MAP_QUIET_MS = 29 * 24 * 60 * 60_000;
+function mapIsUsed(parties: Party[], states: TableStates, now: number): boolean {
+  const seated = parties.filter((p) => p.seatedAt !== null);
+  if (seated.length === 0) return Object.values(states).some((t) => now - new Date(t.since).getTime() < MAP_QUIET_MS);
+  return seated
     .sort((a, b) => b.seatedAt!.localeCompare(a.seatedAt!))
     .slice(0, MAP_SAMPLE)
     .every((p) => Boolean(p.tableId));
@@ -35,7 +40,7 @@ function mapIsUsed(parties: Party[]): boolean {
 // Every table with the soonest it could take someone. Guests just seated stay SHORTEST_MEAL_MINUTES at
 // least. Without a party on record (the demo's opening floor) nobody knows when they sat down.
 function spotsNow(parties: Party[], tables: TableDef[], states: TableStates, now: number): Spot[] {
-  const trusted = mapIsUsed(parties);
+  const trusted = mapIsUsed(parties, states, now);
   return tableViews(tables, states, parties, now).map((t) => {
     const sitting = t.status === "occupied" && t.partyId !== null;
     const eaten = sitting ? (now - new Date(t.since).getTime()) / 60_000 : SHORTEST_MEAL_MINUTES;

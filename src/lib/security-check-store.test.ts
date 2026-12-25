@@ -1,4 +1,4 @@
-// Second half of the Dec 23, 2026 security read (see security-check.test.ts): what happens when the database
+// Second half of the security checks (see security-check.test.ts): what happens when the database
 // is full of old parties, refuses a request, loses an answer, or the server dies between two saves.
 // The real Upstash client talks to test-support/redis-stand-in.ts, which is not a real Redis.
 
@@ -100,17 +100,91 @@ describe("old parties pile up", () => {
     expect(quote.tableFree).toBeFalsy();
   });
 
-  it("TODAY: party records and restaurants have no end date", async () => {
+  const DAY = 86_400_000;
+  const record = (id: string) => [...db.raw.values].find(([key]) => key.endsWith(`party:${id}`))?.[1];
+
+  it("a party's record deletes itself 30 days after joining, a demo guest's after one, and changes don't push that back", async () => {
     const spot = await r.open();
-    const guest = await r.join(spot.slug, "Kept Forever", 2);
-    await r.call("POST leave", spot.slug, { id: guest.id });
-    const saved = [...db.raw.values].find(([key]) => key.endsWith(`party:${guest.id}`))!;
-    expect(saved[1].value).toContain("Kept Forever");
-    expect(saved[1].expiresAt).toBeNull(); // FLIP
+    const places: [string, number][] = [[spot.slug, 30], ["demo", 1]];
+    for (const [slug, days] of places) {
+      const guest = await r.join(slug, "Kept A While", 2);
+      const due = Date.parse(guest.joinedAt) + days * DAY;
+      expect(Math.abs(record(guest.id)!.expiresAt! - due)).toBeLessThan(5000);
+      await r.call("POST leave", slug, { id: guest.id });
+      expect(record(guest.id)!.value).toContain('"left"');
+      expect(Math.abs(record(guest.id)!.expiresAt! - due)).toBeLessThan(5000);
+    }
+  });
+
+  it("records from before that rule get an end too: 30 days after joining, but never within a week", async () => {
+    const spot = await r.open();
+    vi.resetModules(); // a server that has just started
+    const { createParty, endOldParties } = await import("./store");
+    const [old, recent, current] = [await createParty(spot.slug, "Old", 2, 10, Date.now() - 90 * DAY), await createParty(spot.slug, "Recent", 2, 10, Date.now() - 2 * DAY), await r.join(spot.slug, "Current")];
+    for (const id of [old.id, recent.id]) record(id)!.expiresAt = null; // as they were saved before
+    const kept = record(current.id)!.expiresAt;
+    db.raw.values.delete([...db.raw.values.keys()].find((key) => key.endsWith("old-parties-done")) ?? "");
+    await endOldParties();
+    expect(Math.abs(record(old.id)!.expiresAt! - (Date.now() + 7 * DAY))).toBeLessThan(5000);
+    expect(Math.abs(record(recent.id)!.expiresAt! - (Date.now() + 28 * DAY))).toBeLessThan(5000);
+    expect(record(current.id)!.expiresAt).toBe(kept);
   });
 });
 
 describe("the database refuses a request", () => {
+  // The break-in of Dec 24, 2026: a sign-in at the very moment the owner changed a PIN.
+  it("a PIN changed while somebody signs in with it stays dead, also with the cookie they got", async () => {
+    const spot = await r.open();
+    const key = [...db.raw.values.keys()].find((k) => k.endsWith(`:restaurant:${spot.slug}`))!;
+    const before = db.raw.values.get(key)!;
+    const next = (await (await r.call("POST pins", spot.slug, { pin: spot.pins.owner, body: { role: "host" } })).json()).pin;
+    const after = db.raw.values.get(key)!;
+    db.raw.values.set(key, before);
+    // The PIN has been checked, and the owner's change is saved before the answer goes out.
+    let landed = false;
+    db.onRequest = (commands) => {
+      if (/DECR/i.test(text(commands)) && text(commands).includes("pinfail")) {
+        db.raw.values.set(key, after);
+        landed = true;
+      }
+      return "ok";
+    };
+    const signIn = await r.call("GET session", spot.slug, { pin: spot.pins.host });
+    expect(landed).toBe(true);
+    db.onRequest = () => "ok";
+    const cookie = signIn.headers.get("set-cookie")?.split(";")[0];
+    expect(cookie).toBeTruthy();
+    expect((await r.call("GET queue", spot.slug, { pin: spot.pins.host, cookie })).status).toBe(401);
+    expect((await r.call("GET queue", spot.slug, { pin: next })).status).toBe(200);
+  });
+
+  it("an owner PIN that is changed mid-request can't still hand out new PINs", async () => {
+    const spot = await r.open();
+    const key = [...db.raw.values.keys()].find((k) => k.endsWith(`:restaurant:${spot.slug}`))!;
+    const before = db.raw.values.get(key)!;
+    const next = (await (await r.call("POST pins", spot.slug, { pin: spot.pins.owner, body: { role: "owner" } })).json()).pin;
+    const after = db.raw.values.get(key)!;
+    db.raw.values.set(key, before);
+    db.onRequest = (commands) => {
+      if (text(commands).includes("newpins")) db.raw.values.set(key, after);
+      return "ok";
+    };
+    const late = await r.call("POST pins", spot.slug, { pin: spot.pins.owner, body: { role: "host" } });
+    db.onRequest = () => "ok";
+    expect(late.status).toBe(409);
+    expect(late.headers.get("set-cookie")).toBeNull();
+    expect((await r.call("GET settings", spot.slug, { pin: next })).status).toBe(200);
+    expect((await r.call("GET queue", spot.slug, { pin: spot.pins.host })).status).toBe(200);
+  });
+
+  it("two PIN changes at once: every PIN shown to an owner works", async () => {
+    const spot = await r.open();
+    const both = await Promise.all([1, 2].map(() => r.call("POST pins", spot.slug, { pin: spot.pins.owner, body: { role: "host" } })));
+    const shown = await Promise.all(both.filter((a) => a.status === 200).map(async (a) => (await a.json()).pin));
+    expect(shown.length).toBeGreaterThan(0);
+    for (const pin of shown) expect((await r.call("GET queue", spot.slug, { pin })).status).toBe(200);
+  });
+
   it("the server log never holds the guest's name, or a new restaurant's PIN hashes", async () => {
     const spot = await r.open();
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});

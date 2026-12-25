@@ -1,22 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { SiteFooter } from "@/components/site-footer";
 import { PrintButton } from "@/components/sign/print-button";
 import { JoinQrCode } from "@/components/tabletime/join-qr-code";
 import { LinkText } from "@/components/tabletime/link-text";
 import { requestOrigin } from "@/lib/request-origin";
 import { getRestaurant } from "@/lib/restaurant-store";
+import { NOINDEX } from "@/lib/site";
 
-export const metadata: Metadata = { title: "QR sign" };
+export const metadata: Metadata = { title: "QR sign", robots: NOINDEX };
 
 // A one-page sign for the front door: the restaurant's name and a big QR code to its line.
 export default function SignPage({ params }: PageProps<"/sign/[slug]">) {
   return (
-    <main id="content" tabIndex={-1} className="outline-none flex flex-1 flex-col items-center bg-sand px-4 py-6 print:bg-white print:p-0">
-      <Suspense fallback={<div className="h-[80vh] w-full max-w-[8.5in] rounded-2xl bg-foam" />}>
-        {params.then(({ slug }) => <SignContent slug={slug} />)}
-      </Suspense>
-    </main>
+    <>
+      <main id="content" tabIndex={-1} className="outline-none flex flex-1 flex-col items-center bg-sand px-4 py-6 print:bg-white print:p-0">
+        <Suspense fallback={<div className="h-[80vh] w-full max-w-[8.5in] rounded-2xl bg-foam" />}>
+          {params.then(({ slug }) => <SignContent slug={slug} />)}
+        </Suspense>
+      </main>
+      <SiteFooter />
+    </>
   );
 }
 

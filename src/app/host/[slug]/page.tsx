@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { SiteFooter } from "@/components/site-footer";
 import { FriendlyMessage, GuestScreen, LoadingBlocks } from "@/components/tabletime/guest-screen";
 import { HostDashboard } from "@/components/tabletime/host-dashboard";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { DEMO_SLUG } from "@/lib/restaurants";
+import { NOINDEX } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Host stand" };
+export const metadata: Metadata = { title: "Host stand", robots: NOINDEX };
 
 // params are only known at request time, so read them inside Suspense (Cache Components).
 export default function HostPage({ params }: PageProps<"/host/[slug]">) {
@@ -25,5 +27,10 @@ async function HostContent({ slug }: { slug: string }) {
       </GuestScreen>
     );
   }
-  return <HostDashboard slug={slug} restaurantName={restaurant.name} isDemo={slug === DEMO_SLUG} />;
+  return (
+    <>
+      <HostDashboard slug={slug} restaurantName={restaurant.name} isDemo={slug === DEMO_SLUG} />
+      <SiteFooter />
+    </>
+  );
 }

@@ -1,6 +1,7 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
 import { fireOrder } from "@/lib/food";
 import { afterResponse, sendTableReady } from "@/lib/push";
+import { readBody } from "@/lib/read-body";
 import { ACCESS } from "@/lib/roles";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { getParty, getTableStates, listParties, updatePartyStatus, updateTable } from "@/lib/store";
@@ -22,7 +23,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
     const denied = await requireRole(request, slug, ACCESS.host);
     if (denied) return denied;
 
-    const body: { tableId?: unknown } | null = await request.json().catch(() => null);
+    const body: { tableId?: unknown } | null = await readBody(request).catch(() => null);
     const tableId = typeof body?.tableId === "string" ? body.tableId : null;
     const now = Date.now();
     const parties = await listParties(slug);

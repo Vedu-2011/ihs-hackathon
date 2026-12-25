@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { SiteFooter } from "@/components/site-footer";
 import { FriendlyMessage, GuestScreen, LoadingBlocks } from "@/components/tabletime/guest-screen";
 import { InsightsView } from "@/components/tabletime/insights-dashboard";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { DEMO_SLUG } from "@/lib/restaurants";
+import { NOINDEX } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Owner insights" };
+export const metadata: Metadata = { title: "Owner insights", robots: NOINDEX };
 
 // params are only known at request time, so read them inside Suspense (Cache Components).
 export default function InsightsPage({ params }: PageProps<"/insights/[slug]">) {
@@ -25,5 +27,10 @@ async function InsightsContent({ slug }: { slug: string }) {
       </GuestScreen>
     );
   }
-  return <InsightsView slug={slug} restaurantName={restaurant.name} isDemo={slug === DEMO_SLUG} />;
+  return (
+    <>
+      <InsightsView slug={slug} restaurantName={restaurant.name} isDemo={slug === DEMO_SLUG} />
+      <SiteFooter />
+    </>
+  );
 }

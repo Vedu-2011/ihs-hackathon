@@ -1,4 +1,5 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { readBody } from "@/lib/read-body";
 import { ACCESS } from "@/lib/roles";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { updateTable } from "@/lib/store";
@@ -15,7 +16,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/ta
     const denied = await requireRole(request, slug, ACCESS.staff);
     if (denied) return denied;
 
-    const body: { action?: unknown } | null = await request.json().catch(() => null);
+    const body: { action?: unknown } | null = await readBody(request).catch(() => null);
     const action = body?.action;
     if (action !== "guests-left" && action !== "clean") {
       return jsonError("Choose “Guests left” or “Mark clean”.", 400);

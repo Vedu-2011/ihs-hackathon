@@ -1,6 +1,7 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { checkPlaces } from "@/lib/floor";
 import { saveLayout } from "@/lib/floor-store";
+import { readBody } from "@/lib/read-body";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { ACCESS } from "@/lib/roles";
 
@@ -15,7 +16,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/la
     const denied = await requireRole(request, slug, ACCESS.host);
     if (denied) return denied;
 
-    const body: { version?: unknown; places?: unknown } | null = await request.json().catch(() => null);
+    const body: { version?: unknown; places?: unknown } | null = await readBody(request).catch(() => null);
     const version = body?.version;
     if (typeof version !== "number" || !Number.isInteger(version) || version < 0) {
       return jsonError("Something's off with that room. Please try again.", 400);

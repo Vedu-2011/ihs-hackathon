@@ -36,6 +36,7 @@ purpose once: the test caught it.
 | Using an owner's sign-in left on a shared tablet to find the owner PIN | Closed too: after 10 wrong PINs that sign-in stops answering. A reviewer found this in my first fix |
 | 30 requests at once from a signed-in tablet with the right PIN | **Was wrongly locked out. Fixed** |
 | One phone joining in a loop | **Had no limit. Fixed**: 60 joins per restaurant and Wi-Fi in 15 minutes, then "ask the host to add you" (300 on the demo) |
+| Many addresses guessing PINs or joining together | Both also add up for the whole restaurant: `docs/SECURITY-CHECK.md` |
 | Script tags in restaurant, guest and menu names | Shown as text, never run |
 | Names made of invisible characters, or that flip the text around them | **Were accepted. Fixed**: refused, or cleaned |
 | Names in Spanish, Chinese, Hebrew, Hindi and Persian, and emoji | Kept as typed |
@@ -54,7 +55,7 @@ Without a PIN, the staff screens' data is only an error message. A new restauran
 ## A pretend Friday night
 
 Added Dec 23, evening. The built app ran on one Mac against a stand-in for the database, with made-up guests and a sped-up clock. Two nights, 421 parties, one server
-kill each: nobody lost, in line twice or called twice. Two rough nights with 16 kills each: 31 extra spots in line, and 0 when I ran them again after the fix on Dec 24. How it works, what was attacked and what is still open: `docs/SECURITY-CHECK.md`.
+kill each: nobody lost, in line twice or called twice. Two rough nights with 16 kills each: 31 extra spots in line, and 0 when I ran them again after the fix on Dec 24. How it works, what was attacked and what was fixed: `docs/SECURITY-CHECK.md`.
 
 ## Not tested
 
@@ -63,9 +64,6 @@ kill each: nobody lost, in line twice or called twice. Two rough nights with 16 
   On Dec 24 I ran the app and its scripts against a real Redis 8.4.10 on my own Mac, with made-up data (`docs/STRICT-REVIEW.md`). That is close, but it isn't Upstash.
 - **A real push since the Next.js update.** The two real ones (0.6 and 1.4 seconds) ran on 16.4.3. The browser tests use a stand-in.
 - **Real phones**, and alerts on real iPhones or Android phones.
-- **Attacks from many addresses at once.** Limits count per address, so a large network of machines gets more
-  tries. A blind guess is right about 1 time in 33 million at a new restaurant (three 8-digit PINs), and 1 in 333,000 at one opened before, with 6 digits. A tablet that is signed in can get
-  10 tries as itself and 10 more as a stranger every 15 minutes.
 - **Vercel's own handling of the visitor's address**, which the limits rely on.
 - **Known small gaps, not fixed:** hidden characters placed right after a black flag emoji are kept. If the owner
   removes a free table in the same instant a host seats someone there, the table can vanish from the map while the
@@ -73,6 +71,16 @@ kill each: nobody lost, in line twice or called twice. Two rough nights with 16 
 - A guest who switches language in the same instant the host calls them can miss the alert. Their open page still says the table is ready.
 
 ## Results of the last full run
+
+Dec 24, 2026, on the `secure` branch (commit `afa62b9`, Next.js 16.5.3), the security pass. Type check, lint and a build passed. Unit and route tests: 589 passed. A new `e2e/privacy.spec.ts` checks the privacy page in English and Spanish and the footer link that reaches it.
+Browser tests, both sizes in one run: 139 passed, none failed, 3 skipped (9.2 minutes).
+
+- **375 px:** 69 passed, 2 skipped.
+- **1440 px:** 70 passed, 1 skipped.
+
+Break-in tests: two testers who did not write the fixes tried 73 things on a local copy on Dec 24, 2026 and found no way in. An earlier round had found one way in, now fixed and covered by a test. What was tried and fixed is in [`SECURITY-CHECK.md`](SECURITY-CHECK.md).
+
+## Earlier full runs
 
 Dec 24, 2026, on commit `3ac7ea2` (Next.js 16.5.3), the fixes from the cold readers. A build passed on this commit. Type check, lint and the unit and route tests (571 passed) ran on `c995820`, just before one sentence on the home page and the link picture changed.
 Browser tests: 134 passed, 1 failed, 3 skipped. The late guest test at 375 px saw a different wait than it expected while both sizes were running at the same time. I ran that file again by itself, three times, and all 6 tests passed. I think the two runs got in each other's way, but I didn't prove that. The 50-restaurant test had 0 mix-ups. After that commit only documents changed.

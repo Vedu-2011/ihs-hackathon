@@ -1,5 +1,6 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
 import { validateJoin } from "@/lib/party";
+import { readBody } from "@/lib/read-body";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { ACCESS } from "@/lib/roles";
 import { getTableStates, joinLine, listParties, partyIdFor } from "@/lib/store";
@@ -17,7 +18,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/wa
 
     let body: { name?: unknown; size?: unknown; tryId?: unknown };
     try {
-      body = await request.json();
+      body = await readBody(request);
     } catch {
       return jsonError("Please enter a name and party size.", 400);
     }

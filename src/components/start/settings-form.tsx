@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/button";
 import { LoadingBlocks } from "@/components/tabletime/guest-screen";
 import { pinHeaders } from "@/components/tabletime/host-gate";
 import { apiRequest, type ApiResult } from "@/lib/client-api";
+import { saveHostPin } from "@/lib/host-session";
 import { checkMenu, checkTables, typedSpend, type MenuDraft, type TableCount } from "@/lib/restaurant-input";
 import { formError, ownerLanguage, type FormError } from "@/lib/i18n/start-text";
 import { cn } from "@/lib/utils";
 import { FieldError, fieldProblem, type Field } from "./field-error";
+import { NewPins } from "./new-pins";
 import { MenuEditor, inputClass, newMenuRow, rowsToMenu, type MenuRow } from "./menu-editor";
 import { TableCountEditor, countsToRecord, recordToCounts } from "./table-count-editor";
 import { zoneOptions } from "./time-zones";
@@ -83,9 +85,14 @@ export function SettingsForm({
     }
   }, [slug, pin, handleFailure]);
 
+  // A new owner PIN is not a reason to load again: that would undo what is typed but not saved yet.
+  const ownPinChanged = useRef(false);
   useEffect(() => {
+    if (ownPinChanged.current) {
+      ownPinChanged.current = false;
+      return;
+    }
     // Fetching on mount; state is set once the request answers.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
 
@@ -215,11 +222,22 @@ export function SettingsForm({
         <p role="status" className="rounded-lg bg-sea-tint px-4 py-3 text-sm font-medium text-navy">Saved.</p>
       )}
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-12">
         {!readOnly && (
           <Button type="submit" disabled={saving} className="h-13 text-lg">
             {saving ? "Saving…" : "Save changes"}
           </Button>
+        )}
+        {!readOnly && (
+          <NewPins
+            slug={slug}
+            pin={pin}
+            onOwnerPin={(next) => {
+              ownPinChanged.current = true;
+              saveHostPin(slug, next, "owner");
+            }}
+            onFailure={handleFailure}
+          />
         )}
         <Link href={`/host/${slug}`} className="self-start font-semibold text-coral-deep underline-offset-4 hover:underline">
           Back to the host stand

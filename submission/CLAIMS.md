@@ -23,7 +23,7 @@ For the two write-ups ([DEVPOST.md](DEVPOST.md) says which one to paste), the ga
 | The new number held for 12% of late guests | Same command with seeds 6 to 10 only: 15 of 129, with a minute of slack |
 | What a late guest and the host see | `src/components/tabletime/status-view.tsx`, `host-dashboard.tsx`, `src/lib/wrong-wait.test.ts`, `e2e/wrong-wait.spec.ts` |
 | What Dick Larson of MIT wrote, and that I may quote him | His emails to me, Dec 24, 2026, not in this repo. He wrote about the idea and has not tested the app |
-| A stranger can add 60 fake parties in 15 minutes | `MAX_JOINS` in `src/lib/access.ts`; `src/lib/security-check.test.ts`, "made-up parties". On the public demo the limit is 300 |
+| One connection can add 60 made-up parties in 15 minutes, and the host takes them out in one go | `MAX_JOINS` in `src/lib/access.ts`; `src/lib/security-check.test.ts`, "made-up parties". On the public demo the limit is 300 |
 | A second tap calls you to a table | `src/app/api/r/[slug]/parties/[id]/sample-call/route.ts`, `src/lib/sample-line.test.ts`, `e2e/one-tap.spec.ts` |
 | The pictures on `/then-and-now` | November: the live site before v2, and commit `6d1dd4b` run on my computer. Now: this code run on my computer. `src/app/then-and-now/pictures/` |
 | One tap joins a sample line | `src/lib/sample-line.ts`, `src/components/tabletime/sample-line-button.tsx`, `e2e/one-tap.spec.ts` |
@@ -37,6 +37,7 @@ For the two write-ups ([DEVPOST.md](DEVPOST.md) says which one to paste), the ga
 | Owner PIN hole found and fixed | commits b126f70 and 966f79e, `src/lib/break-it.test.ts` |
 | Signing in again gives no new PIN guesses; 10 tries, then 15 minutes | `src/lib/restaurant-access.test.ts`, `src/lib/access.ts`. The public demo has no lock on purpose |
 | Wait: a free table if one fits, else recent seatings, shown as a range | `src/lib/wait.ts` gives free tables out in line order. `src/lib/estimate.ts`: average gap between the last 5 seatings, minus and plus 15%, never faster than 30-minute meals at every table, and never sooner than 30 minutes after a fitting table was taken. With fewer than 2 seatings it uses `FALLBACK_TURN_MINUTES`, 6 minutes |
+| After 30 quiet days, a restaurant that never uses the table map gives a wait, not "a table is free" | `mapIsUsed` in `src/lib/wait.ts`; `src/lib/after-expiry.test.ts` and `e2e/after-expiry.spec.ts`, on a clock moved 31 days. Don't claim it for a place that uses the map for only some parties. Not seen at a real restaurant |
 | Call yourself in the sample line | `src/components/tabletime/status-view.tsx`, `e2e/one-tap.spec.ts` |
 | November data still loads | `src/lib/november-data.test.ts` |
 | A promised table can't be given away by a late tap | `src/lib/break-it.test.ts` |
