@@ -80,6 +80,8 @@ test("robots.txt and sitemap.xml are there and name only public pages", async ({
 
 test("the privacy page gets its Spanish title, from a link and from inside the app", async ({ page }) => {
   await page.goto("/privacy?lang=es");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacidad");
+  await page.waitForTimeout(500); // long enough for the title to be put back, if anything did that
   await expect(page).toHaveTitle("Privacidad · LineLess");
   await page.goto("/r/demo/join");
   await page.getByRole("button", { name: "Español" }).click();

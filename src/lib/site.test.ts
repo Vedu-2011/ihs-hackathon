@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
@@ -24,5 +24,11 @@ describe("robots.txt and sitemap.xml", () => {
       .filter((file) => /(^|\/)page\.tsx$/.test(file) && !file.includes("["))
       .map((file) => `/${file.replace(/\/?page\.tsx$/, "")}`);
     expect(pages.sort()).toEqual([...PUBLIC_PAGES].sort());
+  });
+
+  it("every page about one restaurant or one guest asks not to be listed", () => {
+    const pages = readdirSync("src/app", { recursive: true, encoding: "utf8" }).filter((file) => file.includes("[") && /\/page\.tsx$/.test(file));
+    expect(pages.length).toBeGreaterThanOrEqual(7);
+    for (const file of pages) expect(readFileSync(`src/app/${file}`, "utf8"), file).toContain("robots: NOINDEX");
   });
 });
