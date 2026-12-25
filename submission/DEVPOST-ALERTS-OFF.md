@@ -38,7 +38,7 @@ next.js, react, typescript, tailwindcss, shadcn-ui, upstash, redis, node.js, vit
 
 LineLess is a waitlist for small sit-down restaurants, and it's my "Unfinished Business" because I left it in November. Guests scan a code at the door and see their place in line and their wait on their own phone, and the host calls them to a table on that page when one is free. There is no app to download.
 
-I went back to it because I think waiting in line like this is a very real problem in society. I wanted to fix it in November but I didn't get the chance to, and now I got the chance, so I did it.
+I went back to it because I think waiting in line like this is a very real problem in society. I wanted to fix it before but I didn't get the chance to, and now I got the chance, so I did it.
 
 ### Try it
 
