@@ -42,3 +42,9 @@ AI (Claude Code, and Codex in November) wrote the code and the tests. I chose th
 
 - **Dec 24, 1:38 to 2:10 PM.** The new home page, the words for a late guest and the plainer write-ups were joined into one version. The home page got Dick Larson's advice, and its 24% became 9%, from ten pretend nights instead of two. (`bff05b5`, `f82fc9a`)
 - **Dec 24, 2:07 PM.** Full run: 568 unit tests passed. Four of the browser tests failed on a very busy Mac, three out of time and one with a refused connection. All four passed when run again on the same code. (`docs/test-runs/browser-f82fc9a.txt`)
+
+## Fixes from the cold readers
+
+- **Dec 24, afternoon.** AI readers who had never seen the project tried it like judges. Tests for three of their findings were written first and failed. A party bigger than the biggest table now sees that the host will help, with no time. (`5061e95`)
+- **Dec 24, afternoon.** Phone alerts are off on the live site, so the words that promised them came out. (`b37da87`, `1692b9c`, `3ac7ea2`)
+- **Dec 24, before 4 PM.** Full run: 571 unit tests passed. One browser test failed while both screen sizes ran together, and passed three times by itself. (`docs/test-runs/browser-3ac7ea2.txt`)

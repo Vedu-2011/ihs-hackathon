@@ -1,0 +1,13 @@
+Type check, lint and these ran on c995820. 3ac7ea2 changed one sentence on the home page and the link picture after that.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 /Users/mellamputivedhanth/Hackathons/_worktrees/lineless--release-v4
+
+
+ Test Files  31 passed (31)
+      Tests  571 passed (571)
+   Start at  15:51:02
+   Duration  127.56s (transform 4.10s, setup 0ms, import 5.57s, tests 183.12s, environment 5ms)
+

@@ -74,6 +74,16 @@ kill each: nobody lost, in line twice or called twice. Two rough nights with 16 
 
 ## Results of the last full run
 
+Dec 24, 2026, on commit `3ac7ea2` (Next.js 16.5.3), the fixes from the cold readers. A build passed on this commit. Type check, lint and the unit and route tests (571 passed) ran on `c995820`, just before one sentence on the home page and the link picture changed.
+Browser tests: 134 passed, 1 failed, 3 skipped. The late guest test at 375 px saw a different wait than it expected while both sizes were running at the same time. I ran that file again by itself, three times, and all 6 tests passed. I think the two runs got in each other's way, but I didn't prove that. The 50-restaurant test had 0 mix-ups. After that commit only documents changed.
+
+- **375 px:** 67 passed, 2 skipped, counting the second run.
+- **1440 px:** 68 passed, 1 skipped.
+
+Saved outputs: `unit-3ac7ea2.txt` and `browser-3ac7ea2.txt`, in [`test-runs/`](test-runs).
+
+## Results of the run on `f82fc9a`
+
 Dec 24, 2026, on commit `f82fc9a` (Next.js 16.5.3), the version that joins the new home page and the words for a late guest. Type check, lint and a build passed. Unit and route tests: 568 passed.
 Browser tests, one size after the other: 125 passed, 4 failed, 3 skipped. My Mac was very busy. Two accessibility checks at 1440 px and the table map at 375 px ran past their 60 seconds, and the 50-restaurant
 test had a connection refused. I ran those three files again on the same code when the Mac was calmer, and all 9 tests passed, with 0 mix-ups. After that commit only documents and pictures changed.

@@ -237,7 +237,7 @@ Dec 24. Three AI readers who had never seen the app went through it. These are t
 - **No menu.** Before: a restaurant without a menu still showed "Order while you wait", with nothing inside. After: that box is gone.
 - **Seat now.** Before: the "Seat now" switch stayed on from the last walk-in. After: it is off each time the box opens.
 - **The demo owner's 91%.** Before: "Estimate accuracy 91%" had no note. After: "Made-up sample data" is right under it.
-- **Words about alerts.** The home page, the sign and the link picture no longer say a guest can walk away and be called back, because alerts are switched off on the live site. [`b37da87`](https://github.com/Vedu-2011/ihs-hackathon/commit/b37da87) [`1692b9c`](https://github.com/Vedu-2011/ihs-hackathon/commit/1692b9c)
+- **Words about alerts.** The home page, the sign and the link picture no longer say a guest can walk away and be called back, because alerts are switched off on the live site. [`b37da87`](https://github.com/Vedu-2011/ihs-hackathon/commit/b37da87) [`1692b9c`](https://github.com/Vedu-2011/ihs-hackathon/commit/1692b9c) [`3ac7ea2`](https://github.com/Vedu-2011/ihs-hackathon/commit/3ac7ea2)
 
 ## Still missing
 
