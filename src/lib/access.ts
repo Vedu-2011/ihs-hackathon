@@ -3,23 +3,48 @@
 // stored hashes (restaurant-pins.ts). Wrong tries are counted per restaurant and per IP.
 
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { isIP, isIPv6 } from "node:net";
 import { PIN_HEADER, roleForPin, type AccessCheck } from "./pins";
 import { roleForStoredPin } from "./restaurant-pins";
 import { getStoredRestaurant } from "./restaurant-store";
 import { DEMO_SLUG } from "./restaurants";
 import { WRONG_PIN, WRONG_ROLE, type Role } from "./roles";
-import { increment, decrement, readCount, storeKey } from "./store";
+import { clearCount, increment, decrement, readCount, storeKey } from "./store";
 
 export const MAX_WRONG_PINS = 10;
 export const WRONG_PIN_WINDOW_SECONDS = 15 * 60;
-export const TOO_MANY_TRIES = "Too many wrong PINs. Please wait 15 minutes and try again.";
+export const TOO_MANY_TRIES =
+  "Too many wrong PINs. Please wait 15 minutes, or sign in once on mobile data: after that, this device can use its PIN on any Wi-Fi.";
 
-// The caller's IP as the host (Vercel) reports it. Unknown callers share one bucket.
+// Guesses are also added up for the whole restaurant, or many addresses together would get many times the
+// guesses. Restaurants opened before Dec 24, 2026 can still have 6-digit PINs, which need a far lower
+// total than 8 digits do. They are counted apart, so 6-digit guesses never use up an 8-digit restaurant's
+// total. Signed-in devices (below) keep working when a total is used up.
+export const PIN_TOTAL_WINDOW_SECONDS = 60 * 60;
+export const MAX_WRONG_SHORT_PINS = 60;
+export const MAX_WRONG_LONG_PINS = 1000;
+const isShortPin = (pin: string) => /^\d{6}$/.test(pin);
+const totalKey = (slug: string, pin: string) => storeKey("pinfail-all", slug, isShortPin(pin) ? "short" : "long");
+
+// The caller's IP as the host (Vercel) reports it: Vercel overwrites both headers, so a visitor can't make
+// one up there. Unknown callers share one bucket.
 export function clientIp(request: Request): string {
   const real = request.headers.get("x-real-ip")?.trim();
-  if (real) return real;
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || "unknown";
+  const ip = real || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return ip ? sameVisitor(ip) : "unknown";
+}
+
+// One home or phone gets a whole block of IPv6 addresses (a /64) and can switch between them freely, so
+// the block counts as one visitor. IPv4 written the IPv6 way is that IPv4.
+function sameVisitor(ip: string): string {
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (mapped) return mapped[1];
+  if (!isIPv6(ip)) return isIP(ip) ? ip : "unknown";
+  const [head, tail] = ip.toLowerCase().split("%")[0].split("::");
+  const parts = head ? head.split(":") : [];
+  const end = tail ? tail.split(":") : [];
+  const all = tail === undefined ? parts : [...parts, ...Array(Math.max(0, 8 - parts.length - end.length)).fill("0"), ...end];
+  return `${all.slice(0, 4).map((part) => part.replace(/^0+(?=.)/, "")).join(":")}::/64`;
 }
 
 const failKey = (slug: string, ip: string) => storeKey("pinfail", slug, ip);
@@ -34,8 +59,9 @@ const failKey = (slug: string, ip: string) => storeKey("pinfail", slug, ip);
 // - any other PIN is a guess, counted per role and IP. Not per cookie: signing in again would hand
 //   out a new cookie with new guesses, and a staff tablet could work its way to the owner PIN.
 // Signed with the restaurant's own PIN hashes (server-only), so it can't be forged and stops
-// working as soon as the PINs change. Lasts one long shift.
-export const DEVICE_COOKIE_HOURS = 16;
+// working as soon as the PINs change. It gives nothing without the PIN, so it can last: a tablet left
+// at the stand overnight is still known the next evening.
+export const DEVICE_COOKIE_HOURS = 30 * 24;
 const deviceCookieName = (slug: string) => `ll_dev_${slug}`;
 const sign = (hashes: Record<Role, string>, ...parts: string[]) =>
   createHmac("sha256", `${hashes.staff}|${hashes.host}|${hashes.owner}`).update(parts.join("|")).digest("base64url");
@@ -73,12 +99,17 @@ function trustedDevice(
 }
 
 // Set-Cookie value for a device that just used a right PIN (not for the demo, which never locks).
-export async function trustedDeviceCookie(request: Request, slug: string, role: Role): Promise<string | null> {
+// `pin` is only passed when the owner has just been given a new one.
+export async function trustedDeviceCookie(
+  request: Request,
+  slug: string,
+  role: Role,
+  pin = request.headers.get(PIN_HEADER)?.trim() ?? "",
+): Promise<string | null> {
   if (slug === DEMO_SLUG) return null;
   const stored = await getStoredRestaurant(slug);
   if (!stored) return null;
   const expires = Date.now() + DEVICE_COOKIE_HOURS * 3600 * 1000;
-  const pin = request.headers.get(PIN_HEADER)?.trim() ?? "";
   const value = [expires, role, deviceMac(slug, stored.pins, expires, role), pinMac(slug, stored.pins, expires, role, pin)].join(".");
   const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
   return `${deviceCookieName(slug)}=${value}; Path=/api/r/${slug}; Max-Age=${DEVICE_COOKIE_HOURS * 3600}; HttpOnly; SameSite=Strict${secure}`;
@@ -113,8 +144,13 @@ export async function checkRestaurantAccess(
   if (counts.some((n) => n > MAX_WRONG_PINS)) {
     return { ok: false, status: 429, error: TOO_MANY_TRIES };
   }
+  // Only guesses this address was still allowed count towards the restaurant's total.
+  const total = totalKey(slug, pin);
+  if ((await increment(total, PIN_TOTAL_WINDOW_SECONDS)) > (isShortPin(pin) ? MAX_WRONG_SHORT_PINS : MAX_WRONG_LONG_PINS)) {
+    return { ok: false, status: 429, error: TOO_MANY_TRIES };
+  }
   const role = await roleForStoredPin(slug, stored.pins, pin);
-  if (role) await Promise.all((cookieKey ? [key, cookieKey] : [key]).map(decrement));
+  if (role) await Promise.all([key, total, ...(cookieKey ? [cookieKey] : [])].map(decrement));
   return roleCheck(role, allowed);
 }
 
@@ -133,7 +169,20 @@ export const MAX_DEMO_JOINS = 300;
 export const JOIN_WINDOW_SECONDS = 15 * 60;
 export const TOO_MANY_JOINS = "A lot of parties just joined from this Wi-Fi. Please ask the host to add you.";
 
-export async function mayJoin(request: Request, slug: string): Promise<boolean> {
-  const joins = await increment(storeKey("joins", slug, clientIp(request)), JOIN_WINDOW_SECONDS);
-  return joins <= (slug === DEMO_SLUG ? MAX_DEMO_JOINS : MAX_JOINS);
+// A short burst limit for the whole restaurant, for somebody using many addresses. No real door sees this
+// many parties in five minutes, and one address alone can't reach it. It ends by itself, or as soon as the
+// host removes the made-up parties.
+export const MAX_JOIN_BURST = 150;
+export const MAX_DEMO_JOIN_BURST = 600;
+export const JOIN_BURST_SECONDS = 5 * 60;
+export const LINE_BUSY = "A lot of parties are joining at once. Please try again in a few minutes, or ask the host to add you.";
+const burstKey = (slug: string) => storeKey("joinburst", slug);
+
+// Counts this try. The message for a guest who can't join right now, or null.
+export async function joinProblem(request: Request, slug: string): Promise<string | null> {
+  const [perAddress, burst] = slug === DEMO_SLUG ? [MAX_DEMO_JOINS, MAX_DEMO_JOIN_BURST] : [MAX_JOINS, MAX_JOIN_BURST];
+  if ((await increment(storeKey("joins", slug, clientIp(request)), JOIN_WINDOW_SECONDS)) > perAddress) return TOO_MANY_JOINS;
+  return (await increment(burstKey(slug), JOIN_BURST_SECONDS)) > burst ? LINE_BUSY : null;
 }
+
+export const endJoinBurst = (slug: string) => clearCount(burstKey(slug));

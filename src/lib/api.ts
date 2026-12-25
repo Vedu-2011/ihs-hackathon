@@ -1,6 +1,7 @@
 // Helpers for the API route handlers: consistent JSON responses and friendly errors.
 
 import { checkRestaurantAccess } from "./access";
+import { guestTooFast, partyTooFast, staffTooFast } from "./request-limits";
 import type { Access } from "./roles";
 import { getRestaurant } from "./restaurant-store";
 import { withoutCommand } from "./safe-error";
@@ -34,7 +35,17 @@ export async function safely(handler: () => Promise<Response>): Promise<Response
 // `access` is one of ACCESS.staff / host / owner. Call it after the restaurant is known to exist.
 export async function requireRole(request: Request, slug: string, access: Access): Promise<Response | null> {
   const check = await checkRestaurantAccess(request, slug, access);
-  return check.ok ? null : jsonError(check.error, check.status);
+  if (!check.ok) return jsonError(check.error, check.status);
+  return staffTooFast(request, slug) ? jsonError(TOO_FAST, 429) : null;
+}
+
+export const TOO_FAST = "Too many requests at once. Please wait a minute and try again.";
+
+// For every route that needs no PIN: call it first, before anything is read. 429 when this address (or
+// this party's own page, for changes) is asking far more often than real phones do.
+export function limitGuest(request: Request, slug: string, partyId?: string): Response | null {
+  const tooFast = guestTooFast(request, slug) || (partyId !== undefined && partyTooFast(slug, partyId));
+  return tooFast ? jsonError(TOO_FAST, 429) : null;
 }
 
 type PartyActionOptions = {
@@ -53,6 +64,8 @@ export function partyAction(change: StatusChange, options: PartyActionOptions) {
   ): Promise<Response> =>
     safely(async () => {
       const { slug, id } = await ctx.params;
+      const slowDown = options.access ? null : limitGuest(request, slug, id);
+      if (slowDown) return slowDown;
       if (!await getRestaurant(slug)) return jsonError(RESTAURANT_NOT_FOUND, 404);
       if (options.access) {
         const denied = await requireRole(request, slug, options.access);

@@ -24,6 +24,7 @@ import { HostGate, pinHeaders, SignedInAs } from "./host-gate";
 import { ReconnectingPill } from "./reconnecting-pill";
 import { TablePicker, type TableChoice } from "./table-picker";
 import { LinkText } from "./link-text";
+import { RemoveManyDialog } from "./remove-many-dialog";
 import { TableSuggestions } from "./table-suggestions";
 import { WalkInDialog, type WalkIn } from "./walk-in-dialog";
 
@@ -33,6 +34,9 @@ type QueueData = { parties: HostEntry[]; tables: TableView[]; layout: FloorLayou
 type Toast = { id: number; text: string; tone: "order" | "error" };
 
 const POLL_MS = 2000;
+// From this many phone guests waiting, the host can take several out at once.
+const MANY_PARTIES = 8;
+const REMOVE_AT_ONCE = 100;
 // Notified parties that haven't come back after this long get a red timer.
 const NOTIFIED_WARN_MINUTES = 10;
 // How long a card is ringed (and its toast stays up) after a new or changed pre-order.
@@ -103,6 +107,9 @@ function Dashboard({
   const walkInTry = useRef<{ id: string; closedAt: number | null } | null>(null);
   // Remove asks first: the guest loses their place and it can't be undone.
   const [removing, setRemoving] = useState<HostEntry | null>(null);
+  // "Remove several": for a line filled with made-up parties.
+  const [removeManyOpen, setRemoveManyOpen] = useState(false);
+  const [removingMany, setRemovingMany] = useState(false);
   // Party ids whose card is ringed because of a new/changed pre-order.
   const [ringed, setRinged] = useState<Set<string>>(() => new Set());
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -238,6 +245,7 @@ function Dashboard({
       if (walkInTry.current) walkInTry.current.closedAt = Date.now();
       setWalkInOpen(false);
       setRemoving(null);
+      setRemoveManyOpen(false);
     };
   }, []);
 
@@ -257,6 +265,24 @@ function Dashboard({
       return rest;
     });
     return result.ok;
+  }
+
+  async function removeMany(ids: string[]) {
+    setRemovingMany(true);
+    for (let i = 0; i < ids.length; i += REMOVE_AT_ONCE) {
+      const result = await apiRequest(`/api/r/${slug}/remove-parties`, {
+        method: "POST",
+        headers: { ...pinHeaders(pin), "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: ids.slice(i, i + REMOVE_AT_ONCE) }),
+      });
+      if (!result.ok) {
+        showToast(result.error, "error", ERROR_TOAST_MS);
+        break;
+      }
+    }
+    await refresh();
+    setRemovingMany(false);
+    setRemoveManyOpen(false);
   }
 
   // The host can clear a table too, when nobody is at the staff screen.
@@ -335,6 +361,9 @@ function Dashboard({
     setPickedTable(tableOptionsFor(party.size, party.id, data.tables)[0]?.id ?? "none");
     setPicker({ partyId: party.id, action });
   }
+
+  // The demo's line is shared by every visitor: there, Reset demo does this job.
+  const phoneGuests = isDemo ? [] : (data?.parties.filter((p) => p.status === "waiting" && !p.walkIn) ?? []);
 
   const pickerParty = picker ? data?.parties.find((p) => p.id === picker.partyId) : undefined;
   const pickerOptions = pickerParty && data ? tableOptionsFor(pickerParty.size, pickerParty.id, data.tables) : [];
@@ -439,6 +468,11 @@ function Dashboard({
                 </p>
               </div>
             )}
+            {phoneGuests.length >= MANY_PARTIES && (
+              <Button variant="ghost" className="h-11 self-end" onClick={() => setRemoveManyOpen(true)}>
+                Remove several
+              </Button>
+            )}
             {data?.parties.map((party) => (
               <PartyRow
                 key={party.id}
@@ -509,6 +543,15 @@ function Dashboard({
         }}
         onCancel={() => setRemoving(null)}
       />
+      {removeManyOpen && (
+        <RemoveManyDialog
+          parties={phoneGuests}
+          now={now}
+          busy={removingMany}
+          onRemove={removeMany}
+          onCancel={() => setRemoveManyOpen(false)}
+        />
+      )}
       <WalkInDialog
         open={walkInOpen}
         busy={addingWalkIn}

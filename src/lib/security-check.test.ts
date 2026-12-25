@@ -1,7 +1,5 @@
-// Security read of Dec 23, 2026, done AFTER the main test in docs/TESTING.md. Findings and fixes: docs/SECURITY-CHECK.md.
-//
-// Tests named "TODAY:" prove a gap that is still open: they pass because the gap is there. When a fix goes in,
-// its test fails, and the line marked FLIP is what to change. Tests named "HOLDS:" are attacks that don't work.
+// The security checks of Dec 23 and 24, 2026, against the real route handlers. What was found and fixed:
+// docs/SECURITY-CHECK.md. Each test here failed before its fix, except the ones named "HOLDS:".
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadRoutes, type Spot } from "../../test-support/routes";
@@ -48,89 +46,211 @@ async function busyRoom(): Promise<Spot> {
 }
 
 describe("made-up parties", () => {
-  it("TODAY: one stranger, from anywhere, makes the quoted wait useless in one go", async () => {
+  const joinStatus = async (slug: string, ip: string, name: string) => (await r.call("POST join", slug, { ip, body: { name, size: 2 } })).status;
+  const removeMany = (spot: Spot, ids: unknown, pin = spot.pins.host) => r.call("POST remove-parties", spot.slug, { pin, body: { ids } });
+
+  it("the host takes a batch of made-up parties out at once, and the quoted wait is right again", async () => {
     const spot = await busyRoom();
     const before = await waitFor(spot, 2);
-    const attacker = r.freshIp(); // not the restaurant's Wi-Fi: nothing checks where a join comes from
-    const answers = [];
-    for (let i = 0; i < 70; i++) answers.push((await r.call("POST join", spot.slug, { ip: attacker, body: { name: `Ana ${i}`, size: 2 } })).status);
-    const after = await waitFor(spot, 2);
-    measured("fake joins, quote for 2 before and after", { before, after, accepted: answers.filter((s) => s === 201).length });
-    expect(answers.filter((s) => s === 201)).toHaveLength(60); // FLIP: a fix should let far fewer in
-    expect(after.mid).toBeGreaterThan(before.mid * 5);
-
-    later(16); // the window is over, so the same address gets 60 more
-    expect((await r.call("POST join", spot.slug, { ip: attacker, body: { name: "Again", size: 2 } })).status).toBe(201);
-    // Nothing on the host's screen tells the fakes from the guests.
-    const { parties } = await hostView(spot);
-    expect(parties).toHaveLength(64);
-    expect(Object.keys(parties[0]).sort()).toEqual(Object.keys(parties[63]).sort());
-  });
-
-  it("TODAY: in an empty room, a few made-up parties stop the next guest from being told a table is free", async () => {
-    const spot = await r.open();
-    expect(await waitFor(spot, 2)).toMatchObject({ tableFree: true });
     const attacker = r.freshIp();
-    for (let i = 0; i < 10; i++) await r.join(spot.slug, `Fake ${i}`, 2, attacker);
-    const after = await waitFor(spot, 2);
-    measured("empty room, 10 fakes, quote for 2", after);
-    expect(after.tableFree).toBeUndefined(); // FLIP
+    const answers = [];
+    for (let i = 0; i < 70; i++) answers.push(await joinStatus(spot.slug, attacker, `Ana ${i}`));
+    expect(answers.filter((s) => s === 201)).toHaveLength(60);
+    expect((await waitFor(spot, 2)).mid).toBeGreaterThan(before.mid * 5);
+
+    const { parties } = await hostView(spot);
+    const fakes = parties.filter((p) => p.name.startsWith("Ana ")).map((p) => p.id);
+    const answer = await removeMany(spot, fakes);
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ removed: 60 });
+    expect((await hostView(spot)).parties.map((p) => p.name)).toEqual(["Real One", "Real Two", "Real Three"]);
+    expect(await waitFor(spot, 2)).toEqual(before);
   });
 
-  it("TODAY: the host's own suggestions point at the made-up parties first when they joined first", async () => {
+  it("an empty room is told a table is free again, and the suggestions go back to the real guest", async () => {
     const { tableSuggestions } = await import("./tables");
     const spot = await r.open();
     const attacker = r.freshIp();
-    for (let i = 0; i < 10; i++) await r.join(spot.slug, `Fake ${i}`, 4, attacker);
+    const fakes = [];
+    for (let i = 0; i < 10; i++) fakes.push((await r.join(spot.slug, `Fake ${i}`, 4, attacker)).id);
     later(1);
-    await r.join(spot.slug, "Real Guest", 4);
+    const real = await r.join(spot.slug, "Real Guest", 4);
+    expect((await waitFor(spot, 2)).tableFree).toBeUndefined();
+    expect((await removeMany(spot, fakes)).status).toBe(200);
     const { parties, tables } = await hostView(spot);
-    const names = tableSuggestions(tables, parties).map((s) => s.party?.name);
-    expect(names).toHaveLength(10);
-    expect(names).not.toContain("Real Guest"); // FLIP
+    expect(tableSuggestions(tables, parties)[0].party?.id).toBe(real.id);
+    expect((await waitFor(spot, 2)).tableFree).toBe(true);
+  });
+
+  it("removing a batch: a called party stays, repeats and strangers' ids do nothing, and staff, guests and the demo can't", async () => {
+    const spot = await r.open();
+    const theirs = await r.open(undefined, "Theirs");
+    const [called, waiting] = [await r.join(spot.slug, "Called"), await r.join(spot.slug, "Waiting")];
+    const other = await r.join(theirs.slug, "Other Place");
+    await r.call("POST notify", spot.slug, { pin: spot.pins.host, id: called.id, body: { tableId: "T1" } });
+    expect((await removeMany(spot, [waiting.id], spot.pins.staff)).status).toBe(403);
+    expect((await removeMany(spot, [waiting.id], "00000000")).status).toBe(401);
+    for (const ids of [undefined, [], "all", [1], ["../x"], Array(201).fill(waiting.id)]) expect((await removeMany(spot, ids)).status).toBe(400);
+    expect(await (await removeMany(spot, [called.id, waiting.id, waiting.id, other.id, "aaaaaaaaaaaaaaaa"])).json()).toEqual({ removed: 1 });
+    expect((await hostView(spot)).parties.map((p) => p.name)).toEqual(["Called"]);
+    expect((await hostView(theirs)).parties.map((p) => p.name)).toEqual(["Other Place"]);
+
+    const judge = await r.join("demo", "Judge");
+    expect((await r.call("POST remove-parties", "demo", { pin: "359148", body: { ids: [judge.id] } })).status).toBe(403);
+  });
+
+  it("many addresses together are stopped after 150 joins in five minutes, until the host clears them or time passes", async () => {
+    const spot = await r.open();
+    const flood = async () => {
+      const answers = [];
+      for (let address = 0; address < 5; address++) {
+        const ip = r.freshIp();
+        for (let i = 0; i < 40; i++) answers.push(await joinStatus(spot.slug, ip, `Fake ${address} ${i}`));
+      }
+      return answers;
+    };
+    expect((await flood()).filter((s) => s === 201)).toHaveLength(150);
+    const refused = await r.call("POST join", spot.slug, { body: { name: "Real Guest", size: 2 } });
+    expect(refused.status).toBe(429);
+    expect((await refused.json()).error).toContain("ask the host to add you");
+    // The host can still add people, and gets the line back in one go.
+    expect((await r.call("POST walk-ins", spot.slug, { pin: spot.pins.host, body: { name: "At The Stand", size: 2 } })).status).toBe(201);
+    const fakes = (await hostView(spot)).parties.filter((p) => p.name.startsWith("Fake")).map((p) => p.id);
+    expect(await (await removeMany(spot, fakes)).json()).toEqual({ removed: 150 });
+    await r.join(spot.slug, "Real Guest");
+
+    await flood();
+    expect(await joinStatus(spot.slug, r.freshIp(), "Later")).toBe(429);
+    later(5.1);
+    expect(await joinStatus(spot.slug, r.freshIp(), "Later")).toBe(201);
+  });
+
+  it("HOLDS: 40 real guests on one Wi-Fi all join", async () => {
+    const spot = await r.open();
+    const wifi = r.freshIp();
+    for (let i = 0; i < 40; i++) expect(await joinStatus(spot.slug, wifi, `Guest ${i}`)).toBe(201);
   });
 });
 
 describe("PINs", () => {
-  it("TODAY: wrong PINs are only counted per address, so many addresses get many times the guesses", async () => {
+  const signInFrom = (spot: Spot, pin: string, ip = r.freshIp(), cookie?: string) => r.call("GET session", spot.slug, { pin, ip, cookie });
+
+  it("wrong PINs add up for the whole restaurant, so many addresses don't get many times the guesses", async () => {
     const spot = await r.open();
-    const guesses = wrongPins(spot, 100);
-    let checked = 0;
-    for (let i = 0; i < guesses.length; i += 10) {
-      const ip = r.freshIp();
-      const answers = await Promise.all(guesses.slice(i, i + 10).map((pin) => r.call("GET session", spot.slug, { pin, ip })));
-      checked += answers.filter((a) => a.status === 401).length;
-    }
-    expect(checked).toBe(100); // FLIP: a per-restaurant total should stop this well before 100
-    const daily = (addresses: number) => 1 - (1 - 3e-6) ** (addresses * 10 * 96);
-    measured("chance a day of hitting one of the three PINs, by addresses used", { 1: daily(1), 100: daily(100), 1000: daily(1000) });
+    const { MAX_WRONG_SHORT_PINS, MAX_WRONG_LONG_PINS } = await import("./access");
+    const guess = async (guesses: string[]) => {
+      let checked = 0;
+      for (let i = 0; i < guesses.length; i += 10) {
+        const ip = r.freshIp();
+        const answers = await Promise.all(guesses.slice(i, i + 10).map((pin) => signInFrom(spot, pin, ip)));
+        checked += answers.filter((a) => a.status === 401).length;
+      }
+      return checked;
+    };
+    expect(await guess(wrongPins(spot, 100))).toBe(MAX_WRONG_SHORT_PINS);
+    // Guesses of the old, shorter kind never lock a restaurant whose PINs have 8 digits.
+    expect((await signInFrom(spot, spot.pins.host)).status).toBe(200);
+    measured("chance a day of hitting one of three PINs, from any number of addresses", {
+      "6 digits": 1 - (1 - 3e-6) ** (MAX_WRONG_SHORT_PINS * 24),
+      "8 digits": 1 - (1 - 3e-8) ** (MAX_WRONG_LONG_PINS * 24),
+    });
   });
 
-  it("TODAY: anyone on the restaurant's Wi-Fi can keep a new or signed-out tablet locked", async () => {
+  it("8-digit guesses have a total too, a right PIN never counts, and a signed-in device carries on past it", async () => {
+    const spot = await r.open();
+    const access = await import("./access");
+    const { increment, storeKey } = await import("./store");
+    const total = storeKey("pinfail-all", spot.slug, "long");
+    const cookie = (await signInFrom(spot, spot.pins.host)).headers.get("set-cookie")!.split(";")[0];
+    for (let i = 0; i < 20; i++) expect((await signInFrom(spot, spot.pins.host)).status).toBe(200);
+    expect(await increment(total, access.PIN_TOTAL_WINDOW_SECONDS)).toBe(1); // the 21 right ones left nothing behind
+    for (let i = 1; i < access.MAX_WRONG_LONG_PINS; i++) await increment(total, access.PIN_TOTAL_WINDOW_SECONDS);
+    expect((await signInFrom(spot, "00000000")).status).toBe(429);
+    expect((await signInFrom(spot, spot.pins.host, undefined, cookie)).status).toBe(200);
+    later(61);
+    expect((await signInFrom(spot, spot.pins.host)).status).toBe(200);
+  });
+
+  it("a tablet on a Wi-Fi somebody locked signs in once elsewhere, then works there, for 30 days", async () => {
     const spot = await r.open();
     const wifi = r.freshIp();
-    const signIn = () => r.call("GET session", spot.slug, { pin: spot.pins.host, ip: wifi });
-    const cookie = (await signIn()).headers.get("set-cookie")!.split(";")[0];
-    for (const pin of wrongPins(spot, 11)) await r.call("GET session", spot.slug, { pin, ip: wifi });
-    expect((await signIn()).status).toBe(429); // FLIP: the right PIN on a new tablet
-    // The tablet that signed in today carries on...
-    expect((await r.call("GET queue", spot.slug, { pin: spot.pins.host, ip: wifi, cookie })).status).toBe(200);
-    // ...but not once its 16 hours are up (left on overnight), if someone does it again.
-    later(16 * 60 + 1);
-    for (const pin of wrongPins(spot, 11)) await r.call("GET session", spot.slug, { pin, ip: wifi });
-    expect((await r.call("GET queue", spot.slug, { pin: spot.pins.host, ip: wifi, cookie })).status).toBe(429);
+    const lock = async () => {
+      for (const pin of wrongPins(spot, 11)) await signInFrom(spot, pin, wifi);
+    };
+    await lock();
+    const locked = await signInFrom(spot, spot.pins.host, wifi);
+    expect(locked.status).toBe(429);
+    expect((await locked.json()).error).toContain("sign in once on mobile data");
+    const cookie = (await signInFrom(spot, spot.pins.host)).headers.get("set-cookie")!.split(";")[0];
+    const onWifi = async () => (await r.call("GET queue", spot.slug, { pin: spot.pins.host, ip: wifi, cookie })).status;
+    expect(await onWifi()).toBe(200);
+    // The next evening, and a month of evenings, with somebody locking the Wi-Fi again each time.
+    for (const days of [1, 28]) {
+      later(days * 24 * 60);
+      await lock();
+      expect(await onWifi()).toBe(200);
+    }
+    later(2 * 24 * 60);
+    await lock();
+    expect(await onWifi()).toBe(429);
   });
 
-  it("TODAY: a PIN that got out can't be changed", async () => {
+  it("the owner swaps a PIN that got out: the old one stops at once, everywhere, and the new one works", async () => {
     const spot = await r.open();
-    const settings = await (await r.call("GET settings", spot.slug, { pin: spot.pins.owner })).json();
-    const saved = await r.call("POST settings", spot.slug, {
-      pin: spot.pins.owner,
-      body: { ...settings, pins: { staff: "000001", host: "000002", owner: "000003" } },
-    });
-    expect(saved.status).toBe(200);
-    expect((await r.call("GET queue", spot.slug, { pin: spot.pins.host })).status).toBe(200); // FLIP: old PIN
+    const newPin = (role: unknown, pin = spot.pins.owner) => r.call("POST pins", spot.slug, { pin, body: { role } });
+    const thief = (await signInFrom(spot, spot.pins.host)).headers.get("set-cookie")!.split(";")[0];
+
+    const changed = await newPin("host");
+    expect(changed.status).toBe(200);
+    expect(changed.headers.get("cache-control")).toBe("no-store");
+    const { pin } = await changed.json();
+    expect(pin).toMatch(/^\d{8}$/);
+    expect(Object.values(spot.pins)).not.toContain(pin);
+    expect((await r.call("GET queue", spot.slug, { pin: spot.pins.host })).status).toBe(401);
+    expect((await r.call("GET queue", spot.slug, { pin: spot.pins.host, cookie: thief })).status).toBe(401);
+    expect((await r.call("GET queue", spot.slug, { pin })).status).toBe(200);
+    expect((await signInFrom(spot, spot.pins.staff)).status).toBe(200); // the other two stay
+
+    const owner = await newPin("owner");
+    const cookie = owner.headers.get("set-cookie")!.split(";")[0];
+    const next = (await owner.json()).pin;
+    expect((await r.call("GET settings", spot.slug, { pin: spot.pins.owner })).status).toBe(401);
+    // This device is remembered with the new PIN, also on a Wi-Fi that is locked.
+    const wifi = r.freshIp();
+    for (const guess of wrongPins(spot, 11)) await signInFrom(spot, guess, wifi);
+    expect((await r.call("GET settings", spot.slug, { pin: next, ip: wifi, cookie })).status).toBe(200);
+    // Settings still can't set PINs by hand.
+    const settings = await (await r.call("GET settings", spot.slug, { pin: next })).json();
+    await r.call("POST settings", spot.slug, { pin: next, body: { ...settings, pins: { host: "000002" } } });
     expect((await r.call("GET queue", spot.slug, { pin: "000002" })).status).toBe(401);
+  });
+
+  it("only the owner changes PINs, never the demo's, and not without end", async () => {
+    const spot = await r.open();
+    const ask = (slug: string, pin: string, role: unknown = "staff") => r.call("POST pins", slug, { pin, body: { role } });
+    expect((await ask(spot.slug, spot.pins.host)).status).toBe(403);
+    expect((await ask(spot.slug, spot.pins.staff)).status).toBe(403);
+    expect((await ask(spot.slug, "11111111")).status).toBe(401);
+    for (const role of [null, "admin", ["host"], "__proto__"]) expect((await ask(spot.slug, spot.pins.owner, role)).status).toBe(400);
+    expect((await signInFrom(spot, spot.pins.staff)).status).toBe(200);
+    expect((await ask("demo", "359148")).status).toBe(403);
+    for (const pin of ["359148", "713206", "482915"]) expect((await r.call("GET session", "demo", { pin })).status).toBe(200);
+    for (let i = 0; i < 10; i++) expect((await ask(spot.slug, spot.pins.owner)).status).toBe(200);
+    expect((await ask(spot.slug, spot.pins.owner)).status).toBe(429);
+  });
+
+  it("one home's block of IPv6 addresses counts as one visitor, and so does IPv4 written the IPv6 way", async () => {
+    const { clientIp } = await import("./access");
+    const of = (ip: string) => clientIp(new Request("http://localhost", { headers: { "x-real-ip": ip } }));
+    expect(of("2001:db8:1:2:aaaa::1")).toBe(of("2001:0db8:0001:0002:ffff:1:2:3"));
+    expect(of("2001:db8:1:2::1")).not.toBe(of("2001:db8:1:3::1"));
+    expect(of("::ffff:10.1.2.3")).toBe("10.1.2.3");
+    expect(of("10.1.2.3")).toBe("10.1.2.3");
+    expect(of("made up")).toBe("unknown");
+    const spot = await r.open();
+    const answers = [];
+    for (let i = 0; i < 15; i++) answers.push((await signInFrom(spot, wrongPins(spot, 15)[i], `2001:db8:5:6::${i + 1}`)).status);
+    expect(answers.filter((s) => s === 401)).toHaveLength(10);
   });
 
   it("HOLDS: another restaurant's PIN, cookie or party link opens nothing here", async () => {
@@ -166,44 +286,62 @@ describe("the public demo", () => {
     expect((await r.call("GET party", "demo", { id: judge.id })).status).toBe(200);
   });
 
-  it("TODAY: names typed into the demo can be read by anyone with the printed PIN", async () => {
-    await r.join("demo", "Typed Name", 2);
-    const answer = await r.call("GET queue", "demo", { pin: "713206" });
-    expect(await answer.text()).toContain("Typed Name"); // FLIP
+  it("a name typed into the demo is gone a day later", async () => {
+    const guest = await r.join("demo", "Typed Name", 2);
+    const seen = async () => (await r.call("GET queue", "demo", { pin: "713206" })).text();
+    expect(await seen()).toContain("Typed Name"); // everybody has the demo's PINs: /privacy says so
+    later(24 * 60 + 1);
+    expect(await seen()).not.toContain("Typed Name");
+    expect((await r.call("GET party", "demo", { id: guest.id })).status).toBe(404);
   });
 });
 
 describe("guest links", () => {
-  it("a guest link is one of about 853 billion: safe at ordinary speeds, not against a flood nobody stops", async () => {
+  it("a guest link can't be guessed", async () => {
     const ids = new Set<string>();
     for (let place = 0; place < 4; place++) {
       const spot = await r.open();
       for (let i = 0; i < 10; i++) ids.add((await r.join(spot.slug, "Guest", 2)).id);
     }
     expect(ids.size).toBe(40);
-    for (const id of ids) expect(id).toMatch(/^[a-hj-kmnp-z2-9]{8}$/);
-    const links = 31 ** 8;
-    // Average time to hit any one of 200 people in line at one restaurant. Nothing slows the guesses (next test).
-    const years = (perSecond: number) => links / 200 / perSecond / (365 * 86_400);
-    measured("years to hit one guest link at 1 guess a second", years(1));
-    measured("days to hit one guest link at 1,000 guesses a second", years(1000) * 365);
-    expect(years(1)).toBeGreaterThan(100);
-    expect(years(1000) * 365).toBeLessThan(60); // FLIP with a longer id or a limit on reads
+    for (const id of ids) expect(id).toMatch(/^[a-hj-kmnp-z2-9]{16}$/);
+    // Average time to hit any one of 200 people in line, at a million guesses a second.
+    const years = 31 ** 16 / 200 / 1e6 / (365 * 86_400);
+    measured("years to hit one guest link at 1,000,000 guesses a second", years);
+    expect(years).toBeGreaterThan(100_000);
   });
 
-  it("TODAY: nothing limits how often one address may read or change with a guest link", async () => {
+  it("one address can't read without end, and one party can't be changed without end", async () => {
+    const limits = await import("./request-limits");
     const spot = await r.open();
     const guest = await r.join(spot.slug);
     const settings = await (await r.call("GET settings", spot.slug, { pin: spot.pins.owner })).json();
-    const items = [{ itemId: settings.menu[0].id, qty: 1 }];
+    const body = { items: [{ itemId: settings.menu[0].id, qty: 1 }] };
+    const changes = [];
+    for (let i = 0; i < limits.MAX_CHANGES_PER_PARTY + 5; i++) changes.push((await r.call("POST preorder", spot.slug, { id: guest.id, body })).status);
+    expect(changes.filter((s) => s === 429)).toHaveLength(5);
+
     const ip = r.freshIp();
-    const statuses = new Set<number>();
-    for (let i = 0; i < 300; i++) {
-      statuses.add((await r.call("GET wait", spot.slug, { ip })).status);
-      statuses.add((await r.call("GET party", spot.slug, { ip, id: "aaaaaaaa" })).status);
-      statuses.add((await r.call("POST preorder", spot.slug, { ip, id: guest.id, body: { items } })).status);
-    }
-    expect([...statuses].sort()).toEqual([200, 404]); // FLIP: 429 should show up
+    const read = async () => (await r.call("GET party", spot.slug, { ip, id: "aaaaaaaa" })).status;
+    for (let i = 0; i < limits.MAX_GUEST_REQUESTS_PER_MINUTE; i++) await read();
+    expect(await read()).toBe(429);
+    expect((await r.call("GET wait", spot.slug, { ip })).status).toBe(429);
+    // The host stand on the same Wi-Fi, and guests anywhere else, don't notice.
+    expect((await r.call("GET queue", spot.slug, { ip, pin: spot.pins.host })).status).toBe(200);
+    expect((await r.call("GET wait", spot.slug)).status).toBe(200);
+    later(1.1);
+    expect((await r.call("GET wait", spot.slug, { ip })).status).toBe(200);
+  });
+
+  it("a body far bigger than any form is refused", async () => {
+    const spot = await r.open();
+    const name = "x".repeat(70_000);
+    const { readBody } = await import("./read-body");
+    expect((await r.call("POST join", spot.slug, { body: { name: "Ana", size: 2, extra: name } })).status).toBe(400);
+    const post = (body: string) => new Request("http://localhost", { method: "POST", body });
+    await expect(readBody(post(JSON.stringify({ name })))).rejects.toThrow("too big");
+    await expect(readBody(post("not json"))).rejects.toThrow();
+    expect(await readBody(post('{"name":"Ana"}'))).toEqual({ name: "Ana" });
   });
 
   it("a staff PIN never gets a guest's private link id, so it can't take a called party out of line", async () => {

@@ -18,6 +18,8 @@ export async function loadRoutes() {
     tables: import("@/app/api/r/[slug]/tables/route"),
     table: import("@/app/api/r/[slug]/tables/[tableId]/route"),
     settings: import("@/app/api/r/[slug]/settings/route"),
+    pins: import("@/app/api/r/[slug]/pins/route"),
+    "remove-parties": import("@/app/api/r/[slug]/remove-parties/route"),
     reset: import("@/app/api/r/[slug]/reset/route"),
     wait: import("@/app/api/r/[slug]/wait/route"),
     join: import("@/app/api/r/[slug]/parties/route"),

@@ -1,4 +1,4 @@
-import { json, jsonError, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
+import { json, jsonError, limitGuest, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
 import { afterResponse, sendTableReady } from "@/lib/push";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { DEMO_ONLY, DEMO_SLUG } from "@/lib/restaurants";
@@ -7,9 +7,11 @@ import { callSampleVisitor, NO_SAMPLE_TABLE, SAMPLE_VISITORS_ONLY } from "@/lib/
 // "Call me to a table" on the sample line: nobody works at the made-up restaurant, so a visitor who
 // joined with one tap can play the host from their own phone. No PIN, so it's the demo restaurant
 // only, and only for one-tap visitors. A real guest can never call themselves.
-export async function POST(_request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]/sample-call">) {
+export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/parties/[id]/sample-call">) {
   return safely(async () => {
     const { slug, id } = await ctx.params;
+    const slowDown = limitGuest(request, slug, id);
+    if (slowDown) return slowDown;
     const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
     if (slug !== DEMO_SLUG) return jsonError(DEMO_ONLY, 403);

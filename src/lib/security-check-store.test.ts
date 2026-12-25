@@ -1,4 +1,4 @@
-// Second half of the Dec 23, 2026 security read (see security-check.test.ts): what happens when the database
+// Second half of the security checks (see security-check.test.ts): what happens when the database
 // is full of old parties, refuses a request, loses an answer, or the server dies between two saves.
 // The real Upstash client talks to test-support/redis-stand-in.ts, which is not a real Redis.
 
@@ -100,13 +100,34 @@ describe("old parties pile up", () => {
     expect(quote.tableFree).toBeFalsy();
   });
 
-  it("TODAY: party records and restaurants have no end date", async () => {
+  const DAY = 86_400_000;
+  const record = (id: string) => [...db.raw.values].find(([key]) => key.endsWith(`party:${id}`))?.[1];
+
+  it("a party's record deletes itself 30 days after joining, a demo guest's after one, and changes don't push that back", async () => {
     const spot = await r.open();
-    const guest = await r.join(spot.slug, "Kept Forever", 2);
-    await r.call("POST leave", spot.slug, { id: guest.id });
-    const saved = [...db.raw.values].find(([key]) => key.endsWith(`party:${guest.id}`))!;
-    expect(saved[1].value).toContain("Kept Forever");
-    expect(saved[1].expiresAt).toBeNull(); // FLIP
+    const places: [string, number][] = [[spot.slug, 30], ["demo", 1]];
+    for (const [slug, days] of places) {
+      const guest = await r.join(slug, "Kept A While", 2);
+      const due = Date.parse(guest.joinedAt) + days * DAY;
+      expect(Math.abs(record(guest.id)!.expiresAt! - due)).toBeLessThan(5000);
+      await r.call("POST leave", slug, { id: guest.id });
+      expect(record(guest.id)!.value).toContain('"left"');
+      expect(Math.abs(record(guest.id)!.expiresAt! - due)).toBeLessThan(5000);
+    }
+  });
+
+  it("records from before that rule get an end too: 30 days after joining, but never within a week", async () => {
+    const spot = await r.open();
+    vi.resetModules(); // a server that has just started
+    const { createParty, endOldParties } = await import("./store");
+    const [old, recent, current] = [await createParty(spot.slug, "Old", 2, 10, Date.now() - 90 * DAY), await createParty(spot.slug, "Recent", 2, 10, Date.now() - 2 * DAY), await r.join(spot.slug, "Current")];
+    for (const id of [old.id, recent.id]) record(id)!.expiresAt = null; // as they were saved before
+    const kept = record(current.id)!.expiresAt;
+    db.raw.values.delete([...db.raw.values.keys()].find((key) => key.endsWith("old-parties-done")) ?? "");
+    await endOldParties();
+    expect(Math.abs(record(old.id)!.expiresAt! - (Date.now() + 7 * DAY))).toBeLessThan(5000);
+    expect(Math.abs(record(recent.id)!.expiresAt! - (Date.now() + 28 * DAY))).toBeLessThan(5000);
+    expect(record(current.id)!.expiresAt).toBe(kept);
   });
 });
 

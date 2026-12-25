@@ -1,4 +1,5 @@
-import { json, jsonError, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { json, jsonError, limitGuest, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { readBody } from "@/lib/read-body";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { DEMO_ONLY, DEMO_SLUG } from "@/lib/restaurants";
 import { joinSampleLine } from "@/lib/sample-line";
@@ -8,11 +9,13 @@ import { joinSampleLine } from "@/lib/sample-line";
 export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/sample-join">) {
   return safely(async () => {
     const { slug } = await ctx.params;
+    const slowDown = limitGuest(request, slug);
+    if (slowDown) return slowDown;
     const restaurant = await getRestaurant(slug);
     if (!restaurant) return jsonError(RESTAURANT_NOT_FOUND, 404);
     if (slug !== DEMO_SLUG) return jsonError(DEMO_ONLY, 403);
 
-    const body: { partyId?: unknown } | null = await request.json().catch(() => null);
+    const body: { partyId?: unknown } | null = await readBody(request).catch(() => null);
     const saved = typeof body?.partyId === "string" ? body.partyId : null;
     const result = await joinSampleLine(request, restaurant, saved);
     if (!result.ok) return jsonError("That's a lot of sample spots from one place. Please try again in an hour.", 429);

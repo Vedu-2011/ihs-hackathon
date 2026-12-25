@@ -1,4 +1,5 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely } from "@/lib/api";
+import { readBody } from "@/lib/read-body";
 import { checkRestaurantInput, buildMenu, resizeTables, tableCounts } from "@/lib/restaurant-input";
 import { getRestaurant, publicRestaurant, updateRestaurant } from "@/lib/restaurant-store";
 import { DEMO_SLUG, type Restaurant } from "@/lib/restaurants";
@@ -53,7 +54,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/se
 
     let body: unknown;
     try {
-      body = await request.json();
+      body = await readBody(request);
     } catch {
       return jsonError("Something's off with that form. Please try again.", 400);
     }

@@ -1,5 +1,6 @@
 import { json, jsonError, requireRole, RESTAURANT_NOT_FOUND, safely, updateFailure } from "@/lib/api";
 import { isActive } from "@/lib/party";
+import { readBody } from "@/lib/read-body";
 import { ACCESS } from "@/lib/roles";
 import { getRestaurant } from "@/lib/restaurant-store";
 import { getParty, getTableStates, listParties, updatePartyStatus, updateTable } from "@/lib/store";
@@ -19,7 +20,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/r/[slug]/pa
     const denied = await requireRole(request, slug, ACCESS.host);
     if (denied) return denied;
 
-    const body: { tableId?: unknown } | null = await request.json().catch(() => null);
+    const body: { tableId?: unknown } | null = await readBody(request).catch(() => null);
     const picked = typeof body?.tableId === "string" ? body.tableId : null;
 
     const party = await getParty(slug, id);
