@@ -8,11 +8,14 @@
 import { createHash } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpus, loadavg, tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { quoteFor, type LineEntry, type WaitInfo } from "@/lib/wait";
-import { tableSuggestions, type TableView } from "@/lib/tables";
+import { activeInOrder } from "@/lib/line";
+import type { Party } from "@/lib/party";
+import { DEMO_SLUG, type Restaurant } from "@/lib/restaurants";
+import { tableSuggestions, tableViews, type TableStates, type TableView } from "@/lib/tables";
 import type { Role } from "@/lib/roles";
 import { startStandIn } from "../../test-support/redis-stand-in";
 
@@ -118,10 +121,53 @@ const stopApp = () =>
     app.kill("SIGKILL"); // only ever the child this file started
   });
 
+// ---- recording only (docs/WAIT-BASELINES.md): nothing below changes what any guest, host or request does ----
+// What the app had saved about the room at the moment a new party is saved, before that save is carried out.
+type Room = {
+  place: number; ahead: number; tables: number;
+  // Tables this party fits at: all, free and not held, and minutes since the guests at each taken one sat down.
+  // The rest are being cleaned or held for a party that was called.
+  fit: number; fitFree: number; fitTaken: number[];
+  seatedAgo: number[]; // minutes since each of the last 5 parties sat down, newest first
+  lastWaits: number[]; // how long the last 5 parties called (or sat straight down) had waited, newest first
+};
+const rooms = new Map<string, Room>();
+type Db = Awaited<ReturnType<typeof startStandIn>>;
+const tenth = (minutes: number) => Math.round(minutes * 10) / 10;
+function readRoom(db: Db, party: Party): Room {
+  const saved = <T>(key: string): T | null => JSON.parse(db.raw.values.get(`tt-night:${key}`)?.value ?? "null");
+  const slug = party.restaurantSlug;
+  const now = Date.parse(party.joinedAt);
+  const ago = (iso: string) => (now - Date.parse(iso)) / MIN;
+  const parties = [...(db.raw.sets.get(`tt-night:queue:${slug}`)?.keys() ?? [])].flatMap((id) => saved<Party>(`party:${id}`) ?? []);
+  const { tables } = saved<Restaurant>(`restaurant:${slug}`)!;
+  const fits = tableViews(tables, saved<TableStates>(`tables:${slug}`) ?? {}, parties, now).filter((t) => t.seats >= party.size);
+  const ahead = activeInOrder(parties).length;
+  const seated = parties.flatMap((p) => p.seatedAt ?? []).sort().reverse();
+  const called = parties.flatMap((p) => { const at = p.notifiedAt ?? p.seatedAt; return at ? [{ at, waited: ago(p.joinedAt) - ago(at) }] : []; }).sort((a, b) => b.at.localeCompare(a.at));
+  return {
+    place: ahead + 1, ahead, tables: tables.length, fit: fits.length, fitFree: fits.filter((t) => t.status === "available" && !t.reservedFor).length,
+    fitTaken: fits.filter((t) => t.status === "occupied").map((t) => tenth(ago(t.since))),
+    seatedAgo: seated.slice(0, 5).map((at) => tenth(ago(at))), lastWaits: called.slice(0, 5).map((c) => tenth(c.waited)),
+  };
+}
+const watch = (db: Db) => (commands: (string | number)[][]) => {
+  for (const [name, key, value] of commands) {
+    if (String(name).toUpperCase() !== "SET" || !String(key).startsWith("tt-night:party:") || db.raw.values.has(String(key))) continue;
+    const party = JSON.parse(String(value)) as Party;
+    if (party.restaurantSlug !== DEMO_SLUG) rooms.set(party.id, readRoom(db, party)); // the app fills its own sample line
+  }
+  return "ok" as const;
+};
+// Milliseconds from asking to the whole answer read, for every request that got one.
+const requestMs: Record<string, number[]> = {};
+const routeOf = (method: string, path: string) => `${method} ${path.replace(/^\/api\/r\/[^/]+/, "/api/r/[slug]").replace(/\/parties\/[^/]+/, "/parties/[id]").replace(/\/tables\/[^/]+/, "/tables/[id]")}`;
+
 // status 0 = no answer (the server was down)
 type Answer = { status: number; body: Record<string, unknown> & { error?: string } };
 async function ask(place: Place | null, method: string, path: string, as: { pin?: string; cookie?: string } = {}, body?: unknown): Promise<Answer> {
   seen.requests++;
+  const askedAt = performance.now();
   try {
     const response = await fetch(BASE + path, {
       method,
@@ -132,6 +178,7 @@ async function ask(place: Place | null, method: string, path: string, as: { pin?
       body: method === "GET" ? undefined : JSON.stringify(body ?? {}),
     });
     const answer = { status: response.status, body: await response.json() };
+    (requestMs[routeOf(method, path)] ??= []).push(tenth(performance.now() - askedAt));
     if (answer.status >= 400) {
       const key = `${answer.status} ${path.split("/").pop()!.replace(/^T\d+$/, "table")}: ${String(answer.body.error).replace(/Table \d+/g, "Table N").replace(/party of \d/, "party of N")}`;
       refused[key] = (refused[key] ?? 0) + 1;
@@ -406,6 +453,8 @@ it(`a pretend Friday night, seed ${SEED}`, async () => {
   const started = Date.now();
   setClock(OPEN);
   const db = await startStandIn(clock);
+  db.onRequest = watch(db);
+  const loadAtStart = loadavg()[0];
   const perLook: { commands: number; bytes: number }[] = [];
   try {
     await startApp(db.url);
@@ -432,6 +481,7 @@ it(`a pretend Friday night, seed ${SEED}`, async () => {
       if (killing && MODE === "rough") {
         let left = 1 + Math.floor(rnd() * 8);
         db.onRequest = (commands) => {
+          watch(db)(commands);
           const save = commands.map((c) => c.join(" ")).find((c) => /^(EVAL|SET|ZADD) /i.test(c) && /tt-night:(party|queue|tables):/.test(c));
           if (save && --left === 0) {
             dead = stopApp(); // this save is still carried out, but nobody hears the answer
@@ -457,7 +507,7 @@ it(`a pretend Friday night, seed ${SEED}`, async () => {
       if (killing) {
         if (MODE === "rough") await Promise.all(jobs);
         else await new Promise((resolve) => setTimeout(resolve, killDelay));
-        db.onRequest = () => "ok";
+        db.onRequest = watch(db);
         await (dead ?? stopApp());
         await Promise.all(jobs);
         lastKill = now;
@@ -490,15 +540,17 @@ it(`a pretend Friday night, seed ${SEED}`, async () => {
       calledWithoutAnAnswer: all.filter((g) => g.calledAt !== null && g.notifyOk === 0).length, refused, insights, headers,
       mediumHostLook: { commands: looks("commands"), kilobytes: looks("bytes") / 1024 },
       tableChanges: places.map((p) => p.changes.filter((c) => c.done).length),
+      machine: { chip: cpus()[0].model, cores: cpus().length, loadAtStart, loadAtEnd: loadavg()[0] }, requestMs,
       guests: all.map((g) => ({
         place: g.place, size: g.size, walkIn: g.walkIn, end: g.end, joined: g.joinedAt && Math.round((g.joinedAt - OPEN) / 6000) / 10, quote: g.quote, quotedMid: g.quotedMid,
         called: g.calledAt && g.joinedAt && (g.calledAt - g.joinedAt) / MIN, seated: g.seatedAt && g.joinedAt && (g.seatedAt - g.joinedAt) / MIN, passedOver: g.passedOver, notifyOk: g.notifyOk,
         seatedBefore: g.seatedBefore, left: g.leftAt && g.joinedAt && (g.leftAt - g.joinedAt) / MIN, overAt: g.overAt,
+        room: rooms.get(g.id ?? "") ?? null,
       })),
     };
     writeFileSync(`e2e/long-night/results/${LABEL}${MODE === "normal" ? "" : `${MODE}-`}seed-${SEED}${MEAL_TIMES === 1 ? "" : `-meals-${MEAL_TIMES}`}.json`, `${JSON.stringify(result)}\n`);
-    const { guests: _guests, ...summary } = result;
-    void _guests;
+    const { guests: _guests, requestMs: _requestMs, ...summary } = result;
+    void [_guests, _requestMs];
     console.info(`NIGHT ${JSON.stringify({ ...summary, problems: problems.slice(0, 15), problemCount: problems.length }, null, 1)}`);
     if (MODE === "control") {
       expect([...damaged].sort()).toEqual(["LOST", "called again", "on the map at"]);
