@@ -62,6 +62,8 @@ test("every kind of page has the footer link and a quiet console", async ({ page
 
 test("the owner changes the PINs and the host removes several parties", async ({ page }) => {
   const problems = listen(page);
+  // Its own address: one address may open 10 restaurants a day, and the other tests use those up.
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.9.2.${Date.now() % 250}` });
   const place = await openNewRestaurant(page, "Juniper Test Kitchen");
   for (let n = 1; n <= 9; n++) {
     expect((await page.request.post(`/api/r/${place.slug}/parties`, { data: { name: `Guest ${n}`, size: 2 } })).ok()).toBe(true);
