@@ -188,11 +188,14 @@ const burstKey = (slug: string) => storeKey("joinburst", slug);
 // Counts this try. The message for a guest who can't join right now, or null.
 export async function joinProblem(request: Request, slug: string): Promise<string | null> {
   const [perAddress, burst] = slug === DEMO_SLUG ? [MAX_DEMO_JOINS, MAX_DEMO_JOIN_BURST] : [MAX_JOINS, MAX_JOIN_BURST];
-  const mine = await increment(storeKey("joins", slug, clientIp(request)), JOIN_WINDOW_SECONDS);
+  const myKey = storeKey("joins", slug, clientIp(request));
+  const mine = await increment(myKey, JOIN_WINDOW_SECONDS);
   if (mine > perAddress) return TOO_MANY_JOINS;
   const everyone = await increment(burstKey(slug), JOIN_BURST_SECONDS);
   if (everyone <= (mine > FEW_JOINS ? burst / 2 : burst)) return null;
-  await decrement(burstKey(slug)); // a refused try takes nobody's place
+  // A try the whole-restaurant burst turned away takes nobody's place: give back both the
+  // restaurant's count and this address's own, so a guest's retries never use up their 60.
+  await Promise.all([decrement(burstKey(slug)), decrement(myKey)]);
   return LINE_BUSY;
 }
 

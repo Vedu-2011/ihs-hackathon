@@ -143,6 +143,25 @@ describe("made-up parties", () => {
     const wifi = r.freshIp();
     for (let i = 0; i < 40; i++) expect(await joinStatus(spot.slug, wifi, `Guest ${i}`)).toBe(201);
   });
+
+  it("a guest the restaurant-wide burst turns away keeps their own join budget", async () => {
+    const spot = await r.open();
+    const { endJoinBurst } = await import("./access");
+    // Fill the restaurant past half its burst from other phones (each sends a few, so each still gets in).
+    for (let address = 0; address < 20; address++) {
+      const ip = r.freshIp();
+      for (let i = 0; i < 4; i++) expect(await joinStatus(spot.slug, ip, `Fake ${address} ${i}`)).toBe(201);
+    }
+    // One guest taps Join over and over during the burst: the first few get in, the rest are turned away.
+    const wifi = r.freshIp();
+    const statuses = [];
+    for (let i = 0; i < 70; i++) statuses.push(await joinStatus(spot.slug, wifi, `Guest ${i}`));
+    expect(statuses).toContain(201); // their first taps joined
+    expect(statuses).toContain(429); // the burst turned the rest away
+    // When the burst clears, the guest can still join: their refused taps didn't eat their own 60.
+    endJoinBurst(spot.slug);
+    expect(await joinStatus(spot.slug, wifi, "Finally")).toBe(201);
+  });
 });
 
 describe("PINs", () => {
