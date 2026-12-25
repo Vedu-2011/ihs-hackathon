@@ -148,8 +148,10 @@ describe("PINs", () => {
       return checked;
     };
     expect(await guess(wrongPins(spot, 100))).toBe(MAX_WRONG_SHORT_PINS);
-    // Guesses of the old, shorter kind never lock a restaurant whose PINs have 8 digits.
+    // Guesses of the old, shorter kind never lock a restaurant whose PINs have 8 digits, or count towards it.
     expect((await signInFrom(spot, spot.pins.host)).status).toBe(200);
+    const { readCount, storeKey } = await import("./store");
+    expect(await readCount(storeKey("pinfail-all", spot.slug, "long"))).toBe(0);
     measured("chance a day of hitting one of three PINs, from any number of addresses", {
       "6 digits": 1 - (1 - 3e-6) ** (MAX_WRONG_SHORT_PINS * 24),
       "8 digits": 1 - (1 - 3e-8) ** (MAX_WRONG_LONG_PINS * 24),
