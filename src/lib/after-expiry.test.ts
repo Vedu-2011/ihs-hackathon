@@ -35,7 +35,7 @@ afterAll(async () => {
 });
 
 const jump = (ms: number) => vi.setSystemTime(Date.now() + ms);
-const recordOf = (id: string) => [...db.raw.values].find(([key, entry]) => key.endsWith(`party:${id}`) && entry.expiresAt! > Date.now());
+const recordOf = (id: string) => [...db.raw.values].find(([key, entry]) => key.endsWith(`party:${id}`) && (entry.expiresAt ?? Infinity) > Date.now());
 const savedTables = (slug: string) => JSON.parse(db.raw.values.get(`tt-test:tables:${slug}`)!.value) as Record<string, TableView>;
 
 async function ok<T>(answer: Promise<Response>): Promise<T> {
@@ -140,6 +140,7 @@ describe("the demo, 25 hours later", () => {
 
   it("the sample week, the printed PINs, the menu, the tables and 40 guests on one Wi-Fi", async () => {
     const before = await ok<{ insights: { lostRevenue: number } }>(r.call("GET insights", "demo", { pin: DEMO.pins.owner }));
+    await fortyOnOneWifi("demo");
     await busyRoom(DEMO);
     for (const ahead of [25 * HOUR, 31 * DAY]) {
       jump(ahead);
@@ -182,29 +183,48 @@ describe("a normal restaurant, 31 days later", () => {
     const spot = await r.open();
     const { held } = await busyRoom(spot);
     jump(31 * DAY);
+    const tables = savedTables(spot.slug);
     for (const route of ["GET party", "POST leave"]) {
       const answer = await r.call(route, spot.slug, { id: held[0].id });
       expect(answer.status).toBe(404);
       expect((await answer.json()).error).toMatch(/couldn't find/);
     }
+    expect(savedTables(spot.slug)).toEqual(tables);
+    expect((await hostStand(spot)).parties).toEqual([]);
   });
 
-  it("the owner page opens, and PINs, menu, tables, the room and 40 guests on one Wi-Fi are as before", async () => {
+  it("the owner page opens, and PINs, menu, tables, the room and 40 guests on one Wi-Fi are as before, at 25 hours and at 31 days", async () => {
     const spot = await r.open();
     const look = async () => {
-      const settings = await ok<{ minimums: unknown }>(r.call("GET settings", spot.slug, { pin: spot.pins.owner }));
+      const { minimums, ...settings } = await ok<{ minimums: unknown }>(r.call("GET settings", spot.slug, { pin: spot.pins.owner }));
       const { layout } = await ok<{ layout: unknown }>(r.call("GET queue", spot.slug, { pin: spot.pins.host }));
-      return { ...settings, minimums: null, layout };
+      return { minimums, rest: { ...settings, layout } };
     };
+    const owner = () => ok<{ sampleAllowed: boolean; insights: { lostRevenue: number } }>(r.call("GET insights", spot.slug, { pin: spot.pins.owner }));
     const before = await look();
-    await busyRoom(spot);
-    jump(31 * DAY);
-    expect(await look()).toEqual(before);
-    for (const [role, pin] of Object.entries(spot.pins)) {
-      expect((await ok<{ role: string }>(r.call("GET session", spot.slug, { pin }))).role).toBe(role);
-    }
-    const insights = await ok<{ sampleAllowed: boolean; insights: { lostRevenue: number } }>(r.call("GET insights", spot.slug, { pin: spot.pins.owner }));
-    expect(insights).toMatchObject({ sampleAllowed: false, insights: { lostRevenue: 0 } });
     await fortyOnOneWifi(spot.slug);
+    const { seated, held } = await busyRoom(spot);
+    const gaveUp = await r.join(spot.slug, "Gave Up", 2);
+    await ok(r.call("POST leave", spot.slug, { id: gaveUp.id }));
+    expect((await owner()).insights.lostRevenue).toBeGreaterThan(0);
+
+    for (const ahead of [25 * HOUR, 31 * DAY]) {
+      jump(ahead);
+      expect((await look()).rest).toEqual(before.rest);
+      for (const [role, pin] of Object.entries(spot.pins)) {
+        expect((await ok<{ role: string }>(r.call("GET session", spot.slug, { pin }))).role).toBe(role);
+      }
+      const { sampleAllowed, insights } = await owner();
+      expect(sampleAllowed).toBe(false);
+      // A day later last night still counts; a month later it's outside the week.
+      if (ahead < DAY * 2) expect(insights.lostRevenue).toBeGreaterThan(0);
+      else expect(insights.lostRevenue).toBe(0);
+      await fortyOnOneWifi(spot.slug);
+    }
+
+    // The owner can't remove a table someone may still sit at, until the staff clear it.
+    expect((await look()).minimums).not.toEqual(before.minimums);
+    await everyTableComesFree(spot, [...seated, ...held]);
+    expect((await look()).minimums).toEqual(before.minimums);
   });
 });
