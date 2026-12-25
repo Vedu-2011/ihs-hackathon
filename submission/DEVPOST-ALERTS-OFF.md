@@ -38,7 +38,7 @@ next.js, react, typescript, tailwindcss, shadcn-ui, upstash, redis, node.js, vit
 
 LineLess is a waitlist for small sit-down restaurants, and it's my "Unfinished Business" because I left it in November. Guests scan a code at the door and see their place in line and their wait on their own phone, and the host calls them to a table on that page when one is free. There is no app to download.
 
-[[WHY I CAME BACK]]
+I went back to it because I think waiting in line like this is a very real problem in society. I wanted to fix it in November but I didn't get the chance to, and now I got the chance, so I did it.
 
 ### Try it
 
@@ -115,8 +115,6 @@ This makes the page honest about a wrong wait, but it doesn't make the wait righ
 
 The November version only had to work for one restaurant. When there was a second one, the PINs and the sample data were wrong, and so were the empty screens. Testing with only one restaurant couldn't show that.
 
-[[WHAT SURPRISED ME]]
-
 ### Limits
 
 - **No real restaurant has used it yet.** Every restaurant and guest in my tests was made up, so I don't know how close the wait times are on a real night.
@@ -131,7 +129,7 @@ The November version only had to work for one restaurant. When there was a secon
 
 ### What's next
 
-The next step is one real restaurant trying it for one busy evening, with the owner's setup timed. A Spanish speaker also has to fix the guest pages, and the alert for a closed page still has to be switched on and tested on real iPhones and Android phones.
+My plan is to give it to many local restaurants for free. No restaurant is using it yet, so the next step is one real restaurant trying it for one busy evening, with the owner's setup timed. A Spanish speaker also has to fix the guest pages, and the alert for a closed page still has to be switched on and tested on real iPhones and Android phones.
 
 ### How I used AI
 
